@@ -83,7 +83,7 @@ Score each option 1-5 on:
 ## 4) Planning Model and Decomposition Rules
 
 ### 4.1 Work item hierarchy
-- Vision -> Epic -> Feature -> Story -> Task -> Test.
+- Vision -> Epic -> Feature -> Story -> Task.
 
 ### 4.2 Parity rule (UI/UX <-> Server)
 No feature is "done" unless both tracks are complete in the same iteration:
