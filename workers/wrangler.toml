@@ -1,0 +1,17 @@
+name = "email-siggy"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+[vars]
+SUPABASE_URL = ""
+ENVIRONMENT = "production"
+
+# R2 bucket for banner/logo assets
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "email-siggy-assets"
+
+# KV namespace for dynamic block configs
+[[kv_namespaces]]
+binding = "BLOCK_CONFIGS"
+id = ""
