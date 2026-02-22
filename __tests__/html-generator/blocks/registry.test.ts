@@ -1,0 +1,117 @@
+import { renderBlock, registerBlock } from '../../../lib/html-generator/blocks/index';
+import {
+  GlobalStyles,
+  SignatureBlock,
+  BlockRenderer,
+} from '../../../lib/html-generator/types';
+
+const defaultStyles: GlobalStyles = {
+  primaryColor: '#0A1628',
+  secondaryColor: '#64748B',
+  fontFamily: 'Arial, Helvetica, sans-serif',
+  fontSize: 14,
+  lineHeight: 1.4,
+  linkColor: '#2563EB',
+  maxWidth: 600,
+};
+
+function makeBlock(
+  type: SignatureBlock['type'],
+  config: Record<string, unknown>
+): SignatureBlock {
+  return {
+    id: `${type}-1`,
+    type,
+    enabled: true,
+    order: 0,
+    config,
+  };
+}
+
+describe('renderBlock (block registry)', () => {
+  it('renders an identity block', () => {
+    const block = makeBlock('identity', { fullName: 'Test User' });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('Test User');
+    expect(html).toContain('<table');
+  });
+
+  it('renders a divider block', () => {
+    const block = makeBlock('divider', { style: 'line' });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('border-bottom');
+    expect(html).toContain('<table');
+  });
+
+  it('renders a disclaimer block', () => {
+    const block = makeBlock('disclaimer', { text: 'Legal notice here.' });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('Legal notice here.');
+    expect(html).toContain('<table');
+  });
+
+  it('renders an announcement block', () => {
+    const block = makeBlock('announcement', {
+      text: 'Big news!',
+      backgroundColor: '#EEF2FF',
+    });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('Big news!');
+    expect(html).toContain('<table');
+  });
+
+  it('returns an HTML comment for unknown block types', () => {
+    const block = makeBlock('contact', { phone: '555-1234' });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('<!-- Unknown block type: contact -->');
+  });
+
+  it('returns an HTML comment for another unregistered block type', () => {
+    const block = makeBlock('social', { links: [] });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('<!-- Unknown block type: social -->');
+  });
+});
+
+describe('registerBlock', () => {
+  it('registers a new block renderer', () => {
+    const customRenderer: BlockRenderer = (block, styles) => {
+      return `<table cellpadding="0" cellspacing="0" border="0" role="presentation"><tr><td style="font-family: ${styles.fontFamily};">Custom: ${String(block.config.text)}</td></tr></table>`;
+    };
+
+    registerBlock('contact', customRenderer);
+
+    const block = makeBlock('contact', { text: 'hello' });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('Custom: hello');
+    expect(html).toContain('<table');
+  });
+
+  it('overrides an existing block renderer', () => {
+    const originalBlock = makeBlock('identity', { fullName: 'Original' });
+    const originalHtml = renderBlock(originalBlock, defaultStyles);
+    expect(originalHtml).toContain('Original');
+
+    const overrideRenderer: BlockRenderer = () => {
+      return '<table cellpadding="0" cellspacing="0" border="0" role="presentation"><tr><td style="color: red;">Override</td></tr></table>';
+    };
+
+    registerBlock('identity', overrideRenderer);
+
+    const overrideBlock = makeBlock('identity', { fullName: 'Original' });
+    const overrideHtml = renderBlock(overrideBlock, defaultStyles);
+    expect(overrideHtml).toContain('Override');
+    expect(overrideHtml).not.toContain('Original');
+
+    // Note: this test mutates the registry. In a real project we'd want to
+    // restore the original renderer, but for these tests the behavior is
+    // what matters.
+  });
+});
