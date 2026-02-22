@@ -1,0 +1,17 @@
+const expoConfig = require('eslint-config-expo/flat');
+const prettierConfig = require('eslint-config-prettier');
+
+module.exports = [
+  ...expoConfig,
+  prettierConfig,
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    ignores: ['workers/', 'supabase/', 'coverage/', 'dist/'],
+  },
+];
