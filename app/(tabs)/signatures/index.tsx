@@ -1,5 +1,5 @@
 import { View, StyleSheet } from 'react-native';
-import { Text, Button, FAB } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 import { spacing } from '../../../lib/constants/theme';
 
 export default function SignaturesScreen() {
