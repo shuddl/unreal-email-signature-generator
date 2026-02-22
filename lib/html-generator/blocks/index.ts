@@ -4,12 +4,20 @@ import { renderIdentityBlock } from './identity';
 import { renderDividerBlock } from './divider';
 import { renderDisclaimerBlock } from './disclaimer';
 import { renderAnnouncementBlock } from './announcement';
+import { renderContactBlock } from './contact';
+import { renderSocialBlock } from './social';
+import { renderCtaButtonBlock } from './cta-button';
+import { renderMeetingSchedulerBlock } from './meeting-scheduler';
 
 const blockRenderers: Partial<Record<BlockType, BlockRenderer>> = {
   identity: renderIdentityBlock,
   divider: renderDividerBlock,
   disclaimer: renderDisclaimerBlock,
   announcement: renderAnnouncementBlock,
+  contact: renderContactBlock,
+  social: renderSocialBlock,
+  cta_button: renderCtaButtonBlock,
+  meeting_scheduler: renderMeetingSchedulerBlock,
 };
 
 /**
@@ -41,3 +49,7 @@ export { renderIdentityBlock } from './identity';
 export { renderDividerBlock } from './divider';
 export { renderDisclaimerBlock } from './disclaimer';
 export { renderAnnouncementBlock } from './announcement';
+export { renderContactBlock } from './contact';
+export { renderSocialBlock } from './social';
+export { renderCtaButtonBlock } from './cta-button';
+export { renderMeetingSchedulerBlock } from './meeting-scheduler';

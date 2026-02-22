@@ -64,18 +64,59 @@ describe('renderBlock (block registry)', () => {
     expect(html).toContain('<table');
   });
 
-  it('returns an HTML comment for unknown block types', () => {
+  it('renders a contact block', () => {
     const block = makeBlock('contact', { phone: '555-1234' });
     const html = renderBlock(block, defaultStyles);
 
-    expect(html).toContain('<!-- Unknown block type: contact -->');
+    expect(html).toContain('555-1234');
+    expect(html).toContain('<table');
+  });
+
+  it('renders a social block', () => {
+    const block = makeBlock('social', {
+      links: [{ platform: 'linkedin', url: 'https://linkedin.com/in/test' }],
+    });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('linkedin');
+    expect(html).toContain('<table');
+  });
+
+  it('renders a cta_button block', () => {
+    const block = makeBlock('cta_button', {
+      text: 'Book Now',
+      url: 'https://example.com',
+    });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('Book Now');
+  });
+
+  it('renders a meeting_scheduler block', () => {
+    const block = makeBlock('meeting_scheduler', {
+      bookingUrl: 'https://calendly.com/test',
+    });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('https://calendly.com/test');
+    expect(html).toContain('<table');
+  });
+
+  it('returns an HTML comment for unknown block types', () => {
+    const block = makeBlock('qr_code', { dataUrl: 'test' });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('<!-- Unknown block type: qr_code -->');
   });
 
   it('returns an HTML comment for another unregistered block type', () => {
-    const block = makeBlock('social', { links: [] });
+    const block = makeBlock('video_thumbnail', {
+      videoUrl: 'test',
+      thumbnailUrl: 'test',
+    });
     const html = renderBlock(block, defaultStyles);
 
-    expect(html).toContain('<!-- Unknown block type: social -->');
+    expect(html).toContain('<!-- Unknown block type: video_thumbnail -->');
   });
 });
 
