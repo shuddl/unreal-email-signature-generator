@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Email Signature Generator",
-    "slug": "email-signature-generator",
-    "version": "1.0.0",
+    "name": "Email Siggy",
+    "slug": "email-siggy",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "email-signature-generator",
+    "scheme": "emailsiggy",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -14,7 +14,9 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.emailsiggy.app",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -32,7 +34,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true
