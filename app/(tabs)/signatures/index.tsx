@@ -70,27 +70,42 @@ export default function SignaturesScreen() {
               <Menu.Item
                 title="Edit"
                 leadingIcon="pencil"
-                onPress={() => { setOpenMenuId(null); handlePress(item.id); }}
+                onPress={() => {
+                  setOpenMenuId(null);
+                  handlePress(item.id);
+                }}
               />
               <Menu.Item
                 title="Copy HTML"
                 leadingIcon="content-copy"
-                onPress={() => { setOpenMenuId(null); copySignatureHTML(item.id); }}
+                onPress={() => {
+                  setOpenMenuId(null);
+                  copySignatureHTML(item.id);
+                }}
               />
               <Menu.Item
                 title="Version History"
                 leadingIcon="history"
-                onPress={() => { setOpenMenuId(null); router.push(`/signature/${item.id}/versions`); }}
+                onPress={() => {
+                  setOpenMenuId(null);
+                  router.push(`/signature/${item.id}/versions`);
+                }}
               />
               <Menu.Item
                 title="Install Guide"
                 leadingIcon="download"
-                onPress={() => { setOpenMenuId(null); router.push(`/signature/${item.id}/install`); }}
+                onPress={() => {
+                  setOpenMenuId(null);
+                  router.push(`/signature/${item.id}/install`);
+                }}
               />
               <Menu.Item
                 title="Delete"
                 leadingIcon="delete-outline"
-                onPress={() => { setOpenMenuId(null); handleDelete(item.id); }}
+                onPress={() => {
+                  setOpenMenuId(null);
+                  handleDelete(item.id);
+                }}
               />
             </Menu>
           )}

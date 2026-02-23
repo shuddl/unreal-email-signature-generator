@@ -42,7 +42,9 @@ export const useInstallStore = create<InstallStore>((set) => ({
   sendTestEmail: async (signatureId: string) => {
     set({ isSendingTest: true, testEmailError: null });
 
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     if (!session) {
       set({ isSendingTest: false, testEmailError: 'Not authenticated' });
       return;

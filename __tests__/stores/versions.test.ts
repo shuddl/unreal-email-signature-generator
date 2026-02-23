@@ -25,7 +25,19 @@ const mockVersion = {
   id: 'ver-1',
   signature_id: 'sig-1',
   version: 1,
-  config: { layout: 'vertical', blocks: [], styles: { primaryColor: '#000', secondaryColor: '#666', fontFamily: 'Arial', fontSize: 14, lineHeight: 1.4, linkColor: '#00F', maxWidth: 600 } },
+  config: {
+    layout: 'vertical',
+    blocks: [],
+    styles: {
+      primaryColor: '#000',
+      secondaryColor: '#666',
+      fontFamily: 'Arial',
+      fontSize: 14,
+      lineHeight: 1.4,
+      linkColor: '#00F',
+      maxWidth: 600,
+    },
+  },
   html: '<div>v1</div>',
   change_summary: 'Initial',
   changed_by: 'user-1',
@@ -89,15 +101,17 @@ describe('Version store', () => {
     });
 
     useVersionStore.setState({
-      versions: [{
-        id: 'ver-1',
-        signatureId: 'sig-1',
-        version: 1,
-        config: oldConfig as any,
-        html: '<div>v1</div>',
-        changeSummary: 'Initial',
-        createdAt: '2026-01-01T00:00:00Z',
-      }],
+      versions: [
+        {
+          id: 'ver-1',
+          signatureId: 'sig-1',
+          version: 1,
+          config: oldConfig as any,
+          html: '<div>v1</div>',
+          changeSummary: 'Initial',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
     });
 
     await useVersionStore.getState().rollbackToVersion('sig-1', 'ver-1');

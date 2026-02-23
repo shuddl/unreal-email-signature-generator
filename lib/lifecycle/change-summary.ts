@@ -23,16 +23,16 @@ export function generateChangeSummary(
     changes.push(`Removed ${removed.length} block${removed.length > 1 ? 's' : ''}`);
   }
 
-  const commonIds = oldConfig.blocks
-    .filter((b) => newBlockIds.has(b.id))
-    .map((b) => b.id);
+  const commonIds = oldConfig.blocks.filter((b) => newBlockIds.has(b.id)).map((b) => b.id);
 
   let blockConfigChanged = 0;
   for (const id of commonIds) {
     const oldBlock = oldConfig.blocks.find((b) => b.id === id)!;
     const newBlock = newConfig.blocks.find((b) => b.id === id)!;
-    if (JSON.stringify(oldBlock.config) !== JSON.stringify(newBlock.config) ||
-        oldBlock.enabled !== newBlock.enabled) {
+    if (
+      JSON.stringify(oldBlock.config) !== JSON.stringify(newBlock.config) ||
+      oldBlock.enabled !== newBlock.enabled
+    ) {
       blockConfigChanged++;
     }
   }

@@ -79,9 +79,6 @@ describe('EditorHeader', () => {
   it('disables save when not dirty', () => {
     const { getByTestId } = render(<EditorHeader {...defaultProps} isDirty={false} />);
     const saveButton = getByTestId('action-content-save');
-    expect(
-      saveButton.props.disabled ||
-      saveButton.props.accessibilityState?.disabled
-    ).toBe(true);
+    expect(saveButton.props.disabled || saveButton.props.accessibilityState?.disabled).toBe(true);
   });
 });

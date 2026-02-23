@@ -64,7 +64,10 @@ describe('generateChangeSummary', () => {
     const updated = {
       ...baseConfig,
       layout: 'horizontal' as const,
-      blocks: [...baseConfig.blocks, { id: 'b3', type: 'social' as const, enabled: true, order: 2, config: {} }],
+      blocks: [
+        ...baseConfig.blocks,
+        { id: 'b3', type: 'social' as const, enabled: true, order: 2, config: {} },
+      ],
       styles: { ...baseConfig.styles, primaryColor: '#FF0000' },
     };
     const summary = generateChangeSummary(baseConfig, updated);

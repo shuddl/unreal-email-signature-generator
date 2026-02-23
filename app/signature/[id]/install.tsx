@@ -99,11 +99,7 @@ export default function InstallGuideScreen() {
         </List.Accordion>
       </ScrollView>
 
-      <Snackbar
-        visible={!!snackMessage}
-        onDismiss={() => setSnackMessage('')}
-        duration={3000}
-      >
+      <Snackbar visible={!!snackMessage} onDismiss={() => setSnackMessage('')} duration={3000}>
         {snackMessage}
       </Snackbar>
     </View>

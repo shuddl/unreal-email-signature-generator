@@ -1,6 +1,14 @@
 import { useEffect, useCallback, useState } from 'react';
 import { View, FlatList, StyleSheet, Alert } from 'react-native';
-import { Appbar, Button, Card, Text, ActivityIndicator, Snackbar, useTheme } from 'react-native-paper';
+import {
+  Appbar,
+  Button,
+  Card,
+  Text,
+  ActivityIndicator,
+  Snackbar,
+  useTheme,
+} from 'react-native-paper';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVersionStore } from '../../../lib/stores/versions';
 import { spacing, borderRadius } from '../../../lib/constants/theme';
@@ -73,7 +81,10 @@ export default function VersionHistoryScreen() {
               {formatDate(item.createdAt)}
             </Text>
             {item.changeSummary && (
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurface, marginTop: spacing.xs }}>
+              <Text
+                variant="bodyMedium"
+                style={{ color: theme.colors.onSurface, marginTop: spacing.xs }}
+              >
                 {item.changeSummary}
               </Text>
             )}
@@ -123,11 +134,7 @@ export default function VersionHistoryScreen() {
         />
       )}
 
-      <Snackbar
-        visible={!!snackMessage}
-        onDismiss={() => setSnackMessage('')}
-        duration={3000}
-      >
+      <Snackbar visible={!!snackMessage} onDismiss={() => setSnackMessage('')} duration={3000}>
         {snackMessage}
       </Snackbar>
     </View>

@@ -119,7 +119,7 @@ export function extractJsonLd(html: string): { phone: string | null; address: st
       if (!address && data.address) {
         const a = data.address;
         const parts = [a.streetAddress, a.addressLocality, a.addressRegion, a.postalCode].filter(
-          Boolean,
+          Boolean
         );
         if (parts.length > 0) {
           address = parts.join(', ');
