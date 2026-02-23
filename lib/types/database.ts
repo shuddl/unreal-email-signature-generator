@@ -32,6 +32,36 @@ export interface Database {
           avatar_url?: string | null;
           plan?: string;
         };
+        Relationships: [];
+      };
+      signatures: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          config: Json;
+          html: string | null;
+          version: number;
+          is_default: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          config: Json;
+          html?: string | null;
+          is_default?: boolean;
+        };
+        Update: {
+          name?: string;
+          config?: Json;
+          html?: string | null;
+          version?: number;
+          is_default?: boolean;
+        };
+        Relationships: [];
       };
     };
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type

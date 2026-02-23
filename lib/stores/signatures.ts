@@ -1,0 +1,245 @@
+import { create } from 'zustand';
+import { supabase } from '../supabase';
+import { generateSignatureHTML } from '../html-generator';
+import type { SignatureConfig } from '../html-generator/types';
+import type { Json } from '../types/database';
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+interface SignatureRow {
+  id: string;
+  user_id: string;
+  name: string;
+  config: Json;
+  html: string | null;
+  version: number;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SignatureRecord {
+  id: string;
+  name: string;
+  config: SignatureConfig;
+  html: string | null;
+  version: number;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface SignatureStore {
+  signatures: SignatureRecord[];
+  currentId: string | null;
+  isLoading: boolean;
+  error: string | null;
+
+  loadSignatures: () => Promise<void>;
+  createSignature: (name?: string) => Promise<string>;
+  updateSignature: (id: string, config: SignatureConfig) => Promise<void>;
+  deleteSignature: (id: string) => Promise<void>;
+  renameSignature: (id: string, name: string) => Promise<void>;
+  setDefault: (id: string) => Promise<void>;
+  setCurrentId: (id: string | null) => void;
+  getCurrentConfig: () => SignatureConfig | null;
+}
+
+// ─── Default Config ─────────────────────────────────────────────────────────
+
+const DEFAULT_CONFIG: SignatureConfig = {
+  layout: 'vertical',
+  blocks: [],
+  styles: {
+    primaryColor: '#0A1628',
+    secondaryColor: '#64748B',
+    fontFamily: 'Arial, Helvetica, sans-serif',
+    fontSize: 14,
+    lineHeight: 1.4,
+    linkColor: '#2563EB',
+    maxWidth: 600,
+  },
+};
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+function toRecord(row: SignatureRow): SignatureRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    config: row.config as unknown as SignatureConfig,
+    html: row.html,
+    version: row.version,
+    isDefault: row.is_default,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+// ─── Store ──────────────────────────────────────────────────────────────────
+
+export const useSignatureStore = create<SignatureStore>((set, get) => ({
+  // ─── Initial State ──────────────────────────────────────────────────────
+
+  signatures: [],
+  currentId: null,
+  isLoading: false,
+  error: null,
+
+  // ─── Actions ────────────────────────────────────────────────────────────
+
+  loadSignatures: async () => {
+    set({ isLoading: true, error: null });
+
+    const { data, error } = await supabase
+      .from('signatures')
+      .select()
+      .order('updated_at', { ascending: false });
+
+    if (error) {
+      set({ isLoading: false, error: error.message });
+      return;
+    }
+
+    set({
+      signatures: (data ?? []).map(toRecord),
+      isLoading: false,
+    });
+  },
+
+  createSignature: async (name?: string) => {
+    set({ error: null });
+
+    const sigName = name ?? 'Untitled Signature';
+    const config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as SignatureConfig;
+    const { html } = generateSignatureHTML(config);
+
+    const { data, error } = await supabase
+      .from('signatures')
+      .insert({
+        name: sigName,
+        config: config as unknown as Json,
+        html,
+      })
+      .select()
+      .single();
+
+    if (error || !data) {
+      set({ error: error?.message ?? 'Failed to create signature' });
+      throw new Error(error?.message ?? 'Failed to create signature');
+    }
+
+    const record = toRecord(data);
+    set((state) => ({
+      signatures: [record, ...state.signatures],
+    }));
+
+    return record.id;
+  },
+
+  updateSignature: async (id: string, config: SignatureConfig) => {
+    set({ error: null });
+
+    const { html } = generateSignatureHTML(config);
+    const { signatures } = get();
+    const existing = signatures.find((s) => s.id === id);
+    const newVersion = existing ? existing.version + 1 : 1;
+
+    const { error } = await supabase
+      .from('signatures')
+      .update({
+        config: config as unknown as Json,
+        html,
+        version: newVersion,
+      })
+      .eq('id', id);
+
+    if (error) {
+      set({ error: error.message });
+      return;
+    }
+
+    set((state) => ({
+      signatures: state.signatures.map((s) =>
+        s.id === id
+          ? { ...s, config, html, version: newVersion, updatedAt: new Date().toISOString() }
+          : s,
+      ),
+    }));
+  },
+
+  deleteSignature: async (id: string) => {
+    set({ error: null });
+
+    const { error } = await supabase.from('signatures').delete().eq('id', id);
+
+    if (error) {
+      set({ error: error.message });
+      return;
+    }
+
+    set((state) => ({
+      signatures: state.signatures.filter((s) => s.id !== id),
+      currentId: state.currentId === id ? null : state.currentId,
+    }));
+  },
+
+  renameSignature: async (id: string, name: string) => {
+    set({ error: null });
+
+    const { error } = await supabase.from('signatures').update({ name }).eq('id', id);
+
+    if (error) {
+      set({ error: error.message });
+      return;
+    }
+
+    set((state) => ({
+      signatures: state.signatures.map((s) => (s.id === id ? { ...s, name } : s)),
+    }));
+  },
+
+  setDefault: async (id: string) => {
+    set({ error: null });
+
+    // Reset all to false locally first, then set the target to true
+    const { signatures } = get();
+
+    // Reset all is_default in DB
+    for (const sig of signatures) {
+      if (sig.isDefault) {
+        await supabase.from('signatures').update({ is_default: false }).eq('id', sig.id);
+      }
+    }
+
+    // Set the target to true
+    const { error } = await supabase
+      .from('signatures')
+      .update({ is_default: true })
+      .eq('id', id);
+
+    if (error) {
+      set({ error: error.message });
+      return;
+    }
+
+    set((state) => ({
+      signatures: state.signatures.map((s) => ({
+        ...s,
+        isDefault: s.id === id,
+      })),
+    }));
+  },
+
+  setCurrentId: (id: string | null) => {
+    set({ currentId: id });
+  },
+
+  getCurrentConfig: () => {
+    const { signatures, currentId } = get();
+    if (!currentId) return null;
+
+    const sig = signatures.find((s) => s.id === currentId);
+    return sig?.config ?? null;
+  },
+}));
