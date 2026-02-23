@@ -8,6 +8,12 @@ import { renderContactBlock } from './contact';
 import { renderSocialBlock } from './social';
 import { renderCtaButtonBlock } from './cta-button';
 import { renderMeetingSchedulerBlock } from './meeting-scheduler';
+import { renderLogoBlock } from './logo';
+import { renderHeadshotBlock } from './headshot';
+import { renderBannerBlock } from './banner';
+import { renderQrCodeBlock } from './qr-code';
+import { renderVideoThumbnailBlock } from './video-thumbnail';
+import { renderAppDownloadBlock } from './app-download';
 
 const blockRenderers: Partial<Record<BlockType, BlockRenderer>> = {
   identity: renderIdentityBlock,
@@ -18,6 +24,12 @@ const blockRenderers: Partial<Record<BlockType, BlockRenderer>> = {
   social: renderSocialBlock,
   cta_button: renderCtaButtonBlock,
   meeting_scheduler: renderMeetingSchedulerBlock,
+  logo: renderLogoBlock,
+  headshot: renderHeadshotBlock,
+  banner: renderBannerBlock,
+  qr_code: renderQrCodeBlock,
+  video_thumbnail: renderVideoThumbnailBlock,
+  app_download: renderAppDownloadBlock,
 };
 
 /**
@@ -53,3 +65,9 @@ export { renderContactBlock } from './contact';
 export { renderSocialBlock } from './social';
 export { renderCtaButtonBlock } from './cta-button';
 export { renderMeetingSchedulerBlock } from './meeting-scheduler';
+export { renderLogoBlock } from './logo';
+export { renderHeadshotBlock } from './headshot';
+export { renderBannerBlock } from './banner';
+export { renderQrCodeBlock } from './qr-code';
+export { renderVideoThumbnailBlock } from './video-thumbnail';
+export { renderAppDownloadBlock } from './app-download';

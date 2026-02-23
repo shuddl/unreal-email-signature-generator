@@ -103,20 +103,20 @@ describe('renderBlock (block registry)', () => {
   });
 
   it('returns an HTML comment for unknown block types', () => {
-    const block = makeBlock('qr_code', { dataUrl: 'test' });
+    const block = makeBlock('testimonial', { quote: 'test' });
     const html = renderBlock(block, defaultStyles);
 
-    expect(html).toContain('<!-- Unknown block type: qr_code -->');
+    expect(html).toContain('<!-- Unknown block type: testimonial -->');
   });
 
   it('returns an HTML comment for another unregistered block type', () => {
-    const block = makeBlock('video_thumbnail', {
-      videoUrl: 'test',
-      thumbnailUrl: 'test',
+    const block = makeBlock('countdown', {
+      imageUrl: 'test',
+      targetDate: '2026-12-31',
     });
     const html = renderBlock(block, defaultStyles);
 
-    expect(html).toContain('<!-- Unknown block type: video_thumbnail -->');
+    expect(html).toContain('<!-- Unknown block type: countdown -->');
   });
 });
 
