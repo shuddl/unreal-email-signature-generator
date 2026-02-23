@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { generateSignatureHTML } from '../html-generator';
+import { generateChangeSummary } from '../lifecycle/change-summary';
 import type { SignatureConfig } from '../html-generator/types';
 import type { Json } from '../types/database';
 
@@ -144,6 +145,32 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const { signatures } = get();
     const existing = signatures.find((s) => s.id === id);
     const newVersion = existing ? existing.version + 1 : 1;
+
+    // Snapshot the previous version before overwriting
+    if (existing) {
+      const changeSummary = generateChangeSummary(existing.config, config);
+      await supabase.from('signature_versions').insert({
+        signature_id: id,
+        version: existing.version,
+        config: existing.config as unknown as Json,
+        html: existing.html,
+        change_summary: changeSummary,
+      });
+
+      // Enforce 20-version cap: delete oldest if over limit
+      const { data: versions } = await supabase
+        .from('signature_versions')
+        .select('id')
+        .eq('signature_id', id)
+        .order('version', { ascending: true });
+
+      if (versions && versions.length > 20) {
+        const toDelete = versions.slice(0, versions.length - 20);
+        for (const v of toDelete) {
+          await supabase.from('signature_versions').delete().eq('id', v.id);
+        }
+      }
+    }
 
     const { error } = await supabase
       .from('signatures')
