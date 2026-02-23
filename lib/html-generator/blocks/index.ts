@@ -14,6 +14,9 @@ import { renderBannerBlock } from './banner';
 import { renderQrCodeBlock } from './qr-code';
 import { renderVideoThumbnailBlock } from './video-thumbnail';
 import { renderAppDownloadBlock } from './app-download';
+import { renderTestimonialBlock } from './testimonial';
+import { renderCountdownBlock } from './countdown';
+import { renderGreenDotBlock } from './green-dot';
 
 const blockRenderers: Partial<Record<BlockType, BlockRenderer>> = {
   identity: renderIdentityBlock,
@@ -30,6 +33,9 @@ const blockRenderers: Partial<Record<BlockType, BlockRenderer>> = {
   qr_code: renderQrCodeBlock,
   video_thumbnail: renderVideoThumbnailBlock,
   app_download: renderAppDownloadBlock,
+  testimonial: renderTestimonialBlock,
+  countdown: renderCountdownBlock,
+  green_dot: renderGreenDotBlock,
 };
 
 /**
@@ -71,3 +77,6 @@ export { renderBannerBlock } from './banner';
 export { renderQrCodeBlock } from './qr-code';
 export { renderVideoThumbnailBlock } from './video-thumbnail';
 export { renderAppDownloadBlock } from './app-download';
+export { renderTestimonialBlock } from './testimonial';
+export { renderCountdownBlock } from './countdown';
+export { renderGreenDotBlock } from './green-dot';

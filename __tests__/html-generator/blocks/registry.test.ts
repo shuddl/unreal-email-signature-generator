@@ -102,21 +102,35 @@ describe('renderBlock (block registry)', () => {
     expect(html).toContain('<table');
   });
 
-  it('returns an HTML comment for unknown block types', () => {
-    const block = makeBlock('testimonial', { quote: 'test' });
+  it('renders a testimonial block', () => {
+    const block = makeBlock('testimonial', {
+      quote: 'Great service!',
+      author: 'Jane Doe',
+    });
     const html = renderBlock(block, defaultStyles);
 
-    expect(html).toContain('<!-- Unknown block type: testimonial -->');
+    expect(html).toContain('Great service!');
+    expect(html).toContain('Jane Doe');
+    expect(html).toContain('<table');
   });
 
-  it('returns an HTML comment for another unregistered block type', () => {
+  it('renders a countdown block', () => {
     const block = makeBlock('countdown', {
-      imageUrl: 'test',
+      imageUrl: 'https://worker.example.com/countdown.png',
       targetDate: '2026-12-31',
     });
     const html = renderBlock(block, defaultStyles);
 
-    expect(html).toContain('<!-- Unknown block type: countdown -->');
+    expect(html).toContain('src="https://worker.example.com/countdown.png"');
+    expect(html).toContain('<table');
+  });
+
+  it('renders a green_dot block', () => {
+    const block = makeBlock('green_dot', { color: 'green' });
+    const html = renderBlock(block, defaultStyles);
+
+    expect(html).toContain('#22c55e');
+    expect(html).toContain('Available');
   });
 });
 
