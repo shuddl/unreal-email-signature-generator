@@ -63,6 +63,59 @@ export interface Database {
         };
         Relationships: [];
       };
+      templates: {
+        Row: {
+          id: string;
+          name: string;
+          category: string;
+          industry: string | null;
+          config: Json;
+          preview_url: string | null;
+          is_premium: boolean;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          name: string;
+          category: string;
+          industry?: string | null;
+          config: Json;
+          preview_url?: string | null;
+          is_premium?: boolean;
+          sort_order?: number;
+        };
+        Update: {
+          name?: string;
+          category?: string;
+          industry?: string | null;
+          config?: Json;
+          preview_url?: string | null;
+          is_premium?: boolean;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      enrichment_cache: {
+        Row: {
+          id: string;
+          domain: string;
+          result: Json;
+          created_at: string;
+          expires_at: string;
+        };
+        Insert: {
+          id?: string;
+          domain: string;
+          result: Json;
+        };
+        Update: {
+          domain?: string;
+          result?: Json;
+          expires_at?: string;
+        };
+        Relationships: [];
+      };
     };
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     Views: {};
