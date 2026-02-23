@@ -1,7 +1,7 @@
 -- Create signatures table
 CREATE TABLE IF NOT EXISTS public.signatures (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL DEFAULT auth.uid(),
   name TEXT NOT NULL DEFAULT 'Untitled Signature',
   config JSONB NOT NULL DEFAULT '{}',
   html TEXT,

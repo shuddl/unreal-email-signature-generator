@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import { WebView } from 'react-native-webview';
@@ -56,25 +56,33 @@ function wrapHTML(bodyHTML: string): string {
 `;
 }
 
+const DEBOUNCE_MS = 300;
+
 export function EditorCanvas({ config }: EditorCanvasProps) {
   const webViewRef = useRef<WebView>(null);
+  const [debouncedConfig, setDebouncedConfig] = useState(config);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedConfig(config), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [config]);
 
   const htmlContent = useMemo(() => {
-    if (!config) return PLACEHOLDER_HTML;
+    if (!debouncedConfig) return PLACEHOLDER_HTML;
 
-    const hasEnabledBlocks = config.blocks.some((b) => b.enabled);
+    const hasEnabledBlocks = debouncedConfig.blocks.some((b) => b.enabled);
     if (!hasEnabledBlocks) return PLACEHOLDER_HTML;
 
     // Strip tracking from preview
     const previewConfig: SignatureConfig = {
-      layout: config.layout,
-      blocks: config.blocks,
-      styles: config.styles,
+      layout: debouncedConfig.layout,
+      blocks: debouncedConfig.blocks,
+      styles: debouncedConfig.styles,
     };
 
     const { html } = generateSignatureHTML(previewConfig);
     return wrapHTML(html);
-  }, [config]);
+  }, [debouncedConfig]);
 
   return (
     <View style={styles.container}>

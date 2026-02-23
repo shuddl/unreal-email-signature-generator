@@ -202,18 +202,19 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
   setDefault: async (id: string) => {
     set({ error: null });
 
-    // Reset all to false locally first, then set the target to true
     const { signatures } = get();
 
-    // Reset all is_default in DB
-    for (const sig of signatures) {
-      if (sig.isDefault) {
-        await supabase.from('signatures').update({ is_default: false }).eq('id', sig.id);
-      }
-    }
+    // Reset all defaults and set new one in parallel
+    const resetPromises = signatures
+      .filter((sig) => sig.isDefault && sig.id !== id)
+      .map((sig) => supabase.from('signatures').update({ is_default: false }).eq('id', sig.id));
 
-    // Set the target to true
-    const { error } = await supabase.from('signatures').update({ is_default: true }).eq('id', id);
+    const results = await Promise.all([
+      ...resetPromises,
+      supabase.from('signatures').update({ is_default: true }).eq('id', id),
+    ]);
+
+    const error = results.find((r) => r.error)?.error;
 
     if (error) {
       set({ error: error.message });
