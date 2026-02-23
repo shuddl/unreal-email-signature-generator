@@ -1,4 +1,5 @@
 import { TrackingConfig, TrackedHTML, TrackedLink } from './types';
+import { escapeHtml } from './utils';
 
 // ─── Base62 Encoding ──────────────────────────────────────────────────────────
 
@@ -82,8 +83,21 @@ function appendUtmParams(
   if (params.length === 0) {
     return url;
   }
-  const separator = url.includes('?') ? '&' : '?';
-  return url + separator + params.join('&');
+
+  // Split off fragment (#...) so UTM params go before it
+  const fragmentIndex = url.indexOf('#');
+  let base: string;
+  let fragment: string;
+  if (fragmentIndex !== -1) {
+    base = url.slice(0, fragmentIndex);
+    fragment = url.slice(fragmentIndex);
+  } else {
+    base = url;
+    fragment = '';
+  }
+
+  const separator = base.includes('?') ? '&' : '?';
+  return base + separator + params.join('&') + fragment;
 }
 
 // ─── Label Extraction ─────────────────────────────────────────────────────────
@@ -111,6 +125,9 @@ export function applyTracking(html: string, config: TrackingConfig): TrackedHTML
   const trackedLinks: TrackedLink[] = [];
   let result = html;
 
+  // ── Normalize workerBaseUrl: strip trailing slashes (I2) ──────────────────
+  const workerBaseUrl = config.workerBaseUrl.replace(/\/+$/, '');
+
   // ── Link wrapping ──────────────────────────────────────────────────────────
 
   if (config.enableLinkWrapping) {
@@ -121,13 +138,13 @@ export function applyTracking(html: string, config: TrackingConfig): TrackedHTML
     result = result.replace(linkRegex, (match, before, href, after, inner) => {
       const url: string = href;
 
-      // Skip mailto: and tel: links
-      if (url.startsWith('mailto:') || url.startsWith('tel:')) {
+      // Only wrap http:// and https:// links (C2 — allowlist approach)
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
         return match;
       }
 
       // Skip already-wrapped links (idempotency)
-      if (url.includes(config.workerBaseUrl)) {
+      if (url.includes(workerBaseUrl)) {
         return match;
       }
 
@@ -137,8 +154,8 @@ export function applyTracking(html: string, config: TrackingConfig): TrackedHTML
       // Generate deterministic short code from signatureId + original URL
       const shortCode = generateShortCode(config.signatureId, url);
 
-      // Build redirect URL
-      const redirectUrl = `${config.workerBaseUrl}/c/${shortCode}`;
+      // Build redirect URL — escape workerBaseUrl for HTML attribute context (C1)
+      const redirectUrl = `${escapeHtml(workerBaseUrl)}/c/${shortCode}`;
 
       // Extract label from anchor inner content
       const label = extractLabel(inner);
@@ -156,10 +173,15 @@ export function applyTracking(html: string, config: TrackingConfig): TrackedHTML
   // ── Tracking pixel ─────────────────────────────────────────────────────────
 
   if (config.enablePixel) {
-    const pixel =
-      `<img src="${config.workerBaseUrl}/o/${config.signatureId}"` +
-      ' width="1" height="1" style="display:block;" alt="" />';
-    result = result + pixel;
+    // Check if pixel already exists (I3 — idempotency)
+    const pixelUrlPattern = `${workerBaseUrl}/o/${config.signatureId}`;
+    if (!result.includes(pixelUrlPattern)) {
+      // Escape workerBaseUrl and signatureId for HTML attribute context (C1)
+      const pixel =
+        `<img src="${escapeHtml(workerBaseUrl)}/o/${escapeHtml(config.signatureId)}"` +
+        ' width="1" height="1" style="display:block;" alt="" />';
+      result = result + pixel;
+    }
   }
 
   return {

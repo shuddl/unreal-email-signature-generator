@@ -50,6 +50,22 @@ describe('applyTracking', () => {
       expect(result.trackedLinks.length).toBe(0);
     });
 
+    it('does not wrap javascript: URLs (C2 allowlist)', () => {
+      const html = '<a href="javascript:alert(1)">Click</a>';
+      const result = applyTracking(html, baseConfig);
+
+      expect(result.html).toContain('href="javascript:alert(1)"');
+      expect(result.trackedLinks.length).toBe(0);
+    });
+
+    it('does not wrap data: URLs (C2 allowlist)', () => {
+      const html = '<a href="data:text/html,<h1>XSS</h1>">Click</a>';
+      const result = applyTracking(html, baseConfig);
+
+      expect(result.html).toContain('href="data:text/html,');
+      expect(result.trackedLinks.length).toBe(0);
+    });
+
     it('does not wrap when enableLinkWrapping is false', () => {
       const html = '<a href="https://example.com">Visit</a>';
       const config: TrackingConfig = { ...baseConfig, enableLinkWrapping: false };
@@ -198,16 +214,16 @@ describe('applyTracking', () => {
       expect(secondRedirects).toBe(firstRedirects);
     });
 
-    it('does not add duplicate tracking pixels on second application', () => {
+    it('does not add duplicate tracking pixels on second application (I3)', () => {
       const html = '<table><tr><td>Sig</td></tr></table>';
       const first = applyTracking(html, baseConfig);
       const second = applyTracking(first.html, baseConfig);
 
       const firstPixels = (first.html.match(/<img src="https:\/\/t\.emailsiggy\.com\/o\//g) || []).length;
       const secondPixels = (second.html.match(/<img src="https:\/\/t\.emailsiggy\.com\/o\//g) || []).length;
-      // Second pass may add another pixel since the function appends;
-      // but link wrapping must not double up
+      // Pixel count must stay at 1 after double application
       expect(firstPixels).toBe(1);
+      expect(secondPixels).toBe(1);
     });
 
     it('skips links that already contain the workerBaseUrl', () => {
@@ -270,6 +286,56 @@ describe('applyTracking', () => {
     });
   });
 
+  // ─── XSS / Security ────────────────────────────────────────────────────────
+
+  describe('XSS prevention (C1)', () => {
+    it('escapes signatureId containing HTML special characters in pixel', () => {
+      const html = '<p>Sig</p>';
+      const config: TrackingConfig = {
+        ...baseConfig,
+        signatureId: '"><script>alert(1)</script>',
+        enableLinkWrapping: false,
+      };
+      const result = applyTracking(html, config);
+
+      // The raw script tag must NOT appear unescaped
+      expect(result.html).not.toContain('<script>');
+      expect(result.html).toContain('&quot;&gt;&lt;script&gt;');
+    });
+
+    it('escapes workerBaseUrl containing HTML special characters in pixel', () => {
+      const html = '<p>Sig</p>';
+      const config: TrackingConfig = {
+        ...baseConfig,
+        workerBaseUrl: 'https://evil.com"><img src=x onerror=alert(1)',
+        enableLinkWrapping: false,
+      };
+      const result = applyTracking(html, config);
+
+      // The " and < > in the URL must be escaped so the injected tag cannot
+      // break out of the src attribute and create a new HTML element
+      expect(result.html).toContain('&quot;&gt;&lt;img');
+      // The raw double-quote should NOT appear unescaped in the src value
+      // (the only unescaped " should be the ones delimiting the attribute)
+      expect(result.html).not.toContain('"><img src=x');
+    });
+
+    it('escapes workerBaseUrl containing HTML special characters in redirect links', () => {
+      const html = '<a href="https://example.com">Visit</a>';
+      const config: TrackingConfig = {
+        ...baseConfig,
+        workerBaseUrl: 'https://evil.com"><img src=x onerror=alert(1)',
+        enablePixel: false,
+      };
+      const result = applyTracking(html, config);
+
+      // The " and < > must be escaped in the href attribute
+      expect(result.html).toContain('&quot;&gt;&lt;img');
+      // The raw injection payload should NOT appear unescaped
+      expect(result.html).not.toContain('"><img src=x');
+    });
+  });
+
   // ─── Edge Cases ─────────────────────────────────────────────────────────────
 
   describe('edge cases', () => {
@@ -308,6 +374,53 @@ describe('applyTracking', () => {
       expect(result.html).toContain('<table>');
       expect(result.html).toContain('</table>');
       expect(result.html).toContain('<tr><td>');
+    });
+
+    it('appends UTM params before URL fragment (I1)', () => {
+      const html = '<a href="https://example.com/page#section">Visit</a>';
+      const result = applyTracking(html, baseConfig);
+
+      const dest = result.trackedLinks[0].destinationUrl;
+      // UTM params should appear before the fragment
+      expect(dest).toMatch(/\?utm_source=.*#section$/);
+      // Fragment should be at the very end
+      expect(dest).not.toMatch(/#section\?/);
+      expect(dest).not.toMatch(/#section&/);
+    });
+
+    it('appends UTM params before fragment when URL has existing query params (I1)', () => {
+      const html = '<a href="https://example.com/page?ref=home#section">Visit</a>';
+      const result = applyTracking(html, baseConfig);
+
+      const dest = result.trackedLinks[0].destinationUrl;
+      // UTM should be appended with & before the fragment
+      expect(dest).toMatch(/\?ref=home&utm_source=.*#section$/);
+    });
+
+    it('trailing slash on workerBaseUrl does not produce double-slash (I2)', () => {
+      const html = '<a href="https://example.com">Visit</a>';
+      const config: TrackingConfig = {
+        ...baseConfig,
+        workerBaseUrl: 'https://t.emailsiggy.com/',
+      };
+      const result = applyTracking(html, config);
+
+      // Should NOT have double slash before /c/
+      expect(result.html).not.toContain('com//c/');
+      expect(result.html).toContain('https://t.emailsiggy.com/c/');
+    });
+
+    it('trailing slash on workerBaseUrl does not produce double-slash in pixel (I2)', () => {
+      const html = '<p>Sig</p>';
+      const config: TrackingConfig = {
+        ...baseConfig,
+        workerBaseUrl: 'https://t.emailsiggy.com/',
+        enableLinkWrapping: false,
+      };
+      const result = applyTracking(html, config);
+
+      expect(result.html).not.toContain('com//o/');
+      expect(result.html).toContain('https://t.emailsiggy.com/o/sig-abc-123');
     });
 
     it('handles links with single quotes in attributes', () => {
