@@ -66,7 +66,8 @@ describe('buildEnrichmentResult', () => {
   });
 
   it('prefers og:site_name over <title> for company name', () => {
-    const html = '<html><head><title>Page Title</title><meta property="og:site_name" content="Brand Name"></head></html>';
+    const html =
+      '<html><head><title>Page Title</title><meta property="og:site_name" content="Brand Name"></head></html>';
     const result = buildEnrichmentResult({
       email: 'a@b.com',
       domain: 'b.com',

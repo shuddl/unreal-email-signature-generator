@@ -21,13 +21,13 @@ export function extractOgData(html: string): {
   const get = (prop: string): string | null => {
     const re = new RegExp(
       `<meta\\s+(?:property|name)=["']og:${prop}["']\\s+content=["']([^"']+)["']`,
-      'i',
+      'i'
     );
     const m = html.match(re);
     if (m) return m[1].trim();
     const re2 = new RegExp(
       `<meta\\s+content=["']([^"']+)["']\\s+(?:property|name)=["']og:${prop}["']`,
-      'i',
+      'i'
     );
     const m2 = html.match(re2);
     return m2 ? m2[1].trim() : null;
@@ -41,13 +41,21 @@ export function extractOgData(html: string): {
 }
 
 export function extractFavicon(html: string, baseUrl: string): string | null {
-  const iconMatch = html.match(/<link\s[^>]*rel=["'](?:shortcut )?icon["'][^>]*href=["']([^"']+)["']/i);
+  const iconMatch = html.match(
+    /<link\s[^>]*rel=["'](?:shortcut )?icon["'][^>]*href=["']([^"']+)["']/i
+  );
   if (!iconMatch) {
-    const iconMatch2 = html.match(/<link\s[^>]*href=["']([^"']+)["'][^>]*rel=["'](?:shortcut )?icon["']/i);
+    const iconMatch2 = html.match(
+      /<link\s[^>]*href=["']([^"']+)["'][^>]*rel=["'](?:shortcut )?icon["']/i
+    );
     if (!iconMatch2) {
-      const appleMatch = html.match(/<link\s[^>]*rel=["']apple-touch-icon["'][^>]*href=["']([^"']+)["']/i);
+      const appleMatch = html.match(
+        /<link\s[^>]*rel=["']apple-touch-icon["'][^>]*href=["']([^"']+)["']/i
+      );
       if (!appleMatch) {
-        const appleMatch2 = html.match(/<link\s[^>]*href=["']([^"']+)["'][^>]*rel=["']apple-touch-icon["']/i);
+        const appleMatch2 = html.match(
+          /<link\s[^>]*href=["']([^"']+)["'][^>]*rel=["']apple-touch-icon["']/i
+        );
         if (!appleMatch2) return null;
         return resolveUrl(appleMatch2[1], baseUrl);
       }
@@ -96,7 +104,9 @@ export function extractSocialLinks(html: string): SocialLink[] {
 }
 
 export function extractJsonLd(html: string): { phone: string | null; address: string | null } {
-  const match = html.match(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
+  const match = html.match(
+    /<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i
+  );
   if (!match) return { phone: null, address: null };
 
   try {
@@ -106,7 +116,7 @@ export function extractJsonLd(html: string): { phone: string | null; address: st
     if (data.address) {
       const a = data.address;
       const parts = [a.streetAddress, a.addressLocality, a.addressRegion, a.postalCode].filter(
-        Boolean,
+        Boolean
       );
       address = parts.length > 0 ? parts.join(', ') : null;
     }

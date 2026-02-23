@@ -17,9 +17,7 @@ export default function EnrichmentReviewScreen() {
     if (!result) return;
 
     const config = buildSignatureFromEnrichment(result);
-    const sigName = result.company.name
-      ? `${result.company.name} Signature`
-      : 'My Signature';
+    const sigName = result.company.name ? `${result.company.name} Signature` : 'My Signature';
 
     const id = await createSignature(sigName);
     await updateSignature(id, config);
@@ -48,15 +46,9 @@ export default function EnrichmentReviewScreen() {
         <Card.Title title="Company" />
         <Card.Content>
           {company.logoUrl && (
-            <Image
-              source={{ uri: company.logoUrl }}
-              style={styles.logo}
-              resizeMode="contain"
-            />
+            <Image source={{ uri: company.logoUrl }} style={styles.logo} resizeMode="contain" />
           )}
-          {company.name && (
-            <Text variant="titleMedium">{company.name}</Text>
-          )}
+          {company.name && <Text variant="titleMedium">{company.name}</Text>}
           {company.description && (
             <Text variant="bodyMedium" style={styles.description}>
               {company.description}
@@ -92,15 +84,10 @@ export default function EnrichmentReviewScreen() {
         <Card.Title title="Personal" />
         <Card.Content>
           {individual.headshotUrl && (
-            <Image
-              source={{ uri: individual.headshotUrl }}
-              style={styles.headshot}
-            />
+            <Image source={{ uri: individual.headshotUrl }} style={styles.headshot} />
           )}
           <Text variant="bodyMedium">{individual.email}</Text>
-          {company.phone && (
-            <Text variant="bodyMedium">{company.phone}</Text>
-          )}
+          {company.phone && <Text variant="bodyMedium">{company.phone}</Text>}
         </Card.Content>
       </Card>
 
@@ -109,19 +96,13 @@ export default function EnrichmentReviewScreen() {
         <Card style={styles.card}>
           <Card.Title title="Brand Colors" />
           <Card.Content style={styles.colorsRow}>
-            <View
-              style={[styles.colorSwatch, { backgroundColor: company.brandColors.primary }]}
-            />
+            <View style={[styles.colorSwatch, { backgroundColor: company.brandColors.primary }]} />
             <Text variant="bodyMedium">{company.brandColors.primary}</Text>
           </Card.Content>
         </Card>
       )}
 
-      <Button
-        mode="contained"
-        onPress={handleCreateSignature}
-        style={styles.createButton}
-      >
+      <Button mode="contained" onPress={handleCreateSignature} style={styles.createButton}>
         Create My Signature
       </Button>
       <Button mode="text" onPress={handleSkip} style={styles.skipButton}>

@@ -89,10 +89,16 @@ describe('extractFavicon', () => {
 describe('extractSocialLinks', () => {
   it('extracts known social platform links', () => {
     const links = extractSocialLinks(SAMPLE_HTML);
-    expect(links).toContainEqual({ platform: 'linkedin', url: 'https://linkedin.com/company/shuddl' });
+    expect(links).toContainEqual({
+      platform: 'linkedin',
+      url: 'https://linkedin.com/company/shuddl',
+    });
     expect(links).toContainEqual({ platform: 'twitter', url: 'https://twitter.com/shuddl' });
     expect(links).toContainEqual({ platform: 'github', url: 'https://github.com/shuddl' });
-    expect(links).toContainEqual({ platform: 'instagram', url: 'https://www.instagram.com/shuddl/' });
+    expect(links).toContainEqual({
+      platform: 'instagram',
+      url: 'https://www.instagram.com/shuddl/',
+    });
     expect(links).toContainEqual({ platform: 'facebook', url: 'https://facebook.com/shuddl' });
   });
   it('does not include non-social links', () => {
@@ -100,7 +106,8 @@ describe('extractSocialLinks', () => {
     expect(links.find((l) => l.url.includes('/about'))).toBeUndefined();
   });
   it('deduplicates links to same platform', () => {
-    const html = '<a href="https://linkedin.com/company/foo">A</a><a href="https://linkedin.com/company/foo">B</a>';
+    const html =
+      '<a href="https://linkedin.com/company/foo">A</a><a href="https://linkedin.com/company/foo">B</a>';
     expect(extractSocialLinks(html)).toHaveLength(1);
   });
 });

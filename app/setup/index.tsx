@@ -34,7 +34,10 @@ export default function SetupScreen() {
         <Text variant="headlineMedium" style={styles.title}>
           Let's build your signature
         </Text>
-        <Text variant="bodyLarge" style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>
+        <Text
+          variant="bodyLarge"
+          style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
+        >
           Enter your work email and we'll auto-populate your signature with your company's info.
         </Text>
 
