@@ -104,26 +104,33 @@ export function extractSocialLinks(html: string): SocialLink[] {
 }
 
 export function extractJsonLd(html: string): { phone: string | null; address: string | null } {
-  const match = html.match(
-    /<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i
-  );
-  if (!match) return { phone: null, address: null };
+  // Parse ALL JSON-LD blocks, not just the first one
+  const regex = /<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let phone: string | null = null;
+  let address: string | null = null;
 
-  try {
-    const data = JSON.parse(match[1]);
-    const phone = data.telephone ?? null;
-    let address: string | null = null;
-    if (data.address) {
-      const a = data.address;
-      const parts = [a.streetAddress, a.addressLocality, a.addressRegion, a.postalCode].filter(
-        Boolean
-      );
-      address = parts.length > 0 ? parts.join(', ') : null;
+  let match;
+  while ((match = regex.exec(html)) !== null) {
+    try {
+      const data = JSON.parse(match[1]);
+      if (!phone && data.telephone) {
+        phone = data.telephone;
+      }
+      if (!address && data.address) {
+        const a = data.address;
+        const parts = [a.streetAddress, a.addressLocality, a.addressRegion, a.postalCode].filter(
+          Boolean,
+        );
+        if (parts.length > 0) {
+          address = parts.join(', ');
+        }
+      }
+      if (phone && address) break;
+    } catch {
+      // Skip malformed JSON-LD blocks
     }
-    return { phone, address };
-  } catch {
-    return { phone: null, address: null };
   }
+  return { phone, address };
 }
 
 export function extractBrandColor(html: string): string | null {

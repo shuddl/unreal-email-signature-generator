@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { View, ScrollView, StyleSheet, Image } from 'react-native';
 import { Text, Button, Card, useTheme } from 'react-native-paper';
-import { useRouter } from 'expo-router';
+import { useRouter, Redirect } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { buildSignatureFromEnrichment } from '../../lib/enrichment/build-signature';
@@ -29,8 +29,7 @@ export default function EnrichmentReviewScreen() {
   }, [router]);
 
   if (!result) {
-    router.replace('/setup');
-    return null;
+    return <Redirect href="/setup" />;
   }
 
   const { company, individual } = result;

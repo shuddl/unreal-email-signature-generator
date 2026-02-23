@@ -27,7 +27,11 @@ export const useEnrichmentStore = create<EnrichmentStore>((set) => ({
       return;
     }
 
-    set({ isLoading: false, result: data as EnrichmentResult });
+    if (data && data.individual && data.company) {
+      set({ isLoading: false, result: data as EnrichmentResult });
+    } else {
+      set({ isLoading: false, error: 'Unexpected response format', result: null });
+    }
   },
 
   clear: () => set({ result: null, isLoading: false, error: null }),
