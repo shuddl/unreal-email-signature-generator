@@ -1,16 +1,114 @@
-import { View, StyleSheet } from 'react-native';
-import { Text } from 'react-native-paper';
-import { spacing } from '../../../lib/constants/theme';
+import { useCallback, useEffect, useState } from 'react';
+import { View, FlatList, StyleSheet } from 'react-native';
+import { Text, Card, FAB, IconButton, ActivityIndicator, useTheme } from 'react-native-paper';
+import { useRouter } from 'expo-router';
+import { useSignatureStore } from '../../../lib/stores/signatures';
+import { spacing, borderRadius } from '../../../lib/constants/theme';
+import type { SignatureRecord } from '../../../lib/stores/signatures';
 
 export default function SignaturesScreen() {
+  const router = useRouter();
+  const theme = useTheme();
+  const { signatures, isLoading, loadSignatures, createSignature, deleteSignature } =
+    useSignatureStore();
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    loadSignatures();
+  }, [loadSignatures]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadSignatures();
+    setRefreshing(false);
+  }, [loadSignatures]);
+
+  const handleCreate = useCallback(async () => {
+    try {
+      const id = await createSignature();
+      router.push(`/editor/${id}`);
+    } catch {
+      // error is set in the store
+    }
+  }, [createSignature, router]);
+
+  const handlePress = useCallback(
+    (id: string) => {
+      router.push(`/editor/${id}`);
+    },
+    [router]
+  );
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      deleteSignature(id);
+    },
+    [deleteSignature]
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: SignatureRecord }) => (
+      <Card style={styles.card} onPress={() => handlePress(item.id)} mode="outlined">
+        <Card.Title
+          title={item.name}
+          subtitle={`${item.config.blocks.length} blocks \u00B7 v${item.version}`}
+          right={(props) => (
+            <IconButton
+              {...props}
+              icon="delete-outline"
+              iconColor={theme.colors.error}
+              onPress={() => handleDelete(item.id)}
+            />
+          )}
+        />
+      </Card>
+    ),
+    [handlePress, handleDelete, theme.colors.error]
+  );
+
+  // Loading state — only show spinner on initial load when there are no signatures
+  if (isLoading && signatures.length === 0) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  // Empty state
+  if (!isLoading && signatures.length === 0) {
+    return (
+      <View style={styles.centered}>
+        <Text variant="headlineSmall" style={styles.emptyTitle}>
+          No Signatures Yet
+        </Text>
+        <Text variant="bodyMedium" style={{ color: theme.colors.secondary }}>
+          Tap + to create your first signature.
+        </Text>
+        <FAB
+          icon="plus"
+          style={[styles.fab, { backgroundColor: theme.colors.primary }]}
+          onPress={handleCreate}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <Text variant="headlineSmall" style={styles.text}>
-        Your Signatures
-      </Text>
-      <Text variant="bodyMedium" style={styles.subtext}>
-        Create your first signature to get started.
-      </Text>
+      <FlatList
+        data={signatures}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        contentContainerStyle={styles.list}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+      />
+      <FAB
+        icon="plus"
+        style={[styles.fab, { backgroundColor: theme.colors.primary }]}
+        onPress={handleCreate}
+      />
     </View>
   );
 }
@@ -18,14 +116,28 @@ export default function SignaturesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  centered: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.lg,
   },
-  text: {
+  emptyTitle: {
     marginBottom: spacing.sm,
   },
-  subtext: {
-    color: '#64748B',
+  list: {
+    padding: spacing.md,
+    paddingBottom: 80, // room for FAB
+  },
+  card: {
+    marginBottom: spacing.sm,
+    borderRadius: borderRadius.md,
+  },
+  fab: {
+    position: 'absolute',
+    right: spacing.lg,
+    bottom: spacing.lg,
+    borderRadius: borderRadius.full,
   },
 });
