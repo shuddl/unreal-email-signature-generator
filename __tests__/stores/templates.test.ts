@@ -1,4 +1,6 @@
 import { useTemplateStore } from '../../lib/stores/templates';
+import { useSignatureStore } from '../../lib/stores/signatures';
+import { usePlanStore } from '../../lib/stores/plan';
 import { supabase } from '../../lib/supabase';
 
 jest.mock('../../lib/supabase', () => ({
@@ -9,6 +11,12 @@ jest.mock('../../lib/supabase', () => ({
 
 jest.mock('../../lib/stores/signatures', () => ({
   useSignatureStore: {
+    getState: jest.fn(),
+  },
+}));
+
+jest.mock('../../lib/stores/plan', () => ({
+  usePlanStore: {
     getState: jest.fn(),
   },
 }));
@@ -163,5 +171,125 @@ describe('Template store', () => {
     useTemplateStore.getState().setCategory('bold');
     useTemplateStore.getState().setCategory(null);
     expect(useTemplateStore.getState().selectedCategory).toBeNull();
+  });
+
+  describe('applyTemplate', () => {
+    const freeTemplate = {
+      id: 'free-tpl',
+      name: 'Free Template',
+      category: 'professional' as const,
+      industry: null,
+      config: {
+        layout: 'vertical' as const,
+        blocks: [
+          {
+            id: 'b1',
+            type: 'identity' as const,
+            enabled: true,
+            order: 0,
+            config: { fullName: 'Test' },
+          },
+        ],
+        styles: {
+          primaryColor: '#000',
+          secondaryColor: '#666',
+          fontFamily: 'Arial',
+          fontSize: 14,
+          lineHeight: 1.4,
+          linkColor: '#00F',
+          maxWidth: 600,
+        },
+      },
+      previewUrl: null,
+      isPremium: false,
+      sortOrder: 1,
+    };
+
+    const premiumTemplate = {
+      ...freeTemplate,
+      id: 'premium-tpl',
+      name: 'Premium Template',
+      isPremium: true,
+    };
+
+    it('should apply a free template and return new signature id', async () => {
+      const mockCreateSignature = jest.fn().mockResolvedValue('new-sig-id');
+      const mockUpdateSignature = jest.fn().mockResolvedValue(undefined);
+      (useSignatureStore.getState as jest.Mock).mockReturnValue({
+        createSignature: mockCreateSignature,
+        updateSignature: mockUpdateSignature,
+      });
+      (usePlanStore.getState as jest.Mock).mockReturnValue({
+        canAccessPremium: () => false,
+      });
+
+      useTemplateStore.setState({ templates: [freeTemplate] });
+
+      const id = await useTemplateStore.getState().applyTemplate('free-tpl');
+
+      expect(id).toBe('new-sig-id');
+      expect(mockCreateSignature).toHaveBeenCalledWith('Free Template Signature');
+      expect(mockUpdateSignature).toHaveBeenCalledWith(
+        'new-sig-id',
+        expect.objectContaining({ layout: 'vertical' })
+      );
+    });
+
+    it('should throw when template not found', async () => {
+      useTemplateStore.setState({ templates: [] });
+
+      await expect(useTemplateStore.getState().applyTemplate('nonexistent')).rejects.toThrow(
+        'Template not found'
+      );
+    });
+
+    it('should throw when free user tries premium template', async () => {
+      (usePlanStore.getState as jest.Mock).mockReturnValue({
+        canAccessPremium: () => false,
+      });
+
+      useTemplateStore.setState({ templates: [premiumTemplate] });
+
+      await expect(useTemplateStore.getState().applyTemplate('premium-tpl')).rejects.toThrow(
+        'Premium template requires an upgraded plan'
+      );
+    });
+
+    it('should allow pro user to apply premium template', async () => {
+      const mockCreateSignature = jest.fn().mockResolvedValue('new-sig-id');
+      const mockUpdateSignature = jest.fn().mockResolvedValue(undefined);
+      (useSignatureStore.getState as jest.Mock).mockReturnValue({
+        createSignature: mockCreateSignature,
+        updateSignature: mockUpdateSignature,
+      });
+      (usePlanStore.getState as jest.Mock).mockReturnValue({
+        canAccessPremium: () => true,
+      });
+
+      useTemplateStore.setState({ templates: [premiumTemplate] });
+
+      const id = await useTemplateStore.getState().applyTemplate('premium-tpl');
+      expect(id).toBe('new-sig-id');
+    });
+
+    it('should deep clone template config so original is not mutated', async () => {
+      const mockCreateSignature = jest.fn().mockResolvedValue('new-sig-id');
+      const mockUpdateSignature = jest.fn().mockResolvedValue(undefined);
+      (useSignatureStore.getState as jest.Mock).mockReturnValue({
+        createSignature: mockCreateSignature,
+        updateSignature: mockUpdateSignature,
+      });
+      (usePlanStore.getState as jest.Mock).mockReturnValue({
+        canAccessPremium: () => false,
+      });
+
+      useTemplateStore.setState({ templates: [freeTemplate] });
+
+      await useTemplateStore.getState().applyTemplate('free-tpl');
+
+      const passedConfig = mockUpdateSignature.mock.calls[0][1];
+      expect(passedConfig).not.toBe(freeTemplate.config);
+      expect(passedConfig).toEqual(freeTemplate.config);
+    });
   });
 });

@@ -95,26 +95,20 @@ describe('UpgradePrompt', () => {
   });
 
   it('renders when visible is true', () => {
-    const { getByText, getByTestId } = render(
-      <UpgradePrompt {...defaultProps} />,
-    );
+    const { getByText, getByTestId } = render(<UpgradePrompt {...defaultProps} />);
 
     expect(getByTestId('modal')).toBeTruthy();
     expect(getByText('Premium Template')).toBeTruthy();
     expect(getByText('Executive Pro')).toBeTruthy();
     expect(
-      getByText(
-        'Upgrade to Pro to unlock this template and all premium designs.',
-      ),
+      getByText('Upgrade to Pro to unlock this template and all premium designs.')
     ).toBeTruthy();
-    expect(getByText('Upgrade to Pro')).toBeTruthy();
+    expect(getByText('Upgrade Coming Soon')).toBeTruthy();
     expect(getByText('Browse Free Templates')).toBeTruthy();
   });
 
   it('does not render when visible is false', () => {
-    const { queryByTestId } = render(
-      <UpgradePrompt {...defaultProps} visible={false} />,
-    );
+    const { queryByTestId } = render(<UpgradePrompt {...defaultProps} visible={false} />);
 
     expect(queryByTestId('modal')).toBeNull();
   });
@@ -130,15 +124,13 @@ describe('UpgradePrompt', () => {
   it('calls onDismiss when upgrade button is pressed', () => {
     const { getByText } = render(<UpgradePrompt {...defaultProps} />);
 
-    fireEvent.press(getByText('Upgrade to Pro'));
+    fireEvent.press(getByText('Upgrade Coming Soon'));
 
     expect(defaultProps.onDismiss).toHaveBeenCalledTimes(1);
   });
 
   it('displays the provided template name', () => {
-    const { getByText } = render(
-      <UpgradePrompt {...defaultProps} templateName="Bold Creative" />,
-    );
+    const { getByText } = render(<UpgradePrompt {...defaultProps} templateName="Bold Creative" />);
 
     expect(getByText('Bold Creative')).toBeTruthy();
   });

@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { supabase } from '../supabase';
 import type { UserPlan } from '../types/template';
 
+const VALID_PLANS: UserPlan[] = ['free', 'pro', 'business', 'enterprise'];
+
 interface PlanStore {
   plan: UserPlan;
   isLoading: boolean;
@@ -37,7 +39,9 @@ export const usePlanStore = create<PlanStore>((set, get) => ({
       return;
     }
 
-    set({ plan: (data?.plan as UserPlan) ?? 'free', isLoading: false });
+    const rawPlan = data?.plan ?? 'free';
+    const plan = VALID_PLANS.includes(rawPlan as UserPlan) ? (rawPlan as UserPlan) : 'free';
+    set({ plan, isLoading: false });
   },
 
   canAccessPremium: () => {

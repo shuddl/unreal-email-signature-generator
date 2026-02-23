@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { Appbar, Button, Chip, Text, useTheme } from 'react-native-paper';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -32,18 +32,25 @@ export default function TemplatePreviewScreen() {
   const theme = useTheme();
 
   const templates = useTemplateStore((s) => s.templates);
+  const loadTemplates = useTemplateStore((s) => s.loadTemplates);
+  const templatesLoading = useTemplateStore((s) => s.isLoading);
   const applyTemplate = useTemplateStore((s) => s.applyTemplate);
   const loadPlan = usePlanStore((s) => s.loadPlan);
+  const planLoading = usePlanStore((s) => s.isLoading);
   const canAccessPremium = usePlanStore((s) => s.canAccessPremium);
 
   const [upgradeVisible, setUpgradeVisible] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const template = useMemo(() => templates.find((t) => t.id === id), [templates, id]);
 
   useEffect(() => {
     loadPlan();
-  }, [loadPlan]);
+    if (templates.length === 0) {
+      loadTemplates();
+    }
+  }, [loadPlan, loadTemplates, templates.length]);
 
   const previewHtml = useMemo(() => {
     if (!template) return '';
@@ -60,11 +67,13 @@ export default function TemplatePreviewScreen() {
     }
 
     setApplying(true);
+    setError(null);
     try {
       const newId = await applyTemplate(template.id);
       router.replace(`/editor/${newId}`);
-    } catch {
+    } catch (err) {
       setApplying(false);
+      setError(err instanceof Error ? err.message : 'Failed to apply template');
     }
   };
 
@@ -78,12 +87,16 @@ export default function TemplatePreviewScreen() {
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         <Appbar.Header>
           <Appbar.BackAction onPress={() => router.back()} />
-          <Appbar.Content title="Template Not Found" />
+          <Appbar.Content title={templatesLoading ? 'Loading...' : 'Template Not Found'} />
         </Appbar.Header>
         <View style={styles.centered}>
-          <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
-            This template could not be found.
-          </Text>
+          {templatesLoading ? (
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+          ) : (
+            <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+              This template could not be found.
+            </Text>
+          )}
         </View>
       </View>
     );
@@ -162,11 +175,16 @@ export default function TemplatePreviewScreen() {
 
       {/* Action Button */}
       <View style={[styles.actionBar, { backgroundColor: theme.colors.surface }]}>
+        {error && (
+          <Text variant="bodySmall" style={[styles.errorText, { color: theme.colors.error }]}>
+            {error}
+          </Text>
+        )}
         <Button
           mode="contained"
           onPress={handleUseTemplate}
-          loading={applying}
-          disabled={applying}
+          loading={applying || planLoading}
+          disabled={applying || planLoading}
           style={styles.actionButton}
           icon="check"
         >
@@ -233,6 +251,10 @@ const styles = StyleSheet.create({
   swatch: {
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.1)',
+  },
+  errorText: {
+    textAlign: 'center',
+    marginBottom: spacing.sm,
   },
   actionBar: {
     paddingHorizontal: spacing.md,

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { useSignatureStore } from './signatures';
+import { usePlanStore } from './plan';
 import type { Template, TemplateCategory } from '../types/template';
 import type { SignatureConfig } from '../html-generator/types';
 
@@ -84,6 +85,10 @@ export const useTemplateStore = create<TemplateStore>((set, get) => ({
     const { templates } = get();
     const template = templates.find((t) => t.id === templateId);
     if (!template) throw new Error('Template not found');
+
+    if (template.isPremium && !usePlanStore.getState().canAccessPremium()) {
+      throw new Error('Premium template requires an upgraded plan');
+    }
 
     const config: SignatureConfig = JSON.parse(JSON.stringify(template.config));
     const sigStore = useSignatureStore.getState();

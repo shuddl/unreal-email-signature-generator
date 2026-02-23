@@ -45,7 +45,7 @@ export function UpgradePrompt({
         </Text>
 
         <Button mode="contained" onPress={onDismiss} style={styles.upgradeButton} icon="crown">
-          Upgrade to Pro
+          Upgrade Coming Soon
         </Button>
 
         <Button mode="text" onPress={onBrowseFree} style={styles.browseButton}>
