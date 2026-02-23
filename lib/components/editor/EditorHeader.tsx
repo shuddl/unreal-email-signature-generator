@@ -11,7 +11,13 @@ interface EditorHeaderProps {
   onStylePress: () => void;
 }
 
-export function EditorHeader({ name, onNameChange, onSave, isDirty, onStylePress }: EditorHeaderProps) {
+export function EditorHeader({
+  name,
+  onNameChange,
+  onSave,
+  isDirty,
+  onStylePress,
+}: EditorHeaderProps) {
   const router = useRouter();
 
   return (
@@ -25,11 +31,7 @@ export function EditorHeader({ name, onNameChange, onSave, isDirty, onStylePress
         style={styles.nameInput}
         placeholder="Signature Name"
       />
-      <Appbar.Action
-        icon="content-save"
-        onPress={onSave}
-        disabled={!isDirty}
-      />
+      <Appbar.Action icon="content-save" onPress={onSave} disabled={!isDirty} />
       <Appbar.Action icon="palette" onPress={onStylePress} />
     </Appbar.Header>
   );

@@ -71,10 +71,7 @@ export default function EditorScreen() {
       </View>
       <View style={styles.separator} />
       <View style={styles.blockList}>
-        <BlockList
-          blocks={draft?.blocks ?? []}
-          selectedBlockId={selectedBlockId}
-        />
+        <BlockList blocks={draft?.blocks ?? []} selectedBlockId={selectedBlockId} />
       </View>
 
       <BlockPicker />

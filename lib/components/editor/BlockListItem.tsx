@@ -39,12 +39,7 @@ export function BlockListItem({
       ]}
       activeOpacity={0.7}
     >
-      <MaterialCommunityIcons
-        name="drag"
-        size={20}
-        color="#94A3B8"
-        style={styles.dragHandle}
-      />
+      <MaterialCommunityIcons name="drag" size={20} color="#94A3B8" style={styles.dragHandle} />
       <MaterialCommunityIcons
         name={meta.icon as keyof typeof MaterialCommunityIcons.glyphMap}
         size={20}
@@ -54,17 +49,8 @@ export function BlockListItem({
       <Text variant="bodyMedium" style={styles.label} numberOfLines={1}>
         {meta.label}
       </Text>
-      <Switch
-        value={block.enabled}
-        onValueChange={onToggle}
-        style={styles.toggle}
-      />
-      <IconButton
-        icon="delete-outline"
-        size={20}
-        onPress={onDelete}
-        style={styles.deleteButton}
-      />
+      <Switch value={block.enabled} onValueChange={onToggle} style={styles.toggle} />
+      <IconButton icon="delete-outline" size={20} onPress={onDelete} style={styles.deleteButton} />
     </TouchableOpacity>
   );
 }

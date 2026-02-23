@@ -38,7 +38,7 @@ describe('createDefaultBlock', () => {
       expect(block.id.length).toBeGreaterThan(0);
       expect(block.config).toBeDefined();
       expect(typeof block.config).toBe('object');
-    },
+    }
   );
 
   it('generates unique IDs across multiple calls', () => {
@@ -65,7 +65,7 @@ describe('createDefaultBlock', () => {
           fullName: '',
           title: '',
           company: '',
-        }),
+        })
       );
     });
   });
@@ -79,7 +79,7 @@ describe('createDefaultBlock', () => {
           phone: '',
           layout: 'horizontal',
           showIcons: true,
-        }),
+        })
       );
     });
   });
@@ -93,7 +93,7 @@ describe('createDefaultBlock', () => {
           iconStyle: 'filled',
           iconSize: 24,
           spacing: 8,
-        }),
+        })
       );
     });
   });
@@ -110,7 +110,7 @@ describe('createDefaultBlock', () => {
           borderRadius: 4,
           paddingX: 24,
           paddingY: 10,
-        }),
+        })
       );
     });
   });
@@ -122,7 +122,7 @@ describe('createDefaultBlock', () => {
         expect.objectContaining({
           imageUrl: '',
           width: 120,
-        }),
+        })
       );
     });
   });
@@ -135,7 +135,7 @@ describe('createDefaultBlock', () => {
           imageUrl: '',
           shape: 'circle',
           size: 80,
-        }),
+        })
       );
     });
   });
@@ -147,7 +147,7 @@ describe('createDefaultBlock', () => {
         expect.objectContaining({
           imageUrl: '',
           width: 600,
-        }),
+        })
       );
     });
   });
@@ -160,7 +160,7 @@ describe('createDefaultBlock', () => {
           text: '',
           backgroundColor: '#F0F9FF',
           textColor: '#1E40AF',
-        }),
+        })
       );
     });
   });
@@ -174,7 +174,7 @@ describe('createDefaultBlock', () => {
           color: '#E2E8F0',
           thickness: 1,
           width: '100%',
-        }),
+        })
       );
     });
   });
@@ -187,7 +187,7 @@ describe('createDefaultBlock', () => {
           text: '',
           fontSize: 11,
           color: '#94A3B8',
-        }),
+        })
       );
     });
   });
@@ -201,7 +201,7 @@ describe('createDefaultBlock', () => {
           buttonText: 'Schedule a Meeting',
           backgroundColor: '#2563EB',
           textColor: '#FFFFFF',
-        }),
+        })
       );
     });
   });
@@ -215,7 +215,7 @@ describe('createDefaultBlock', () => {
           size: 100,
           foregroundColor: '#000000',
           backgroundColor: '#FFFFFF',
-        }),
+        })
       );
     });
   });
@@ -228,7 +228,7 @@ describe('createDefaultBlock', () => {
           videoUrl: '',
           thumbnailUrl: '',
           width: 320,
-        }),
+        })
       );
     });
   });
@@ -240,7 +240,7 @@ describe('createDefaultBlock', () => {
         expect.objectContaining({
           quote: '',
           author: '',
-        }),
+        })
       );
     });
   });
@@ -252,7 +252,7 @@ describe('createDefaultBlock', () => {
         expect.objectContaining({
           imageUrl: '',
           targetDate: '',
-        }),
+        })
       );
     });
   });
@@ -265,7 +265,7 @@ describe('createDefaultBlock', () => {
           appStoreUrl: '',
           playStoreUrl: '',
           badgeHeight: 40,
-        }),
+        })
       );
     });
   });
@@ -277,7 +277,7 @@ describe('createDefaultBlock', () => {
         expect.objectContaining({
           color: 'green',
           label: 'Available',
-        }),
+        })
       );
     });
   });
@@ -292,17 +292,14 @@ describe('BLOCK_METADATA', () => {
     }
   });
 
-  it.each(ALL_BLOCK_TYPES)(
-    'metadata for "%s" has label, icon, and category',
-    (type) => {
-      const meta = BLOCK_METADATA[type];
-      expect(typeof meta.label).toBe('string');
-      expect(meta.label.length).toBeGreaterThan(0);
-      expect(typeof meta.icon).toBe('string');
-      expect(meta.icon.length).toBeGreaterThan(0);
-      expect(['essential', 'actions', 'content', 'utility']).toContain(meta.category);
-    },
-  );
+  it.each(ALL_BLOCK_TYPES)('metadata for "%s" has label, icon, and category', (type) => {
+    const meta = BLOCK_METADATA[type];
+    expect(typeof meta.label).toBe('string');
+    expect(meta.label.length).toBeGreaterThan(0);
+    expect(typeof meta.icon).toBe('string');
+    expect(meta.icon.length).toBeGreaterThan(0);
+    expect(['essential', 'actions', 'content', 'utility']).toContain(meta.category);
+  });
 
   // ─── Category assignments ──────────────────────────────────────────────
 

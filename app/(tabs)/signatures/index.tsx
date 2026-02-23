@@ -36,23 +36,19 @@ export default function SignaturesScreen() {
     (id: string) => {
       router.push(`/editor/${id}`);
     },
-    [router],
+    [router]
   );
 
   const handleDelete = useCallback(
     (id: string) => {
       deleteSignature(id);
     },
-    [deleteSignature],
+    [deleteSignature]
   );
 
   const renderItem = useCallback(
     ({ item }: { item: SignatureRecord }) => (
-      <Card
-        style={styles.card}
-        onPress={() => handlePress(item.id)}
-        mode="outlined"
-      >
+      <Card style={styles.card} onPress={() => handlePress(item.id)} mode="outlined">
         <Card.Title
           title={item.name}
           subtitle={`${item.config.blocks.length} blocks \u00B7 v${item.version}`}
@@ -67,7 +63,7 @@ export default function SignaturesScreen() {
         />
       </Card>
     ),
-    [handlePress, handleDelete, theme.colors.error],
+    [handlePress, handleDelete, theme.colors.error]
   );
 
   // Loading state — only show spinner on initial load when there are no signatures
@@ -89,7 +85,11 @@ export default function SignaturesScreen() {
         <Text variant="bodyMedium" style={{ color: theme.colors.secondary }}>
           Tap + to create your first signature.
         </Text>
-        <FAB icon="plus" style={[styles.fab, { backgroundColor: theme.colors.primary }]} onPress={handleCreate} />
+        <FAB
+          icon="plus"
+          style={[styles.fab, { backgroundColor: theme.colors.primary }]}
+          onPress={handleCreate}
+        />
       </View>
     );
   }
@@ -104,7 +104,11 @@ export default function SignaturesScreen() {
         refreshing={refreshing}
         onRefresh={handleRefresh}
       />
-      <FAB icon="plus" style={[styles.fab, { backgroundColor: theme.colors.primary }]} onPress={handleCreate} />
+      <FAB
+        icon="plus"
+        style={[styles.fab, { backgroundColor: theme.colors.primary }]}
+        onPress={handleCreate}
+      />
     </View>
   );
 }

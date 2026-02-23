@@ -32,7 +32,9 @@ function GenericForm({ config, onChange }: FormProps) {
               key={key}
               label={key}
               value={String(value)}
-              onChangeText={(v) => onChange({ [key]: typeof value === 'number' ? Number(v) || 0 : v })}
+              onChangeText={(v) =>
+                onChange({ [key]: typeof value === 'number' ? Number(v) || 0 : v })
+              }
               mode="outlined"
               dense
               style={{ backgroundColor: '#FFFFFF' }}
@@ -79,7 +81,7 @@ export function BlockInspector() {
         updateBlockConfig(selectedBlockId, partialConfig);
       }
     },
-    [selectedBlockId, updateBlockConfig],
+    [selectedBlockId, updateBlockConfig]
   );
 
   const handleClose = useCallback(() => {

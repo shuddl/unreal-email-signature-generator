@@ -13,14 +13,8 @@ interface BlockListProps {
 }
 
 export function BlockList({ blocks, selectedBlockId }: BlockListProps) {
-  const {
-    moveBlock,
-    toggleBlock,
-    removeBlock,
-    selectBlock,
-    openInspector,
-    openBlockPicker,
-  } = useEditorStore();
+  const { moveBlock, toggleBlock, removeBlock, selectBlock, openInspector, openBlockPicker } =
+    useEditorStore();
 
   const handleDragEnd = ({ from, to }: { from: number; to: number }) => {
     if (from !== to) {
@@ -51,12 +45,7 @@ export function BlockList({ blocks, selectedBlockId }: BlockListProps) {
         <Text variant="labelMedium" style={styles.headerLabel}>
           Blocks ({blocks.length})
         </Text>
-        <Button
-          mode="text"
-          icon="plus"
-          compact
-          onPress={openBlockPicker}
-        >
+        <Button mode="text" icon="plus" compact onPress={openBlockPicker}>
           Add
         </Button>
       </View>

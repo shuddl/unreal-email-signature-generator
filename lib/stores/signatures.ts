@@ -163,7 +163,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
       signatures: state.signatures.map((s) =>
         s.id === id
           ? { ...s, config, html, version: newVersion, updatedAt: new Date().toISOString() }
-          : s,
+          : s
       ),
     }));
   },
@@ -213,10 +213,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     }
 
     // Set the target to true
-    const { error } = await supabase
-      .from('signatures')
-      .update({ is_default: true })
-      .eq('id', id);
+    const { error } = await supabase.from('signatures').update({ is_default: true }).eq('id', id);
 
     if (error) {
       set({ error: error.message });

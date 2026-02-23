@@ -71,7 +71,7 @@ export function BlockPicker() {
         }
       }, 50);
     },
-    [addBlock, closeBlockPicker, selectBlock, openInspector],
+    [addBlock, closeBlockPicker, selectBlock, openInspector]
   );
 
   const handleClose = useCallback(() => {

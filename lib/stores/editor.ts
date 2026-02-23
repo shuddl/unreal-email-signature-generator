@@ -1,10 +1,5 @@
 import { create } from 'zustand';
-import type {
-  SignatureConfig,
-  BlockType,
-  LayoutType,
-  GlobalStyles,
-} from '../html-generator/types';
+import type { SignatureConfig, BlockType, LayoutType, GlobalStyles } from '../html-generator/types';
 import { createDefaultBlock } from '../editor/block-defaults';
 
 // ─── Helper ─────────────────────────────────────────────────────────────────
@@ -147,9 +142,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     set({
       draft: {
         ...draft,
-        blocks: draft.blocks.map((b) =>
-          b.id === id ? { ...b, enabled: !b.enabled } : b,
-        ),
+        blocks: draft.blocks.map((b) => (b.id === id ? { ...b, enabled: !b.enabled } : b)),
       },
       isDirty: true,
     });
@@ -163,7 +156,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       draft: {
         ...draft,
         blocks: draft.blocks.map((b) =>
-          b.id === id ? { ...b, config: { ...b.config, ...config } } : b,
+          b.id === id ? { ...b, config: { ...b.config, ...config } } : b
         ),
       },
       isDirty: true,

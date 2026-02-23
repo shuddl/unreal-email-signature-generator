@@ -19,12 +19,10 @@ export function SocialForm({ config, onChange }: FormProps) {
 
   const updateLink = useCallback(
     (index: number, field: 'platform' | 'url', value: string) => {
-      const updated = links.map((link, i) =>
-        i === index ? { ...link, [field]: value } : link,
-      );
+      const updated = links.map((link, i) => (i === index ? { ...link, [field]: value } : link));
       onChange({ links: updated });
     },
-    [links, onChange],
+    [links, onChange]
   );
 
   const addLink = useCallback(() => {
@@ -36,7 +34,7 @@ export function SocialForm({ config, onChange }: FormProps) {
       const updated = links.filter((_, i) => i !== index);
       onChange({ links: updated });
     },
-    [links, onChange],
+    [links, onChange]
   );
 
   return (
