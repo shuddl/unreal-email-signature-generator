@@ -23,3 +23,8 @@ CREATE POLICY "Users can insert own signature versions" ON signature_versions
   FOR INSERT WITH CHECK (
     signature_id IN (SELECT id FROM signatures WHERE user_id = auth.uid())
   );
+
+CREATE POLICY "Users can delete own signature versions" ON signature_versions
+  FOR DELETE USING (
+    signature_id IN (SELECT id FROM signatures WHERE user_id = auth.uid())
+  );

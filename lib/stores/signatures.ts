@@ -149,15 +149,21 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     // Snapshot the previous version before overwriting
     if (existing) {
       const changeSummary = generateChangeSummary(existing.config, config);
-      await supabase.from('signature_versions').insert({
-        signature_id: id,
-        version: existing.version,
-        config: existing.config as unknown as Json,
-        html: existing.html,
-        change_summary: changeSummary,
-      });
+      const { error: snapshotError } = await supabase
+        .from('signature_versions')
+        .insert({
+          signature_id: id,
+          version: existing.version,
+          config: existing.config as unknown as Json,
+          html: existing.html,
+          change_summary: changeSummary,
+        });
 
-      // Enforce 20-version cap: delete oldest if over limit
+      if (snapshotError) {
+        console.warn('Failed to create version snapshot:', snapshotError.message);
+      }
+
+      // Enforce 20-version cap: bulk delete oldest if over limit
       const { data: versions } = await supabase
         .from('signature_versions')
         .select('id')
@@ -165,10 +171,8 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         .order('version', { ascending: true });
 
       if (versions && versions.length > 20) {
-        const toDelete = versions.slice(0, versions.length - 20);
-        for (const v of toDelete) {
-          await supabase.from('signature_versions').delete().eq('id', v.id);
-        }
+        const idsToDelete = versions.slice(0, versions.length - 20).map((v) => v.id);
+        await supabase.from('signature_versions').delete().in('id', idsToDelete);
       }
     }
 

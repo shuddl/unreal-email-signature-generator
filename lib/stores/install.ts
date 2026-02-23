@@ -35,8 +35,12 @@ export const useInstallStore = create<InstallStore>((set) => ({
       return;
     }
 
-    await Clipboard.setStringAsync(sig.html);
-    set({ isCopying: false });
+    try {
+      await Clipboard.setStringAsync(sig.html);
+      set({ isCopying: false });
+    } catch {
+      set({ isCopying: false, copyError: 'Failed to copy to clipboard' });
+    }
   },
 
   sendTestEmail: async (signatureId: string) => {

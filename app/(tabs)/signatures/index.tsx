@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet } from 'react-native';
+import { View, FlatList, StyleSheet, Alert } from 'react-native';
 import { Text, Card, FAB, IconButton, Menu, ActivityIndicator, useTheme } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useSignatureStore } from '../../../lib/stores/signatures';
@@ -43,8 +43,11 @@ export default function SignaturesScreen() {
   );
 
   const handleDelete = useCallback(
-    (id: string) => {
-      deleteSignature(id);
+    (id: string, name: string) => {
+      Alert.alert('Delete Signature', `Delete "${name}"? This cannot be undone.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => deleteSignature(id) },
+      ]);
     },
     [deleteSignature]
   );
@@ -104,7 +107,7 @@ export default function SignaturesScreen() {
                 leadingIcon="delete-outline"
                 onPress={() => {
                   setOpenMenuId(null);
-                  handleDelete(item.id);
+                  handleDelete(item.id, item.name);
                 }}
               />
             </Menu>

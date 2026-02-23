@@ -20,8 +20,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const db = createClient(supabaseUrl, supabaseKey);
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
@@ -31,9 +30,12 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const { data: { user }, error: authError } = await db.auth.getUser(
-      authHeader.replace('Bearer ', ''),
-    );
+    // User-scoped client — RLS policies enforce data access
+    const db = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const { data: { user }, error: authError } = await db.auth.getUser();
     if (authError || !user) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
@@ -43,18 +45,19 @@ Deno.serve(async (req: Request) => {
 
     const { signatureId } = await req.json();
 
-    if (!signatureId) {
-      return new Response(JSON.stringify({ error: 'Missing signatureId' }), {
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!signatureId || typeof signatureId !== 'string' || !UUID_RE.test(signatureId)) {
+      return new Response(JSON.stringify({ error: 'Invalid signatureId' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json', ...corsHeaders },
       });
     }
 
+    // RLS ensures user can only access their own signatures
     const { data: signature, error: sigError } = await db
       .from('signatures')
       .select('html, name')
       .eq('id', signatureId)
-      .eq('user_id', user.id)
       .single();
 
     if (sigError || !signature) {

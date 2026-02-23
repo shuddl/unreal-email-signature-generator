@@ -22,6 +22,7 @@ jest.mock('../../lib/supabase', () => {
             }),
             delete: jest.fn().mockReturnValue({
               eq: jest.fn().mockResolvedValue({ error: null }),
+              in: jest.fn().mockResolvedValue({ error: null }),
             }),
           };
         }
