@@ -6,6 +6,9 @@ import { useEditorStore } from '../../lib/stores/editor';
 import { EditorHeader } from '../../lib/components/editor/EditorHeader';
 import { EditorCanvas } from '../../lib/components/editor/EditorCanvas';
 import { BlockList } from '../../lib/components/editor/BlockList';
+import { BlockPicker } from '../../lib/components/editor/BlockPicker';
+import { BlockInspector } from '../../lib/components/editor/BlockInspector';
+import { StylePanel } from '../../lib/components/editor/StylePanel';
 import { spacing } from '../../lib/constants/theme';
 
 export default function EditorScreen() {
@@ -22,6 +25,7 @@ export default function EditorScreen() {
   const initDraft = useEditorStore((s) => s.initDraft);
   const saveDraft = useEditorStore((s) => s.saveDraft);
   const discardDraft = useEditorStore((s) => s.discardDraft);
+  const openStylePanel = useEditorStore((s) => s.openStylePanel);
 
   const [name, setName] = useState('');
 
@@ -60,6 +64,7 @@ export default function EditorScreen() {
         onNameChange={setName}
         onSave={handleSave}
         isDirty={isDirty || false}
+        onStylePress={() => openStylePanel()}
       />
       <View style={styles.canvas}>
         <EditorCanvas config={draft} />
@@ -71,6 +76,10 @@ export default function EditorScreen() {
           selectedBlockId={selectedBlockId}
         />
       </View>
+
+      <BlockPicker />
+      <BlockInspector />
+      <StylePanel />
     </View>
   );
 }

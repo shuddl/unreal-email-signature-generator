@@ -8,9 +8,10 @@ interface EditorHeaderProps {
   onNameChange: (name: string) => void;
   onSave: () => void;
   isDirty: boolean;
+  onStylePress: () => void;
 }
 
-export function EditorHeader({ name, onNameChange, onSave, isDirty }: EditorHeaderProps) {
+export function EditorHeader({ name, onNameChange, onSave, isDirty, onStylePress }: EditorHeaderProps) {
   const router = useRouter();
 
   return (
@@ -29,6 +30,7 @@ export function EditorHeader({ name, onNameChange, onSave, isDirty }: EditorHead
         onPress={onSave}
         disabled={!isDirty}
       />
+      <Appbar.Action icon="palette" onPress={onStylePress} />
     </Appbar.Header>
   );
 }
