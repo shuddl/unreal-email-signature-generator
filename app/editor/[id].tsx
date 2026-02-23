@@ -1,15 +1,76 @@
+import { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Text } from 'react-native-paper';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSignatureStore } from '../../lib/stores/signatures';
+import { useEditorStore } from '../../lib/stores/editor';
+import { EditorHeader } from '../../lib/components/editor/EditorHeader';
+import { EditorCanvas } from '../../lib/components/editor/EditorCanvas';
+import { BlockList } from '../../lib/components/editor/BlockList';
 import { spacing } from '../../lib/constants/theme';
 
 export default function EditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+
+  const signatures = useSignatureStore((s) => s.signatures);
+  const updateSignature = useSignatureStore((s) => s.updateSignature);
+  const renameSignature = useSignatureStore((s) => s.renameSignature);
+
+  const draft = useEditorStore((s) => s.draft);
+  const isDirty = useEditorStore((s) => s.isDirty);
+  const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
+  const initDraft = useEditorStore((s) => s.initDraft);
+  const saveDraft = useEditorStore((s) => s.saveDraft);
+  const discardDraft = useEditorStore((s) => s.discardDraft);
+
+  const [name, setName] = useState('');
+
+  // Initialize draft from signature on mount
+  useEffect(() => {
+    const signature = signatures.find((s) => s.id === id);
+    if (signature) {
+      setName(signature.name);
+      initDraft(signature.config);
+    }
+
+    return () => {
+      discardDraft();
+    };
+  }, [id]);
+
+  const handleSave = useCallback(async () => {
+    if (!id) return;
+
+    const savedConfig = saveDraft();
+    if (!savedConfig) return;
+
+    await updateSignature(id, savedConfig);
+
+    // Check if name changed and update
+    const signature = signatures.find((s) => s.id === id);
+    if (signature && signature.name !== name) {
+      await renameSignature(id, name);
+    }
+  }, [id, name, saveDraft, updateSignature, renameSignature, signatures]);
 
   return (
     <View style={styles.container}>
-      <Text variant="headlineSmall">Editor</Text>
-      <Text variant="bodyMedium">Signature ID: {id}</Text>
+      <EditorHeader
+        name={name}
+        onNameChange={setName}
+        onSave={handleSave}
+        isDirty={isDirty || false}
+      />
+      <View style={styles.canvas}>
+        <EditorCanvas config={draft} />
+      </View>
+      <View style={styles.separator} />
+      <View style={styles.blockList}>
+        <BlockList
+          blocks={draft?.blocks ?? []}
+          selectedBlockId={selectedBlockId}
+        />
+      </View>
     </View>
   );
 }
@@ -17,8 +78,17 @@ export default function EditorScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.lg,
+    backgroundColor: '#F8FAFC',
+  },
+  canvas: {
+    flex: 2,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+    marginHorizontal: spacing.md,
+  },
+  blockList: {
+    flex: 3,
   },
 });
