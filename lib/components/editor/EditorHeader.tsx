@@ -9,6 +9,8 @@ interface EditorHeaderProps {
   onSave: () => void;
   isDirty: boolean;
   onStylePress: () => void;
+  onCopyPress: () => void;
+  onHistoryPress: () => void;
 }
 
 export function EditorHeader({
@@ -17,6 +19,8 @@ export function EditorHeader({
   onSave,
   isDirty,
   onStylePress,
+  onCopyPress,
+  onHistoryPress,
 }: EditorHeaderProps) {
   const router = useRouter();
 
@@ -33,6 +37,8 @@ export function EditorHeader({
       />
       <Appbar.Action icon="content-save" onPress={onSave} disabled={!isDirty} />
       <Appbar.Action icon="palette" onPress={onStylePress} />
+      <Appbar.Action icon="content-copy" onPress={onCopyPress} />
+      <Appbar.Action icon="history" onPress={onHistoryPress} />
     </Appbar.Header>
   );
 }

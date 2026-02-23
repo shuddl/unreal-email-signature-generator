@@ -43,6 +43,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="editor" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="template" options={{ headerShown: false }} />
+        <Stack.Screen name="signature" options={{ headerShown: false }} />
         <Stack.Screen name="setup" options={{ headerShown: false }} />
         <Stack.Screen name="index" />
       </Stack>
