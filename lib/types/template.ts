@@ -14,3 +14,13 @@ export interface Template {
 }
 
 export type UserPlan = 'free' | 'pro' | 'business' | 'enterprise';
+
+export interface VersionRecord {
+  id: string;
+  signatureId: string;
+  version: number;
+  config: SignatureConfig;
+  html: string | null;
+  changeSummary: string | null;
+  createdAt: string;
+}

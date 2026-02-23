@@ -116,6 +116,33 @@ export interface Database {
         };
         Relationships: [];
       };
+      signature_versions: {
+        Row: {
+          id: string;
+          signature_id: string;
+          version: number;
+          config: Json;
+          html: string | null;
+          change_summary: string | null;
+          changed_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          signature_id: string;
+          version: number;
+          config: Json;
+          html?: string | null;
+          change_summary?: string | null;
+          changed_by?: string | null;
+        };
+        Update: {
+          config?: Json;
+          html?: string | null;
+          change_summary?: string | null;
+        };
+        Relationships: [];
+      };
     };
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     Views: {};
