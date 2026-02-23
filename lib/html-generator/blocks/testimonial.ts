@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  TestimonialBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, TestimonialBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -13,17 +9,9 @@ import { inlineStyle, escapeHtml } from '../utils';
  * - Left border for visual emphasis on the quote cell.
  * - All user text is HTML-escaped.
  */
-export function renderTestimonialBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderTestimonialBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as TestimonialBlockConfig;
-  const {
-    quote,
-    author,
-    company,
-    starRating,
-  } = config;
+  const { quote, author, company, starRating } = config;
 
   const resolvedQuoteColor = config.quoteColor ?? styles.secondaryColor;
   const resolvedAuthorColor = config.authorColor ?? styles.secondaryColor;

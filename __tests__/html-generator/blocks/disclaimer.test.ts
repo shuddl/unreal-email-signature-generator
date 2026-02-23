@@ -28,9 +28,7 @@ describe('renderDisclaimerBlock', () => {
     });
     const html = renderDisclaimerBlock(block, defaultStyles);
 
-    expect(html).toContain(
-      'This email is confidential and intended for the named recipient only.'
-    );
+    expect(html).toContain('This email is confidential and intended for the named recipient only.');
   });
 
   it('renders with only the required text field', () => {

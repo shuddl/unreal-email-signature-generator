@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  CtaButtonBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, CtaButtonBlockConfig } from '../types';
 import { inlineStyle, escapeHtml, msoConditional, msoHide } from '../utils';
 
 /**
@@ -13,10 +9,7 @@ import { inlineStyle, escapeHtml, msoConditional, msoHide } from '../utils';
  * All <a> tags have explicit inline color and text-decoration: none.
  * Button text is HTML-escaped.
  */
-export function renderCtaButtonBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderCtaButtonBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as CtaButtonBlockConfig;
   const {
     text,

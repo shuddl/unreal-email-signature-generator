@@ -33,8 +33,16 @@ describe('composeTwoColumnLayout', () => {
     const blocks: RenderedBlock[] = [
       { id: 'identity-1', type: 'identity', html: '<table><tr><td>Identity</td></tr></table>' },
       { id: 'contact-1', type: 'contact', html: '<table><tr><td>Contact</td></tr></table>' },
-      { id: 'disclaimer-1', type: 'disclaimer', html: '<table><tr><td>Disclaimer</td></tr></table>' },
-      { id: 'announcement-1', type: 'announcement', html: '<table><tr><td>Announcement</td></tr></table>' },
+      {
+        id: 'disclaimer-1',
+        type: 'disclaimer',
+        html: '<table><tr><td>Disclaimer</td></tr></table>',
+      },
+      {
+        id: 'announcement-1',
+        type: 'announcement',
+        html: '<table><tr><td>Announcement</td></tr></table>',
+      },
     ];
     const html = composeTwoColumnLayout(blocks, defaultStyles);
 
@@ -51,7 +59,11 @@ describe('composeTwoColumnLayout', () => {
       { id: 'logo-1', type: 'logo', html: '<table><tr><td>Logo</td></tr></table>' },
       { id: 'social-1', type: 'social', html: '<table><tr><td>Social</td></tr></table>' },
       { id: 'cta-1', type: 'cta_button', html: '<table><tr><td>CTA</td></tr></table>' },
-      { id: 'meeting-1', type: 'meeting_scheduler', html: '<table><tr><td>Meeting</td></tr></table>' },
+      {
+        id: 'meeting-1',
+        type: 'meeting_scheduler',
+        html: '<table><tr><td>Meeting</td></tr></table>',
+      },
       { id: 'green-1', type: 'green_dot', html: '<table><tr><td>GreenDot</td></tr></table>' },
     ];
     const html = composeTwoColumnLayout(blocks, defaultStyles);

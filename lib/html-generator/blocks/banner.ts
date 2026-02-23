@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  BannerBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, BannerBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -12,17 +8,9 @@ import { inlineStyle, escapeHtml } from '../utils';
  * - Full width by default for email signatures.
  * - If linkUrl is given, the image is wrapped in an <a> tag.
  */
-export function renderBannerBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderBannerBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as BannerBlockConfig;
-  const {
-    imageUrl,
-    linkUrl,
-    altText = 'Banner',
-    height,
-  } = config;
+  const { imageUrl, linkUrl, altText = 'Banner', height } = config;
   const width = config.width ?? styles.maxWidth;
 
   const escapedAlt = escapeHtml(altText);

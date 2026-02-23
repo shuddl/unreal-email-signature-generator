@@ -88,7 +88,7 @@ describe('renderMeetingSchedulerBlock', () => {
     const block = makeBlock({
       bookingUrl: 'https://calendly.com/test',
       platform: 'calendly',
-      buttonText: 'Let\'s Chat',
+      buttonText: "Let's Chat",
     });
     const html = renderMeetingSchedulerBlock(block, defaultStyles);
 

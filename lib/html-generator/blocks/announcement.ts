@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  AnnouncementBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, AnnouncementBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -11,18 +7,9 @@ import { inlineStyle, escapeHtml } from '../utils';
  * Supports optional link with explicit color matching textColor.
  * All user text is HTML-escaped. All styles are inline.
  */
-export function renderAnnouncementBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderAnnouncementBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as AnnouncementBlockConfig;
-  const {
-    text,
-    backgroundColor,
-    textColor,
-    linkUrl,
-    linkText,
-  } = config;
+  const { text, backgroundColor, textColor, linkUrl, linkText } = config;
 
   const resolvedTextColor = textColor ?? styles.primaryColor;
   const resolvedBgColor = backgroundColor ?? 'transparent';

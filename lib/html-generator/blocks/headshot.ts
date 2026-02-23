@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  HeadshotBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, HeadshotBlockConfig } from '../types';
 import { inlineStyle, escapeHtml, msoConditional, msoHide } from '../utils';
 
 /**
@@ -13,10 +9,7 @@ import { inlineStyle, escapeHtml, msoConditional, msoHide } from '../utils';
  * - Size defaults to 80; shape defaults to 'circle'.
  * - Border is applied when borderWidth > 0 and borderColor is specified.
  */
-export function renderHeadshotBlock(
-  block: SignatureBlock,
-  _styles: GlobalStyles
-): string {
+export function renderHeadshotBlock(block: SignatureBlock, _styles: GlobalStyles): string {
   const config = block.config as unknown as HeadshotBlockConfig;
   const {
     imageUrl,

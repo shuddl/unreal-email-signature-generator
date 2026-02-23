@@ -190,7 +190,7 @@ describe('renderTestimonialBlock', () => {
   it('escapes HTML in quote, author, and company', () => {
     const block = makeBlock({
       quote: '<script>alert("xss")</script>',
-      author: 'O\'Brien & Co',
+      author: "O'Brien & Co",
       company: '<b>Evil</b>',
     });
     const html = renderTestimonialBlock(block, defaultStyles);

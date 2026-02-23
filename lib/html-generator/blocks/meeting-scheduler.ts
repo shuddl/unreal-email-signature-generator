@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  MeetingSchedulerBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, MeetingSchedulerBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -29,18 +25,9 @@ function getDefaultButtonText(platform?: string): string {
  * All <a> tags have explicit inline color and text-decoration: none.
  * Button text is HTML-escaped.
  */
-export function renderMeetingSchedulerBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderMeetingSchedulerBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as MeetingSchedulerBlockConfig;
-  const {
-    bookingUrl,
-    buttonText,
-    backgroundColor,
-    textColor,
-    platform,
-  } = config;
+  const { bookingUrl, buttonText, backgroundColor, textColor, platform } = config;
 
   const resolvedBgColor = backgroundColor ?? styles.linkColor;
   const resolvedTextColor = textColor ?? '#ffffff';

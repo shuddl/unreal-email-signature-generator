@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  QrCodeBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, QrCodeBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -12,16 +8,9 @@ import { inlineStyle, escapeHtml } from '../utils';
  * - Size defaults to 120 (used for both width and height).
  * - Centered within the table cell.
  */
-export function renderQrCodeBlock(
-  block: SignatureBlock,
-  _styles: GlobalStyles
-): string {
+export function renderQrCodeBlock(block: SignatureBlock, _styles: GlobalStyles): string {
   const config = block.config as unknown as QrCodeBlockConfig;
-  const {
-    dataUrl,
-    size = 120,
-    altText = 'QR Code',
-  } = config;
+  const { dataUrl, size = 120, altText = 'QR Code' } = config;
 
   const escapedAlt = escapeHtml(altText);
   const escapedSrc = escapeHtml(dataUrl);

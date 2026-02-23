@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  SocialBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, SocialBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 const CDN_BASE = 'https://cdn.emailsiggy.app/icons';
@@ -15,18 +11,9 @@ const CDN_BASE = 'https://cdn.emailsiggy.app/icons';
  * All <a> tags have explicit inline color and text-decoration.
  * All <img> tags have alt text, explicit width/height, and display:block.
  */
-export function renderSocialBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderSocialBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as SocialBlockConfig;
-  const {
-    links,
-    iconStyle = 'filled',
-    iconSize = 24,
-    spacing = 8,
-    layout = 'row',
-  } = config;
+  const { links, iconStyle = 'filled', iconSize = 24, spacing = 8, layout = 'row' } = config;
 
   if (!links || links.length === 0) {
     return '';
@@ -47,10 +34,7 @@ export function renderSocialBlock(
   /**
    * Build a single icon cell (<td> containing <a><img></a>).
    */
-  function buildIconCell(
-    link: { platform: string; url: string },
-    isFirst: boolean
-  ): string {
+  function buildIconCell(link: { platform: string; url: string }, isFirst: boolean): string {
     const iconUrl = `${CDN_BASE}/${iconStyle}/${link.platform}.png`;
     const paddingLeft = isFirst ? 0 : spacing;
 

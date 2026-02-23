@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  ContactBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, ContactBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -28,10 +24,7 @@ interface ContactItem {
  * - All <a> tags have explicit inline color and text-decoration: none
  * - All user text is HTML-escaped
  */
-export function renderContactBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderContactBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as ContactBlockConfig;
   const {
     phone,
@@ -144,9 +137,7 @@ export function renderContactBlock(
   const cells: string[] = [];
   items.forEach((item, index) => {
     if (index > 0) {
-      cells.push(
-        `<td style="${dividerStyle}">${escapeHtml(divider)}</td>`
-      );
+      cells.push(`<td style="${dividerStyle}">${escapeHtml(divider)}</td>`);
     }
     cells.push(
       `<td style="${inlineStyle({

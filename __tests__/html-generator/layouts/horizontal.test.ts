@@ -167,7 +167,11 @@ describe('composeHorizontalLayout', () => {
     const blocks: RenderedBlock[] = [
       { id: 'identity-1', type: 'identity', html: '<table><tr><td>Identity</td></tr></table>' },
       { id: 'cta-1', type: 'cta_button', html: '<table><tr><td>CTA</td></tr></table>' },
-      { id: 'meeting-1', type: 'meeting_scheduler', html: '<table><tr><td>Meeting</td></tr></table>' },
+      {
+        id: 'meeting-1',
+        type: 'meeting_scheduler',
+        html: '<table><tr><td>Meeting</td></tr></table>',
+      },
     ];
     const html = composeHorizontalLayout(blocks, defaultStyles);
 

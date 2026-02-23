@@ -72,9 +72,7 @@ describe('renderSocialBlock', () => {
     });
     const html = renderSocialBlock(block, defaultStyles);
 
-    expect(html).toContain(
-      'https://cdn.emailsiggy.app/icons/filled/linkedin.png'
-    );
+    expect(html).toContain('https://cdn.emailsiggy.app/icons/filled/linkedin.png');
   });
 
   it('uses correct CDN URL pattern with custom iconStyle', () => {
@@ -84,9 +82,7 @@ describe('renderSocialBlock', () => {
     });
     const html = renderSocialBlock(block, defaultStyles);
 
-    expect(html).toContain(
-      'https://cdn.emailsiggy.app/icons/outline/github.png'
-    );
+    expect(html).toContain('https://cdn.emailsiggy.app/icons/outline/github.png');
   });
 
   it('uses correct CDN URL for brand-color style', () => {
@@ -96,9 +92,7 @@ describe('renderSocialBlock', () => {
     });
     const html = renderSocialBlock(block, defaultStyles);
 
-    expect(html).toContain(
-      'https://cdn.emailsiggy.app/icons/brand-color/facebook.png'
-    );
+    expect(html).toContain('https://cdn.emailsiggy.app/icons/brand-color/facebook.png');
   });
 
   it('applies default icon size of 24', () => {

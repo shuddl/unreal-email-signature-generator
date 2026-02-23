@@ -1,11 +1,6 @@
 import { RenderedBlock, GlobalStyles, BlockType, LayoutComposer } from '../types';
 
-const LEFT_COLUMN_TYPES: BlockType[] = [
-  'identity',
-  'contact',
-  'disclaimer',
-  'announcement',
-];
+const LEFT_COLUMN_TYPES: BlockType[] = ['identity', 'contact', 'disclaimer', 'announcement'];
 const RIGHT_COLUMN_TYPES: BlockType[] = [
   'logo',
   'social',
@@ -41,8 +36,7 @@ export const composeTwoColumnLayout: LayoutComposer = (
 
   const hasColumns = leftCol.length > 0 || rightCol.length > 0;
 
-  const stackBlocks = (zone: RenderedBlock[]): string =>
-    zone.map((b) => b.html).join('');
+  const stackBlocks = (zone: RenderedBlock[]): string => zone.map((b) => b.html).join('');
 
   let columnsRow = '';
   if (hasColumns) {
@@ -50,24 +44,17 @@ export const composeTwoColumnLayout: LayoutComposer = (
 
     if (leftCol.length > 0) {
       const rightPad = rightCol.length > 0 ? ' padding-right: 15px;' : '';
-      cells +=
-        `<td width="55%" valign="top" style="${rightPad}">` +
-        stackBlocks(leftCol) +
-        '</td>';
+      cells += `<td width="55%" valign="top" style="${rightPad}">` + stackBlocks(leftCol) + '</td>';
     }
 
     if (rightCol.length > 0) {
-      cells +=
-        '<td width="45%" valign="top">' +
-        stackBlocks(rightCol) +
-        '</td>';
+      cells += '<td width="45%" valign="top">' + stackBlocks(rightCol) + '</td>';
     }
 
     columnsRow = `<tr>${cells}</tr>`;
   }
 
-  const columnCount =
-    (leftCol.length > 0 ? 1 : 0) + (rightCol.length > 0 ? 1 : 0) || 1;
+  const columnCount = (leftCol.length > 0 ? 1 : 0) + (rightCol.length > 0 ? 1 : 0) || 1;
 
   const belowRows = below
     .map(
@@ -82,10 +69,7 @@ export const composeTwoColumnLayout: LayoutComposer = (
     ' role="presentation" style="border-collapse: collapse; width: 600px;"><tr><td>' +
     '<![endif]-->';
 
-  const msoClose =
-    '<!--[if mso]>' +
-    '</td></tr></table>' +
-    '<![endif]-->';
+  const msoClose = '<!--[if mso]>' + '</td></tr></table>' + '<![endif]-->';
 
   const inner =
     '<table cellpadding="0" cellspacing="0" border="0" width="600" align="center"' +

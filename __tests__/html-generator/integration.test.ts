@@ -7,15 +7,24 @@ const fullConfig: SignatureConfig = {
   layout: 'vertical',
   blocks: [
     {
-      id: '1', type: 'identity', enabled: true, order: 0,
+      id: '1',
+      type: 'identity',
+      enabled: true,
+      order: 0,
       config: { fullName: 'Spencer Steliga', title: 'CEO', company: 'Shuddl' },
     },
     {
-      id: '2', type: 'contact', enabled: true, order: 1,
+      id: '2',
+      type: 'contact',
+      enabled: true,
+      order: 1,
       config: { phone: '+1 555-0123', email: 'spencer@shuddl.com', website: 'https://shuddl.com' },
     },
     {
-      id: '3', type: 'social', enabled: true, order: 2,
+      id: '3',
+      type: 'social',
+      enabled: true,
+      order: 2,
       config: {
         links: [
           { platform: 'linkedin', url: 'https://linkedin.com/in/spencersteliga' },
@@ -25,11 +34,17 @@ const fullConfig: SignatureConfig = {
       },
     },
     {
-      id: '4', type: 'divider', enabled: true, order: 3,
+      id: '4',
+      type: 'divider',
+      enabled: true,
+      order: 3,
       config: { style: 'line', color: '#e2e8f0' },
     },
     {
-      id: '5', type: 'disclaimer', enabled: true, order: 4,
+      id: '5',
+      type: 'disclaimer',
+      enabled: true,
+      order: 4,
       config: { text: 'This email is confidential.' },
     },
   ],
@@ -128,9 +143,7 @@ describe('generateSignatureHTML — integration', () => {
     it('contains tracking pixel when tracking configured', () => {
       const result = generateSignatureHTML(fullConfig);
 
-      expect(result.html).toContain(
-        '<img src="https://track.emailsiggy.app/o/sig-test-001"'
-      );
+      expect(result.html).toContain('<img src="https://track.emailsiggy.app/o/sig-test-001"');
       expect(result.html).toContain('width="1"');
       expect(result.html).toContain('height="1"');
     });
@@ -168,11 +181,17 @@ describe('generateSignatureHTML — integration', () => {
         tracking: undefined,
         blocks: [
           {
-            id: '1', type: 'identity', enabled: true, order: 0,
+            id: '1',
+            type: 'identity',
+            enabled: true,
+            order: 0,
             config: { fullName: 'Spencer Steliga', title: 'CEO', company: 'Shuddl' },
           },
           {
-            id: '2', type: 'disclaimer', enabled: false, order: 1,
+            id: '2',
+            type: 'disclaimer',
+            enabled: false,
+            order: 1,
             config: { text: 'SHOULD NOT APPEAR' },
           },
         ],
@@ -190,15 +209,24 @@ describe('generateSignatureHTML — integration', () => {
         tracking: undefined,
         blocks: [
           {
-            id: '1', type: 'disclaimer', enabled: true, order: 2,
+            id: '1',
+            type: 'disclaimer',
+            enabled: true,
+            order: 2,
             config: { text: 'DISCLAIMER_TEXT' },
           },
           {
-            id: '2', type: 'identity', enabled: true, order: 0,
+            id: '2',
+            type: 'identity',
+            enabled: true,
+            order: 0,
             config: { fullName: 'IDENTITY_NAME' },
           },
           {
-            id: '3', type: 'divider', enabled: true, order: 1,
+            id: '3',
+            type: 'divider',
+            enabled: true,
+            order: 1,
             config: { style: 'line' },
           },
         ],

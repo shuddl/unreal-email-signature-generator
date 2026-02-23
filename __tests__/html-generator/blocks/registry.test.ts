@@ -1,9 +1,5 @@
 import { renderBlock, registerBlock } from '../../../lib/html-generator/blocks/index';
-import {
-  GlobalStyles,
-  SignatureBlock,
-  BlockRenderer,
-} from '../../../lib/html-generator/types';
+import { GlobalStyles, SignatureBlock, BlockRenderer } from '../../../lib/html-generator/types';
 
 const defaultStyles: GlobalStyles = {
   primaryColor: '#0A1628',
@@ -15,10 +11,7 @@ const defaultStyles: GlobalStyles = {
   maxWidth: 600,
 };
 
-function makeBlock(
-  type: SignatureBlock['type'],
-  config: Record<string, unknown>
-): SignatureBlock {
+function makeBlock(type: SignatureBlock['type'], config: Record<string, unknown>): SignatureBlock {
   return {
     id: `${type}-1`,
     type,

@@ -42,10 +42,7 @@ const blockRenderers: Partial<Record<BlockType, BlockRenderer>> = {
  * Renders a signature block by delegating to the registered renderer for its type.
  * Returns an HTML comment if no renderer is registered for the block type.
  */
-export function renderBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const renderer = blockRenderers[block.type];
   if (!renderer) {
     return `<!-- Unknown block type: ${block.type} -->`;
@@ -56,10 +53,7 @@ export function renderBlock(
 /**
  * Registers (or overrides) a block renderer for a given block type.
  */
-export function registerBlock(
-  type: BlockType,
-  renderer: BlockRenderer
-): void {
+export function registerBlock(type: BlockType, renderer: BlockRenderer): void {
   blockRenderers[type] = renderer;
 }
 

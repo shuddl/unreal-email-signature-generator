@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  DividerBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, DividerBlockConfig } from '../types';
 import { inlineStyle } from '../utils';
 
 /**
@@ -11,16 +7,9 @@ import { inlineStyle } from '../utils';
  * Supports styles: line (default), dots, gradient, space.
  * All styles are inline; no CSS classes.
  */
-export function renderDividerBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderDividerBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as DividerBlockConfig;
-  const {
-    style: dividerStyle = 'line',
-    color,
-    thickness = 1,
-  } = config;
+  const { style: dividerStyle = 'line', color, thickness = 1 } = config;
 
   const resolvedColor = color ?? styles.secondaryColor;
 

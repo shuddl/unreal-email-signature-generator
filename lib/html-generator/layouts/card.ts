@@ -30,10 +30,7 @@ export const composeCardLayout: LayoutComposer = (
     ' role="presentation" style="border-collapse: collapse; width: 600px;"><tr><td>' +
     '<![endif]-->';
 
-  const msoClose =
-    '<!--[if mso]>' +
-    '</td></tr></table>' +
-    '<![endif]-->';
+  const msoClose = '<!--[if mso]>' + '</td></tr></table>' + '<![endif]-->';
 
   const inner =
     '<table cellpadding="0" cellspacing="0" border="0" width="600" align="center"' +

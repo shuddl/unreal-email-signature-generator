@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  AppDownloadBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, AppDownloadBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 const DEFAULT_APP_STORE_BADGE = 'https://cdn.emailsiggy.app/badges/app-store.png';
@@ -15,10 +11,7 @@ const DEFAULT_PLAY_STORE_BADGE = 'https://cdn.emailsiggy.app/badges/google-play.
  * - Badges are placed side by side in a single table row.
  * - Badge height defaults to 40; badge URLs default to CDN-hosted images.
  */
-export function renderAppDownloadBlock(
-  block: SignatureBlock,
-  _styles: GlobalStyles
-): string {
+export function renderAppDownloadBlock(block: SignatureBlock, _styles: GlobalStyles): string {
   const config = block.config as unknown as AppDownloadBlockConfig;
   const {
     appStoreUrl,
@@ -47,10 +40,10 @@ export function renderAppDownloadBlock(
 
     cells.push(
       `<td${tdStyle}>` +
-      `<a href="${escapedHref}" style="${linkStyle}">` +
-      `<img src="${escapedSrc}" alt="Download on the App Store"` +
-      ` height="${badgeHeight}" style="${imgStyle}" />` +
-      `</a></td>`
+        `<a href="${escapedHref}" style="${linkStyle}">` +
+        `<img src="${escapedSrc}" alt="Download on the App Store"` +
+        ` height="${badgeHeight}" style="${imgStyle}" />` +
+        `</a></td>`
     );
   }
 
@@ -60,10 +53,10 @@ export function renderAppDownloadBlock(
 
     cells.push(
       `<td>` +
-      `<a href="${escapedHref}" style="${linkStyle}">` +
-      `<img src="${escapedSrc}" alt="Get it on Google Play"` +
-      ` height="${badgeHeight}" style="${imgStyle}" />` +
-      `</a></td>`
+        `<a href="${escapedHref}" style="${linkStyle}">` +
+        `<img src="${escapedSrc}" alt="Get it on Google Play"` +
+        ` height="${badgeHeight}" style="${imgStyle}" />` +
+        `</a></td>`
     );
   }
 

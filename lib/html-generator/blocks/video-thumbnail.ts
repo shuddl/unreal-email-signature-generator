@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  VideoThumbnailBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, VideoThumbnailBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -12,18 +8,9 @@ import { inlineStyle, escapeHtml } from '../utils';
  * - Width defaults to 300; height is omitted unless provided.
  * - The thumbnail image is always wrapped in an <a> linking to the video URL.
  */
-export function renderVideoThumbnailBlock(
-  block: SignatureBlock,
-  _styles: GlobalStyles
-): string {
+export function renderVideoThumbnailBlock(block: SignatureBlock, _styles: GlobalStyles): string {
   const config = block.config as unknown as VideoThumbnailBlockConfig;
-  const {
-    videoUrl,
-    thumbnailUrl,
-    width = 300,
-    height,
-    altText = 'Watch video',
-  } = config;
+  const { videoUrl, thumbnailUrl, width = 300, height, altText = 'Watch video' } = config;
 
   const escapedAlt = escapeHtml(altText);
   const escapedSrc = escapeHtml(thumbnailUrl);

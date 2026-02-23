@@ -210,7 +210,8 @@ describe('applyTracking', () => {
 
       // Count redirect URLs — should be the same after second pass
       const firstRedirects = (first.html.match(/https:\/\/t\.emailsiggy\.com\/c\//g) || []).length;
-      const secondRedirects = (second.html.match(/https:\/\/t\.emailsiggy\.com\/c\//g) || []).length;
+      const secondRedirects = (second.html.match(/https:\/\/t\.emailsiggy\.com\/c\//g) || [])
+        .length;
       expect(secondRedirects).toBe(firstRedirects);
     });
 
@@ -219,8 +220,10 @@ describe('applyTracking', () => {
       const first = applyTracking(html, baseConfig);
       const second = applyTracking(first.html, baseConfig);
 
-      const firstPixels = (first.html.match(/<img src="https:\/\/t\.emailsiggy\.com\/o\//g) || []).length;
-      const secondPixels = (second.html.match(/<img src="https:\/\/t\.emailsiggy\.com\/o\//g) || []).length;
+      const firstPixels = (first.html.match(/<img src="https:\/\/t\.emailsiggy\.com\/o\//g) || [])
+        .length;
+      const secondPixels = (second.html.match(/<img src="https:\/\/t\.emailsiggy\.com\/o\//g) || [])
+        .length;
       // Pixel count must stay at 1 after double application
       expect(firstPixels).toBe(1);
       expect(secondPixels).toBe(1);
@@ -367,8 +370,7 @@ describe('applyTracking', () => {
     });
 
     it('preserves non-link HTML content', () => {
-      const html =
-        '<table><tr><td><a href="https://example.com">Link</a></td></tr></table>';
+      const html = '<table><tr><td><a href="https://example.com">Link</a></td></tr></table>';
       const result = applyTracking(html, baseConfig);
 
       expect(result.html).toContain('<table>');

@@ -31,8 +31,7 @@ export const composeHybridLayout: LayoutComposer = (
 
   const hasTopRow = leftTop.length > 0 || rightTop.length > 0;
 
-  const stackBlocks = (zone: RenderedBlock[]): string =>
-    zone.map((b) => b.html).join('');
+  const stackBlocks = (zone: RenderedBlock[]): string => zone.map((b) => b.html).join('');
 
   let topRow = '';
   if (hasTopRow) {
@@ -40,22 +39,17 @@ export const composeHybridLayout: LayoutComposer = (
 
     if (leftTop.length > 0) {
       const rightPad = rightTop.length > 0 ? ' padding-right: 12px;' : '';
-      cells +=
-        `<td width="90" valign="top" style="${rightPad}">` +
-        stackBlocks(leftTop) +
-        '</td>';
+      cells += `<td width="90" valign="top" style="${rightPad}">` + stackBlocks(leftTop) + '</td>';
     }
 
     if (rightTop.length > 0) {
-      cells +=
-        '<td valign="top">' + stackBlocks(rightTop) + '</td>';
+      cells += '<td valign="top">' + stackBlocks(rightTop) + '</td>';
     }
 
     topRow = `<tr>${cells}</tr>`;
   }
 
-  const colspanCount =
-    (leftTop.length > 0 ? 1 : 0) + (rightTop.length > 0 ? 1 : 0) || 1;
+  const colspanCount = (leftTop.length > 0 ? 1 : 0) + (rightTop.length > 0 ? 1 : 0) || 1;
 
   const belowRows = below
     .map(
@@ -70,10 +64,7 @@ export const composeHybridLayout: LayoutComposer = (
     ' role="presentation" style="border-collapse: collapse; width: 600px;"><tr><td>' +
     '<![endif]-->';
 
-  const msoClose =
-    '<!--[if mso]>' +
-    '</td></tr></table>' +
-    '<![endif]-->';
+  const msoClose = '<!--[if mso]>' + '</td></tr></table>' + '<![endif]-->';
 
   const inner =
     '<table cellpadding="0" cellspacing="0" border="0" width="600" align="center"' +

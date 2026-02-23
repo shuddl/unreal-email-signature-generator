@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  CountdownBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, CountdownBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -12,15 +8,9 @@ import { inlineStyle, escapeHtml } from '../utils';
  * targetDate is stored in config but not used in the HTML — it's for
  * the server-side image generator.
  */
-export function renderCountdownBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderCountdownBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as CountdownBlockConfig;
-  const {
-    imageUrl,
-    label,
-  } = config;
+  const { imageUrl, label } = config;
 
   const altText = config.altText ?? 'Countdown timer';
 
@@ -46,9 +36,7 @@ export function renderCountdownBlock(
       color: styles.secondaryColor,
       'padding-top': '4px',
     });
-    labelRow =
-      `<tr><td align="center" style="${labelTdStyle}">` +
-      `${escapeHtml(label)}</td></tr>`;
+    labelRow = `<tr><td align="center" style="${labelTdStyle}">` + `${escapeHtml(label)}</td></tr>`;
   }
 
   const tableStyle = inlineStyle({ 'border-collapse': 'collapse' });

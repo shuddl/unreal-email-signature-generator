@@ -66,10 +66,7 @@ function generateShortCode(signatureId: string, url: string): string {
  * Respects existing query params by using & when ? is already present.
  * Omits UTM params that are undefined.
  */
-function appendUtmParams(
-  url: string,
-  config: TrackingConfig
-): string {
+function appendUtmParams(url: string, config: TrackingConfig): string {
   const params: string[] = [];
   if (config.utmSource) {
     params.push(`utm_source=${encodeURIComponent(config.utmSource)}`);

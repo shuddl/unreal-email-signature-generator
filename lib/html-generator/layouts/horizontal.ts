@@ -44,37 +44,26 @@ export const composeHorizontalLayout: LayoutComposer = (
 
   const hasColumns = left.length > 0 || center.length > 0 || right.length > 0;
   const columnCount =
-    (left.length > 0 ? 1 : 0) +
-    (center.length > 0 ? 1 : 0) +
-    (right.length > 0 ? 1 : 0);
+    (left.length > 0 ? 1 : 0) + (center.length > 0 ? 1 : 0) + (right.length > 0 ? 1 : 0);
 
-  const stackBlocks = (zone: RenderedBlock[]): string =>
-    zone.map((b) => b.html).join('');
+  const stackBlocks = (zone: RenderedBlock[]): string => zone.map((b) => b.html).join('');
 
   let columnsRow = '';
   if (hasColumns) {
     let cells = '';
 
     if (left.length > 0) {
-      const rightPad =
-        center.length > 0 || right.length > 0 ? ' padding-right: 12px;' : '';
-      cells +=
-        `<td width="90" valign="top" style="${rightPad}">` +
-        stackBlocks(left) +
-        '</td>';
+      const rightPad = center.length > 0 || right.length > 0 ? ' padding-right: 12px;' : '';
+      cells += `<td width="90" valign="top" style="${rightPad}">` + stackBlocks(left) + '</td>';
     }
 
     if (center.length > 0) {
       const rightPad = right.length > 0 ? ' padding-right: 12px;' : '';
-      cells +=
-        `<td valign="top" style="${rightPad}">` +
-        stackBlocks(center) +
-        '</td>';
+      cells += `<td valign="top" style="${rightPad}">` + stackBlocks(center) + '</td>';
     }
 
     if (right.length > 0) {
-      cells +=
-        '<td width="130" valign="top">' + stackBlocks(right) + '</td>';
+      cells += '<td width="130" valign="top">' + stackBlocks(right) + '</td>';
     }
 
     columnsRow = `<tr>${cells}</tr>`;
@@ -93,10 +82,7 @@ export const composeHorizontalLayout: LayoutComposer = (
     ' role="presentation" style="border-collapse: collapse; width: 600px;"><tr><td>' +
     '<![endif]-->';
 
-  const msoClose =
-    '<!--[if mso]>' +
-    '</td></tr></table>' +
-    '<![endif]-->';
+  const msoClose = '<!--[if mso]>' + '</td></tr></table>' + '<![endif]-->';
 
   const inner =
     '<table cellpadding="0" cellspacing="0" border="0" width="600" align="center"' +

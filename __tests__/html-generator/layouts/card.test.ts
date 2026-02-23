@@ -12,13 +12,7 @@ const defaultStyles: GlobalStyles = {
 };
 
 function makeBlocks(count: number): RenderedBlock[] {
-  const types: RenderedBlock['type'][] = [
-    'identity',
-    'contact',
-    'social',
-    'logo',
-    'headshot',
-  ];
+  const types: RenderedBlock['type'][] = ['identity', 'contact', 'social', 'logo', 'headshot'];
   return Array.from({ length: count }, (_, i) => ({
     id: `${types[i % types.length]}-${i + 1}`,
     type: types[i % types.length],

@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  GreenDotBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, GreenDotBlockConfig } from '../types';
 import { inlineStyle, escapeHtml, msoConditional, msoHide } from '../utils';
 
 const COLOR_MAP: Record<string, string> = {
@@ -26,10 +22,7 @@ const DEFAULT_LABELS: Record<string, string> = {
  * - Default label depends on color: Available / Busy / Unavailable.
  * - If linkUrl is provided, wraps the entire output in an <a> tag.
  */
-export function renderGreenDotBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderGreenDotBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as GreenDotBlockConfig;
   const color = config.color ?? 'green';
   const hexColor = COLOR_MAP[color] ?? COLOR_MAP.green;
@@ -47,8 +40,7 @@ export function renderGreenDotBlock(
   const tableStyle = inlineStyle({ 'border-collapse': 'collapse' });
 
   const tableAttrs =
-    `cellpadding="0" cellspacing="0" border="0"` +
-    ` role="presentation" style="${tableStyle}"`;
+    `cellpadding="0" cellspacing="0" border="0"` + ` role="presentation" style="${tableStyle}"`;
 
   // MSO (Outlook) version with VML oval
   const msoContent =

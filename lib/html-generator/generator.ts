@@ -16,9 +16,7 @@ import { applyTracking } from './tracking';
  */
 export function generateSignatureHTML(config: SignatureConfig): TrackedHTML {
   // 1. Filter enabled blocks and sort by order
-  const enabledBlocks = config.blocks
-    .filter((b) => b.enabled)
-    .sort((a, b) => a.order - b.order);
+  const enabledBlocks = config.blocks.filter((b) => b.enabled).sort((a, b) => a.order - b.order);
 
   // 2. Render each block
   const renderedBlocks: RenderedBlock[] = enabledBlocks.map((block) => ({

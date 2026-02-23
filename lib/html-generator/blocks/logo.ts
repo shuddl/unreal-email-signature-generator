@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  LogoBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, LogoBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -12,18 +8,9 @@ import { inlineStyle, escapeHtml } from '../utils';
  * - If linkUrl is given, the image is wrapped in an <a> tag.
  * - All images use display: block and border: 0 for email client safety.
  */
-export function renderLogoBlock(
-  block: SignatureBlock,
-  _styles: GlobalStyles
-): string {
+export function renderLogoBlock(block: SignatureBlock, _styles: GlobalStyles): string {
   const config = block.config as unknown as LogoBlockConfig;
-  const {
-    imageUrl,
-    linkUrl,
-    width = 120,
-    height,
-    altText = 'Company logo',
-  } = config;
+  const { imageUrl, linkUrl, width = 120, height, altText = 'Company logo' } = config;
 
   const escapedAlt = escapeHtml(altText);
   const escapedSrc = escapeHtml(imageUrl);

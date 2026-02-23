@@ -67,9 +67,7 @@ describe('renderCtaButtonBlock', () => {
     });
     const html = renderCtaButtonBlock(block, defaultStyles);
 
-    const msoSection = html.match(
-      /<!--\[if mso\]>([\s\S]*?)<!\[endif\]-->/
-    );
+    const msoSection = html.match(/<!--\[if mso\]>([\s\S]*?)<!\[endif\]-->/);
     expect(msoSection).toBeTruthy();
     expect(msoSection![1]).toContain('href="https://example.com/book"');
   });
@@ -82,9 +80,7 @@ describe('renderCtaButtonBlock', () => {
     });
     const html = renderCtaButtonBlock(block, defaultStyles);
 
-    const msoSection = html.match(
-      /<!--\[if mso\]>([\s\S]*?)<!\[endif\]-->/
-    );
+    const msoSection = html.match(/<!--\[if mso\]>([\s\S]*?)<!\[endif\]-->/);
     expect(msoSection).toBeTruthy();
     expect(msoSection![1]).toContain('fillcolor="#FF5733"');
   });
@@ -108,9 +104,7 @@ describe('renderCtaButtonBlock', () => {
     const html = renderCtaButtonBlock(block, defaultStyles);
 
     // Extract the non-MSO section
-    const nonMsoMatch = html.match(
-      /<!--\[if !mso\]><!-->([\s\S]*?)<!--<!\[endif\]-->/
-    );
+    const nonMsoMatch = html.match(/<!--\[if !mso\]><!-->([\s\S]*?)<!--<!\[endif\]-->/);
     expect(nonMsoMatch).toBeTruthy();
     const nonMso = nonMsoMatch![1];
 

@@ -98,9 +98,7 @@ describe('renderHeadshotBlock', () => {
     });
     const html = renderHeadshotBlock(block, defaultStyles);
 
-    const msoSection = html.match(
-      /<!--\[if mso\]>([\s\S]*?)<!\[endif\]-->/
-    );
+    const msoSection = html.match(/<!--\[if mso\]>([\s\S]*?)<!\[endif\]-->/);
     expect(msoSection).toBeTruthy();
     expect(msoSection![1]).toContain('v:oval');
     expect(msoSection![1]).toContain('https://cdn.example.com/photo.jpg');
@@ -124,9 +122,7 @@ describe('renderHeadshotBlock', () => {
     });
     const html = renderHeadshotBlock(block, defaultStyles);
 
-    const nonMsoMatch = html.match(
-      /<!--\[if !mso\]><!-->([\s\S]*?)<!--<!\[endif\]-->/
-    );
+    const nonMsoMatch = html.match(/<!--\[if !mso\]><!-->([\s\S]*?)<!--<!\[endif\]-->/);
     expect(nonMsoMatch).toBeTruthy();
     expect(nonMsoMatch![1]).toContain('border-radius: 50%');
   });
@@ -152,9 +148,7 @@ describe('renderHeadshotBlock', () => {
     });
     const html = renderHeadshotBlock(block, defaultStyles);
 
-    const nonMsoMatch = html.match(
-      /<!--\[if !mso\]><!-->([\s\S]*?)<!--<!\[endif\]-->/
-    );
+    const nonMsoMatch = html.match(/<!--\[if !mso\]><!-->([\s\S]*?)<!--<!\[endif\]-->/);
     expect(nonMsoMatch).toBeTruthy();
     expect(nonMsoMatch![1]).toMatch(/border-radius:\s*\d+px/);
   });

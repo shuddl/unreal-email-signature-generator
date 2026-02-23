@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  IdentityBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, IdentityBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -10,21 +6,10 @@ import { inlineStyle, escapeHtml } from '../utils';
  *
  * Uses a table with inline styles only. All user text is HTML-escaped.
  */
-export function renderIdentityBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderIdentityBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as IdentityBlockConfig;
-  const {
-    fullName,
-    title,
-    company,
-    pronouns,
-    credentials,
-    nameColor,
-    titleColor,
-    companyColor,
-  } = config;
+  const { fullName, title, company, pronouns, credentials, nameColor, titleColor, companyColor } =
+    config;
 
   const nameSize = 18;
   const titleSize = styles.fontSize;
@@ -92,9 +77,7 @@ export function renderIdentityBlock(
       'line-height': String(styles.lineHeight),
       'padding-top': '2px',
     });
-    rows.push(
-      `<tr><td style="${pronounsStyle}">${escapeHtml(pronouns)}</td></tr>`
-    );
+    rows.push(`<tr><td style="${pronounsStyle}">${escapeHtml(pronouns)}</td></tr>`);
   }
 
   return (

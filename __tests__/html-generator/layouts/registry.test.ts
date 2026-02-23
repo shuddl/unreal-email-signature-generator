@@ -1,9 +1,5 @@
 import { composeLayout } from '../../../lib/html-generator/layouts/index';
-import {
-  RenderedBlock,
-  GlobalStyles,
-  LayoutType,
-} from '../../../lib/html-generator/types';
+import { RenderedBlock, GlobalStyles, LayoutType } from '../../../lib/html-generator/types';
 
 const defaultStyles: GlobalStyles = {
   primaryColor: '#0A1628',
@@ -57,17 +53,9 @@ describe('composeLayout (layout registry)', () => {
   });
 
   it('all layout types are registered', () => {
-    const layouts: LayoutType[] = [
-      'vertical',
-      'horizontal',
-      'hybrid',
-      'two_column',
-      'card',
-    ];
+    const layouts: LayoutType[] = ['vertical', 'horizontal', 'hybrid', 'two_column', 'card'];
     for (const layout of layouts) {
-      expect(() =>
-        composeLayout(layout, sampleBlocks, defaultStyles)
-      ).not.toThrow();
+      expect(() => composeLayout(layout, sampleBlocks, defaultStyles)).not.toThrow();
     }
   });
 });

@@ -1,8 +1,4 @@
-import {
-  SignatureBlock,
-  GlobalStyles,
-  DisclaimerBlockConfig,
-} from '../types';
+import { SignatureBlock, GlobalStyles, DisclaimerBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
 
 /**
@@ -11,17 +7,9 @@ import { inlineStyle, escapeHtml } from '../utils';
  * Default font size 11px, default color #94a3b8.
  * All user text is HTML-escaped.
  */
-export function renderDisclaimerBlock(
-  block: SignatureBlock,
-  styles: GlobalStyles
-): string {
+export function renderDisclaimerBlock(block: SignatureBlock, styles: GlobalStyles): string {
   const config = block.config as unknown as DisclaimerBlockConfig;
-  const {
-    text,
-    fontSize = 11,
-    color = '#94a3b8',
-    maxWidth,
-  } = config;
+  const { text, fontSize = 11, color = '#94a3b8', maxWidth } = config;
 
   const tdStyle = inlineStyle({
     'font-family': styles.fontFamily,
