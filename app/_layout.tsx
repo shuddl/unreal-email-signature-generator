@@ -45,6 +45,7 @@ export default function RootLayout() {
         <Stack.Screen name="template" options={{ headerShown: false }} />
         <Stack.Screen name="signature" options={{ headerShown: false }} />
         <Stack.Screen name="banner" options={{ headerShown: false }} />
+        <Stack.Screen name="dynamic" options={{ headerShown: false }} />
         <Stack.Screen name="setup" options={{ headerShown: false }} />
         <Stack.Screen name="index" />
       </Stack>
