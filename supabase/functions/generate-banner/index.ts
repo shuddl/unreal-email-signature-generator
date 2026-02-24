@@ -6,6 +6,9 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, content-type',
 };
 
+// NOTE: STYLE_MODIFIERS and buildPrompt are duplicated from lib/banners/prompt-builder.ts
+// because Deno edge functions cannot import from the app's lib/ directory.
+// Keep both copies in sync when modifying.
 const STYLE_MODIFIERS: Record<string, string> = {
   professional: 'clean corporate design, muted colors, modern typography, polished business aesthetic',
   creative: 'vibrant colors, dynamic shapes, artistic flair, eye-catching visual composition',
@@ -77,11 +80,42 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (prompt.trim().length > 500) {
+      return new Response(JSON.stringify({ error: 'Prompt must be 500 characters or less' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json', ...corsHeaders },
+      });
+    }
+
     const validDimensions = ['600x200', '600x100', '600x300'];
     const dim = validDimensions.includes(dimensions) ? dimensions : '600x200';
 
     const validPresets = ['professional', 'creative', 'minimal', 'bold', 'playful'];
     const preset = validPresets.includes(stylePreset) ? stylePreset : 'professional';
+
+    if (signatureId != null && typeof signatureId === 'string') {
+      const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!UUID_RE.test(signatureId)) {
+        return new Response(JSON.stringify({ error: 'Invalid signatureId' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        });
+      }
+    }
+
+    if (linkUrl != null && typeof linkUrl === 'string') {
+      try {
+        const parsed = new URL(linkUrl);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          throw new Error('Invalid protocol');
+        }
+      } catch {
+        return new Response(JSON.stringify({ error: 'Invalid linkUrl' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        });
+      }
+    }
 
     // Build the optimized prompt
     const fullPrompt = buildPrompt(prompt.trim(), preset, dim);
@@ -90,9 +124,8 @@ Deno.serve(async (req: Request) => {
 
     if (openaiKey) {
       // Call OpenAI DALL-E 3
-      const [width, height] = dim.split('x').map(Number);
-      // DALL-E 3 supports specific sizes — map to closest
-      const dalleSize = width >= 600 && height >= 300 ? '1024x1024' : '1792x1024';
+      // Email banners are always wider than tall; use DALL-E 3's landscape format
+      const dalleSize = '1792x1024';
 
       const openaiRes = await fetch('https://api.openai.com/v1/images/generations', {
         method: 'POST',
@@ -120,6 +153,7 @@ Deno.serve(async (req: Request) => {
 
       const openaiData = await openaiRes.json();
       imageUrl = openaiData.data[0].url;
+      // TODO: Download and re-upload to R2 via worker. DALL-E URLs expire after ~1 hour.
     } else {
       // No OpenAI key — use a placeholder image for development
       const [w, h] = dim.split('x');
