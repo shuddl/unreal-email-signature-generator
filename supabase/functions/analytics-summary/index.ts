@@ -44,8 +44,9 @@ Deno.serve(async (req: Request) => {
     }
 
     const { signatureId, days = 30 } = await req.json();
+    const daysNum = typeof days === 'number' && days > 0 && days <= 365 ? days : 30;
     const since = new Date();
-    since.setDate(since.getDate() - days);
+    since.setDate(since.getDate() - daysNum);
     const sinceISO = since.toISOString();
 
     // Get user's signature IDs (RLS-scoped)

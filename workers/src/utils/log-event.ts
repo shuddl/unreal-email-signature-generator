@@ -45,7 +45,7 @@ export function buildEventPayload(input: EventInput): AnalyticsEventPayload {
 export async function logEvent(env: Env, input: EventInput): Promise<void> {
   const payload = buildEventPayload(input);
   try {
-    await fetch(`${env.SUPABASE_URL}/rest/v1/analytics_events`, {
+    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/analytics_events`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -55,6 +55,9 @@ export async function logEvent(env: Env, input: EventInput): Promise<void> {
       },
       body: JSON.stringify(payload),
     });
+    if (!res.ok) {
+      console.error(`Analytics event log failed: ${res.status} for ${input.eventType}`);
+    }
   } catch {
     console.error('Failed to log analytics event:', input.eventType);
   }

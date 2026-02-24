@@ -7,17 +7,24 @@ interface TrackedLinkRow {
   id: string;
   signature_id: string;
   destination_url: string;
-  clicks: number;
 }
 
 export async function handleClick(request: Request, shortCode: string, env: Env): Promise<Response> {
-  const lookupUrl = `${env.SUPABASE_URL}/rest/v1/tracked_links?short_code=eq.${encodeURIComponent(shortCode)}&select=id,signature_id,destination_url,clicks&limit=1`;
+  const lookupUrl = `${env.SUPABASE_URL}/rest/v1/tracked_links?short_code=eq.${encodeURIComponent(shortCode)}&select=id,signature_id,destination_url&limit=1`;
   const lookupRes = await fetch(lookupUrl, {
     headers: {
       apikey: env.SUPABASE_SERVICE_KEY,
       Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`,
     },
   });
+
+  if (!lookupRes.ok) {
+    console.error(`tracked_links lookup failed: ${lookupRes.status}`);
+    return new Response(null, {
+      status: 302,
+      headers: { Location: 'https://emailsiggy.com' },
+    });
+  }
 
   const rows: TrackedLinkRow[] = await lookupRes.json();
 
@@ -42,18 +49,34 @@ export async function handleClick(request: Request, shortCode: string, env: Env)
     emailClient,
     country,
     city,
-  });
+  }).catch(() => {});
 
-  fetch(`${env.SUPABASE_URL}/rest/v1/tracked_links?id=eq.${link.id}`, {
-    method: 'PATCH',
+  // Atomic increment via RPC (avoids stale read-then-write race condition)
+  fetch(`${env.SUPABASE_URL}/rest/v1/rpc/increment_link_clicks`, {
+    method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       apikey: env.SUPABASE_SERVICE_KEY,
       Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`,
-      Prefer: 'return=minimal',
     },
-    body: JSON.stringify({ clicks: link.clicks + 1 }),
+    body: JSON.stringify({ link_id: link.id }),
   }).catch(() => {});
+
+  // Validate destination URL protocol to prevent open redirect
+  try {
+    const destUrl = new URL(link.destination_url);
+    if (destUrl.protocol !== 'http:' && destUrl.protocol !== 'https:') {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: 'https://emailsiggy.com' },
+      });
+    }
+  } catch {
+    return new Response(null, {
+      status: 302,
+      headers: { Location: 'https://emailsiggy.com' },
+    });
+  }
 
   return new Response(null, {
     status: 302,

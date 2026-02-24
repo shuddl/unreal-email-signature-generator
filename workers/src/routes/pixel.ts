@@ -22,7 +22,7 @@ export async function handlePixel(request: Request, signatureId: string, env: En
     emailClient,
     country,
     city,
-  });
+  }).catch(() => {});
 
   return new Response(TRANSPARENT_GIF, {
     headers: {

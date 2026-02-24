@@ -36,7 +36,7 @@ export default function AnalyticsScreen() {
   useEffect(() => {
     loadSignatures();
     loadSummary();
-  }, []);
+  }, [loadSignatures, loadSummary]);
 
   // Reload when filters change
   useEffect(() => {
@@ -163,11 +163,7 @@ export default function AnalyticsScreen() {
       {/* Summary Cards */}
       <View style={styles.cardRow}>
         <SummaryCard label="Opens" value={totals.opens} color={colors.primary} />
-        <SummaryCard label="Unique Opens" value={totals.uniqueOpens} color={colors.primary} />
-      </View>
-      <View style={styles.cardRow}>
         <SummaryCard label="Clicks" value={totals.clicks} color={colors.primary} />
-        <SummaryCard label="Unique Clicks" value={totals.uniqueClicks} color={colors.primary} />
       </View>
 
       {/* Daily Trend Chart */}
