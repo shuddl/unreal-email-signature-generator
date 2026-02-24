@@ -141,7 +141,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
   updateSignature: async (id: string, config: SignatureConfig) => {
     set({ error: null });
 
-    const { html } = generateSignatureHTML(config);
+    const { html, trackedLinks } = generateSignatureHTML(config);
     const { signatures } = get();
     const existing = signatures.find((s) => s.id === id);
     const newVersion = existing ? existing.version + 1 : 1;
@@ -188,6 +188,19 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     if (error) {
       set({ error: error.message });
       return;
+    }
+
+    // Upsert tracked links so the click handler can resolve short codes
+    if (trackedLinks.length > 0) {
+      await supabase.from('tracked_links').upsert(
+        trackedLinks.map((link) => ({
+          signature_id: id,
+          destination_url: link.destinationUrl,
+          label: link.label ?? null,
+          short_code: link.shortCode,
+        })),
+        { onConflict: 'short_code' }
+      );
     }
 
     set((state) => ({

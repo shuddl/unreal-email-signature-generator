@@ -26,6 +26,11 @@ jest.mock('../../lib/supabase', () => {
             }),
           };
         }
+        if (table === 'tracked_links') {
+          return {
+            upsert: jest.fn().mockResolvedValue({ error: null }),
+          };
+        }
         return {
           select: jest.fn().mockReturnValue({
             order: jest.fn().mockImplementation(() => {
@@ -330,6 +335,45 @@ describe('signature store', () => {
       const { supabase } = require('../../lib/supabase');
       const fromCalls = (supabase.from as jest.Mock).mock.calls.map((c: any[]) => c[0]);
       expect(fromCalls).toContain('signature_versions');
+    });
+
+    it('upserts tracked links from generated HTML', async () => {
+      const { generateSignatureHTML } = require('../../lib/html-generator');
+      // First call is from createSignature (default empty tracked links)
+      (generateSignatureHTML as jest.Mock)
+        .mockReturnValueOnce({
+          html: '<div>mock signature</div>',
+          trackedLinks: [],
+        })
+        // Second call is from updateSignature (with tracked links)
+        .mockReturnValueOnce({
+          html: '<div>updated</div>',
+          trackedLinks: [
+            { shortCode: 'abc12345', destinationUrl: 'https://example.com', label: 'Example' },
+          ],
+        });
+
+      const id = await useSignatureStore.getState().createSignature('Links Test');
+
+      const newConfig = {
+        layout: 'horizontal' as const,
+        blocks: [],
+        styles: {
+          primaryColor: '#FF0000',
+          secondaryColor: '#64748B',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          fontSize: 14,
+          lineHeight: 1.4,
+          linkColor: '#2563EB',
+          maxWidth: 600,
+        },
+      };
+
+      await useSignatureStore.getState().updateSignature(id, newConfig);
+
+      const { supabase } = require('../../lib/supabase');
+      const fromCalls = (supabase.from as jest.Mock).mock.calls.map((c: any[]) => c[0]);
+      expect(fromCalls).toContain('tracked_links');
     });
   });
 

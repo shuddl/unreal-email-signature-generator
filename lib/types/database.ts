@@ -143,6 +143,82 @@ export interface Database {
         };
         Relationships: [];
       };
+      analytics_events: {
+        Row: {
+          id: number;
+          signature_id: string;
+          user_id: string | null;
+          org_id: string | null;
+          event_type: string;
+          link_id: string | null;
+          banner_id: string | null;
+          campaign_id: string | null;
+          recipient_hash: string | null;
+          user_agent: string | null;
+          device_type: string | null;
+          email_client: string | null;
+          country: string | null;
+          city: string | null;
+          timezone: string | null;
+          ab_variant: string | null;
+          created_at: string;
+        };
+        Insert: {
+          signature_id: string;
+          event_type: string;
+          user_id?: string | null;
+          org_id?: string | null;
+          link_id?: string | null;
+          banner_id?: string | null;
+          campaign_id?: string | null;
+          recipient_hash?: string | null;
+          user_agent?: string | null;
+          device_type?: string | null;
+          email_client?: string | null;
+          country?: string | null;
+          city?: string | null;
+          timezone?: string | null;
+          ab_variant?: string | null;
+        };
+        Update: {
+          event_type?: string;
+          user_agent?: string | null;
+          device_type?: string | null;
+          email_client?: string | null;
+        };
+        Relationships: [];
+      };
+      tracked_links: {
+        Row: {
+          id: string;
+          signature_id: string;
+          destination_url: string;
+          label: string | null;
+          short_code: string;
+          utm_source: string | null;
+          utm_medium: string | null;
+          utm_campaign: string | null;
+          clicks: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          signature_id: string;
+          destination_url: string;
+          short_code: string;
+          label?: string | null;
+          utm_source?: string | null;
+          utm_medium?: string | null;
+          utm_campaign?: string | null;
+          clicks?: number;
+        };
+        Update: {
+          destination_url?: string;
+          label?: string | null;
+          clicks?: number;
+        };
+        Relationships: [];
+      };
     };
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     Views: {};
