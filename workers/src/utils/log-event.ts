@@ -1,7 +1,7 @@
 import type { Env } from '../types';
 
 export interface EventInput {
-  eventType: 'open' | 'click' | 'banner_impression' | 'banner_click' | 'qr_scan';
+  eventType: 'open' | 'click' | 'banner_impression' | 'banner_click' | 'qr_scan' | 'dynamic_impression';
   signatureId: string;
   linkId?: string;
   bannerId?: string;
