@@ -1,4 +1,9 @@
-import type { AnalyticsSummary, DailySeries, LinkSummary, BreakdownItem } from '../../lib/types/analytics';
+import type {
+  AnalyticsSummary,
+  DailySeries,
+  LinkSummary,
+  BreakdownItem,
+} from '../../lib/types/analytics';
 
 describe('Analytics types', () => {
   it('AnalyticsSummary has required shape', () => {

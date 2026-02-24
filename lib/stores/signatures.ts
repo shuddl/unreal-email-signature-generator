@@ -149,15 +149,13 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     // Snapshot the previous version before overwriting
     if (existing) {
       const changeSummary = generateChangeSummary(existing.config, config);
-      const { error: snapshotError } = await supabase
-        .from('signature_versions')
-        .insert({
-          signature_id: id,
-          version: existing.version,
-          config: existing.config as unknown as Json,
-          html: existing.html,
-          change_summary: changeSummary,
-        });
+      const { error: snapshotError } = await supabase.from('signature_versions').insert({
+        signature_id: id,
+        version: existing.version,
+        config: existing.config as unknown as Json,
+        html: existing.html,
+        change_summary: changeSummary,
+      });
 
       if (snapshotError) {
         console.warn('Failed to create version snapshot:', snapshotError.message);
