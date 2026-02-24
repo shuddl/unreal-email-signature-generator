@@ -270,6 +270,33 @@ export interface Database {
         };
         Relationships: [];
       };
+      dynamic_blocks: {
+        Row: {
+          id: string;
+          user_id: string;
+          signature_id: string | null;
+          block_type: string;
+          config: Json;
+          cache_ttl: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          signature_id?: string | null;
+          block_type: string;
+          config: Json;
+          cache_ttl?: number;
+        };
+        Update: {
+          signature_id?: string | null;
+          block_type?: string;
+          config?: Json;
+          cache_ttl?: number;
+        };
+        Relationships: [];
+      };
     };
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     Views: {};
