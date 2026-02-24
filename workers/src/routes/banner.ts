@@ -38,6 +38,7 @@ export async function handleBanner(request: Request, id: string, env: Env): Prom
   const { emailClient, deviceType } = parseUserAgent(ua);
   const { country, city } = extractGeo(request.headers);
 
+  // TODO: Increment banners.impressions counter (create RPC similar to increment_link_clicks)
   logEvent(env, {
     eventType: 'banner_impression',
     signatureId: banner.signature_id ?? id,
@@ -48,6 +49,16 @@ export async function handleBanner(request: Request, id: string, env: Env): Prom
     country,
     city,
   }).catch(() => {});
+
+  // Validate image URL protocol to prevent open redirect
+  try {
+    const imageUrl = new URL(banner.image_url);
+    if (imageUrl.protocol !== 'http:' && imageUrl.protocol !== 'https:') {
+      return new Response('Not Found', { status: 404 });
+    }
+  } catch {
+    return new Response('Not Found', { status: 404 });
+  }
 
   // Redirect to the image URL with caching
   return new Response(null, {
