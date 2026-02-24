@@ -219,6 +219,57 @@ export interface Database {
         };
         Relationships: [];
       };
+      banners: {
+        Row: {
+          id: string;
+          user_id: string;
+          org_id: string | null;
+          signature_id: string | null;
+          prompt: string;
+          style_preset: string;
+          image_url: string;
+          thumbnail_url: string | null;
+          dimensions: string;
+          link_url: string | null;
+          alt_text: string | null;
+          is_active: boolean;
+          ab_variant: string | null;
+          ab_test_id: string | null;
+          impressions: number;
+          clicks: number;
+          status: string;
+          approved_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          prompt: string;
+          image_url: string;
+          dimensions: string;
+          style_preset?: string;
+          org_id?: string | null;
+          signature_id?: string | null;
+          thumbnail_url?: string | null;
+          link_url?: string | null;
+          alt_text?: string | null;
+          is_active?: boolean;
+          ab_variant?: string | null;
+          ab_test_id?: string | null;
+          status?: string;
+        };
+        Update: {
+          signature_id?: string | null;
+          image_url?: string;
+          link_url?: string | null;
+          alt_text?: string | null;
+          is_active?: boolean;
+          status?: string;
+          impressions?: number;
+          clicks?: number;
+        };
+        Relationships: [];
+      };
     };
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     Views: {};
