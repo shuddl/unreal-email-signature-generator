@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, Alert } from 'react-native';
-import {
-  Text,
-  Card,
-  FAB,
-  Chip,
-  ActivityIndicator,
-  useTheme,
-} from 'react-native-paper';
+import { Text, Card, FAB, Chip, ActivityIndicator, useTheme } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useBannerStore } from '../../../lib/stores/banners';
 import { spacing, borderRadius } from '../../../lib/constants/theme';
@@ -143,7 +136,11 @@ const styles = StyleSheet.create({
   emptyTitle: { marginBottom: spacing.sm },
   list: { padding: spacing.md, paddingBottom: 80 },
   card: { marginBottom: spacing.md, borderRadius: borderRadius.md },
-  cover: { height: 120, borderTopLeftRadius: borderRadius.md, borderTopRightRadius: borderRadius.md },
+  cover: {
+    height: 120,
+    borderTopLeftRadius: borderRadius.md,
+    borderTopRightRadius: borderRadius.md,
+  },
   cardContent: { paddingTop: spacing.sm },
   prompt: { fontWeight: '500', marginBottom: spacing.xs },
   metaRow: {

@@ -1,5 +1,6 @@
 const STYLE_MODIFIERS: Record<string, string> = {
-  professional: 'clean corporate design, muted colors, modern typography, polished business aesthetic',
+  professional:
+    'clean corporate design, muted colors, modern typography, polished business aesthetic',
   creative: 'vibrant colors, dynamic shapes, artistic flair, eye-catching visual composition',
   minimal: 'simple and understated, plenty of whitespace, subtle elegance, refined design',
   bold: 'high contrast, strong typography, impactful visuals, striking color palette',

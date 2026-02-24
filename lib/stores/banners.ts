@@ -134,10 +134,7 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
   toggleActive: async (id: string, active: boolean) => {
     set({ error: null });
 
-    const { error } = await supabase
-      .from('banners')
-      .update({ is_active: active })
-      .eq('id', id);
+    const { error } = await supabase.from('banners').update({ is_active: active }).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -163,9 +160,7 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
     }
 
     set((state) => ({
-      banners: state.banners.map((b) =>
-        b.id === bannerId ? { ...b, signatureId } : b
-      ),
+      banners: state.banners.map((b) => (b.id === bannerId ? { ...b, signatureId } : b)),
     }));
   },
 }));

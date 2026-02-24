@@ -19,8 +19,7 @@ export default function BannerDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
-  const { banners, loadBanners, toggleActive, assignToSignature, deleteBanner } =
-    useBannerStore();
+  const { banners, loadBanners, toggleActive, assignToSignature, deleteBanner } = useBannerStore();
   const { signatures, loadSignatures } = useSignatureStore();
   const [snackbar, setSnackbar] = useState<string | null>(null);
 
@@ -133,11 +132,7 @@ export default function BannerDetailScreen() {
         )}
 
         <View style={styles.actions}>
-          <Button
-            mode="outlined"
-            onPress={handleToggle}
-            style={styles.actionBtn}
-          >
+          <Button mode="outlined" onPress={handleToggle} style={styles.actionBtn}>
             {banner.isActive ? 'Deactivate' : 'Activate'}
           </Button>
           <Button

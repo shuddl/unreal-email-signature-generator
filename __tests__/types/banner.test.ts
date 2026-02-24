@@ -1,4 +1,9 @@
-import type { BannerRecord, GenerateOptions, StylePreset, BannerDimension } from '../../lib/types/banner';
+import type {
+  BannerRecord,
+  GenerateOptions,
+  StylePreset,
+  BannerDimension,
+} from '../../lib/types/banner';
 import { STYLE_PRESETS, BANNER_DIMENSIONS } from '../../lib/types/banner';
 
 describe('Banner types', () => {
