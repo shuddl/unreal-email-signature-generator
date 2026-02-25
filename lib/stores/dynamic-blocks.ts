@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import type { Json } from '../types/database';
 import type { DynamicBlockRecord, DynamicBlockType } from '../types/dynamic-block';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -38,7 +39,11 @@ interface DynamicBlockState {
   error: string | null;
 
   loadBlocks: () => Promise<void>;
-  createBlock: (blockType: DynamicBlockType, config: Record<string, unknown>, signatureId?: string) => Promise<string | null>;
+  createBlock: (
+    blockType: DynamicBlockType,
+    config: Record<string, unknown>,
+    signatureId?: string
+  ) => Promise<string | null>;
   updateBlock: (id: string, config: Record<string, unknown>) => Promise<void>;
   deleteBlock: (id: string) => Promise<void>;
   assignToSignature: (blockId: string, signatureId: string | null) => Promise<void>;
@@ -98,7 +103,7 @@ export const useDynamicBlockStore = create<DynamicBlockState>((set, get) => ({
 
     const { error } = await supabase
       .from('dynamic_blocks')
-      .update({ config })
+      .update({ config: config as unknown as Json })
       .eq('id', id);
 
     if (error) {
@@ -107,19 +112,14 @@ export const useDynamicBlockStore = create<DynamicBlockState>((set, get) => ({
     }
 
     set((state) => ({
-      blocks: state.blocks.map((b) =>
-        b.id === id ? { ...b, config } : b
-      ),
+      blocks: state.blocks.map((b) => (b.id === id ? { ...b, config } : b)),
     }));
   },
 
   deleteBlock: async (id) => {
     set({ error: null });
 
-    const { error } = await supabase
-      .from('dynamic_blocks')
-      .delete()
-      .eq('id', id);
+    const { error } = await supabase.from('dynamic_blocks').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -145,9 +145,7 @@ export const useDynamicBlockStore = create<DynamicBlockState>((set, get) => ({
     }
 
     set((state) => ({
-      blocks: state.blocks.map((b) =>
-        b.id === blockId ? { ...b, signatureId } : b
-      ),
+      blocks: state.blocks.map((b) => (b.id === blockId ? { ...b, signatureId } : b)),
     }));
   },
 }));

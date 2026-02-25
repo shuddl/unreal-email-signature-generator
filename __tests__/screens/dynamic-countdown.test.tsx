@@ -55,8 +55,8 @@ describe('Countdown Config Screen', () => {
   });
 
   it('renders create button', () => {
-    const { getByText } = render(<CountdownScreen />);
-    expect(getByText('Create Countdown')).toBeTruthy();
+    const { getAllByText } = render(<CountdownScreen />);
+    expect(getAllByText('Create Countdown').length).toBeGreaterThan(0);
   });
 
   it('calls createBlock on submit', async () => {
@@ -64,9 +64,11 @@ describe('Countdown Config Screen', () => {
     const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
     useDynamicBlockStore.setState({ createBlock, isLoading: false });
 
-    const { getByPlaceholderText, getByText } = render(<CountdownScreen />);
+    const { getByPlaceholderText, getAllByText } = render(<CountdownScreen />);
     fireEvent.changeText(getByPlaceholderText('2026-03-15T00:00:00Z'), '2026-04-01T00:00:00Z');
-    fireEvent.press(getByText('Create Countdown'));
+    // Button text appears multiple times (header title + button label); press the last one (the button)
+    const matches = getAllByText('Create Countdown');
+    fireEvent.press(matches[matches.length - 1]);
 
     await waitFor(() => {
       expect(createBlock).toHaveBeenCalledWith(
