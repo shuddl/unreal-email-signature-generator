@@ -28,7 +28,14 @@ describe('DynamicBlockStore', () => {
         user_id: 'u1',
         signature_id: null,
         block_type: 'qr_code',
-        config: { data: 'https://example.com', qrType: 'url', size: 200, foregroundColor: '#000', backgroundColor: '#FFF', errorCorrection: 'M' },
+        config: {
+          data: 'https://example.com',
+          qrType: 'url',
+          size: 200,
+          foregroundColor: '#000',
+          backgroundColor: '#FFF',
+          errorCorrection: 'M',
+        },
         cache_ttl: 300,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
@@ -76,15 +83,20 @@ describe('DynamicBlockStore', () => {
       };
       mockInvoke.mockResolvedValue({ data: created, error: null });
 
-      const id = await useDynamicBlockStore.getState().createBlock('countdown', { targetDate: '2026-03-15T00:00:00Z', label: 'Launch' });
+      const id = await useDynamicBlockStore
+        .getState()
+        .createBlock('countdown', { targetDate: '2026-03-15T00:00:00Z', label: 'Launch' });
 
       expect(id).toBe('db-2');
       const { blocks } = useDynamicBlockStore.getState();
       expect(blocks).toHaveLength(1);
       expect(blocks[0].blockType).toBe('countdown');
-      expect(mockInvoke).toHaveBeenCalledWith('create-dynamic-block', expect.objectContaining({
-        body: expect.objectContaining({ blockType: 'countdown' }),
-      }));
+      expect(mockInvoke).toHaveBeenCalledWith(
+        'create-dynamic-block',
+        expect.objectContaining({
+          body: expect.objectContaining({ blockType: 'countdown' }),
+        })
+      );
     });
 
     it('returns null on error', async () => {
@@ -100,10 +112,18 @@ describe('DynamicBlockStore', () => {
   describe('deleteBlock', () => {
     it('removes block from store', async () => {
       useDynamicBlockStore.setState({
-        blocks: [{
-          id: 'db-1', userId: 'u1', signatureId: null, blockType: 'qr_code',
-          config: {}, cacheTtl: 300, createdAt: '', updatedAt: '',
-        }],
+        blocks: [
+          {
+            id: 'db-1',
+            userId: 'u1',
+            signatureId: null,
+            blockType: 'qr_code',
+            config: {},
+            cacheTtl: 300,
+            createdAt: '',
+            updatedAt: '',
+          },
+        ],
       });
       mockFrom.mockReturnValue({
         delete: jest.fn().mockReturnValue({
@@ -120,10 +140,18 @@ describe('DynamicBlockStore', () => {
   describe('updateBlock', () => {
     it('updates block config in store', async () => {
       useDynamicBlockStore.setState({
-        blocks: [{
-          id: 'db-1', userId: 'u1', signatureId: null, blockType: 'qr_code',
-          config: { data: 'old' }, cacheTtl: 300, createdAt: '', updatedAt: '',
-        }],
+        blocks: [
+          {
+            id: 'db-1',
+            userId: 'u1',
+            signatureId: null,
+            blockType: 'qr_code',
+            config: { data: 'old' },
+            cacheTtl: 300,
+            createdAt: '',
+            updatedAt: '',
+          },
+        ],
       });
       mockFrom.mockReturnValue({
         update: jest.fn().mockReturnValue({
@@ -141,10 +169,18 @@ describe('DynamicBlockStore', () => {
   describe('assignToSignature', () => {
     it('updates signatureId in store', async () => {
       useDynamicBlockStore.setState({
-        blocks: [{
-          id: 'db-1', userId: 'u1', signatureId: null, blockType: 'qr_code',
-          config: {}, cacheTtl: 300, createdAt: '', updatedAt: '',
-        }],
+        blocks: [
+          {
+            id: 'db-1',
+            userId: 'u1',
+            signatureId: null,
+            blockType: 'qr_code',
+            config: {},
+            cacheTtl: 300,
+            createdAt: '',
+            updatedAt: '',
+          },
+        ],
       });
       mockFrom.mockReturnValue({
         update: jest.fn().mockReturnValue({

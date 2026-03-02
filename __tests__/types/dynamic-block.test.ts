@@ -5,11 +5,7 @@ import type {
   CountdownConfig,
   QrType,
 } from '../../lib/types/dynamic-block';
-import {
-  DYNAMIC_BLOCK_TYPES,
-  QR_TYPES,
-  QR_ERROR_CORRECTIONS,
-} from '../../lib/types/dynamic-block';
+import { DYNAMIC_BLOCK_TYPES, QR_TYPES, QR_ERROR_CORRECTIONS } from '../../lib/types/dynamic-block';
 
 describe('DynamicBlock types', () => {
   it('exports DYNAMIC_BLOCK_TYPES with correct values', () => {
@@ -37,7 +33,14 @@ describe('DynamicBlock types', () => {
       userId: 'user-1',
       signatureId: null,
       blockType: 'qr_code',
-      config: { data: 'https://example.com', qrType: 'url', size: 200, foregroundColor: '#000000', backgroundColor: '#FFFFFF', errorCorrection: 'M' },
+      config: {
+        data: 'https://example.com',
+        qrType: 'url',
+        size: 200,
+        foregroundColor: '#000000',
+        backgroundColor: '#FFFFFF',
+        errorCorrection: 'M',
+      },
       cacheTtl: 300,
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-01-01T00:00:00Z',

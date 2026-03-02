@@ -1,13 +1,6 @@
 import { useState, useCallback } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
-import {
-  Text,
-  TextInput,
-  Button,
-  Appbar,
-  ActivityIndicator,
-  Snackbar,
-} from 'react-native-paper';
+import { Text, TextInput, Button, Appbar, ActivityIndicator, Snackbar } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
 import { spacing, borderRadius } from '../../lib/constants/theme';
@@ -46,7 +39,16 @@ export default function CountdownScreen() {
     } catch (err: any) {
       setError(err.message ?? 'Creation failed');
     }
-  }, [targetDate, label, expiredText, backgroundColor, textColor, accentColor, createBlock, router]);
+  }, [
+    targetDate,
+    label,
+    expiredText,
+    backgroundColor,
+    textColor,
+    accentColor,
+    createBlock,
+    router,
+  ]);
 
   return (
     <View style={styles.container}>
