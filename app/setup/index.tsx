@@ -32,13 +32,13 @@ export default function SetupScreen() {
     >
       <View style={styles.content}>
         <Text variant="headlineMedium" style={styles.title}>
-          Let's build your signature
+          Let&apos;s build your signature
         </Text>
         <Text
           variant="bodyLarge"
           style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
         >
-          Enter your work email and we'll auto-populate your signature with your company's info.
+          Enter your work email and we&apos;ll auto-populate your signature with your company&apos;s info.
         </Text>
 
         <TextInput
@@ -73,12 +73,12 @@ export default function SetupScreen() {
             disabled={!isValidEmail}
             style={styles.button}
           >
-            Let's Go
+            Let&apos;s Go
           </Button>
         )}
 
         <Button mode="text" onPress={handleSkip} style={styles.skipButton}>
-          Skip — I'll set up manually
+          Skip — I&apos;ll set up manually
         </Button>
       </View>
     </KeyboardAvoidingView>

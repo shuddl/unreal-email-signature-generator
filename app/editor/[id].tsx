@@ -34,7 +34,7 @@ export default function EditorScreen() {
 
   // Initialize draft from signature on mount
   useEffect(() => {
-    const signature = signatures.find((s) => s.id === id);
+    const signature = useSignatureStore.getState().signatures.find((s) => s.id === id);
     if (signature) {
       setName(signature.name);
       initDraft(signature.config);
@@ -43,7 +43,7 @@ export default function EditorScreen() {
     return () => {
       discardDraft();
     };
-  }, [id]);
+  }, [id, initDraft, discardDraft]);
 
   const handleSave = useCallback(async () => {
     if (!id) return;

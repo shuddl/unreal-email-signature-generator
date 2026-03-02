@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { TextInput, SegmentedButtons, Text, IconButton } from 'react-native-paper';
 import { spacing } from '../../../constants/theme';
@@ -14,7 +14,7 @@ interface SocialLink {
 }
 
 export function SocialForm({ config, onChange }: FormProps) {
-  const links = (config.links as SocialLink[]) ?? [];
+  const links = useMemo(() => (config.links as SocialLink[]) ?? [], [config.links]);
   const iconStyle = String(config.iconStyle ?? 'filled');
 
   const updateLink = useCallback(
@@ -102,7 +102,7 @@ export function SocialForm({ config, onChange }: FormProps) {
 
         {links.length === 0 && (
           <Text variant="bodySmall" style={styles.emptyText}>
-            No links added yet. Tap "+ Add Link" to get started.
+            No links added yet. Tap &quot;+ Add Link&quot; to get started.
           </Text>
         )}
       </View>

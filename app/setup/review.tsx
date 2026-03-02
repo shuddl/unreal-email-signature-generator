@@ -37,7 +37,7 @@ export default function EnrichmentReviewScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text variant="headlineSmall" style={styles.title}>
-        Here's what we found
+        Here&apos;s what we found
       </Text>
 
       {/* Company Info */}

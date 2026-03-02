@@ -77,9 +77,9 @@ jest.mock('react-native-paper', () => {
 // Mock @expo/vector-icons
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => {
   const { View } = require('react-native');
-  return (props: { name: string; size: number; color: string }) => (
-    <View testID={`icon-${props.name}`} />
-  );
+  return function MockMaterialCommunityIcons(props: { name: string; size: number; color: string }) {
+    return <View testID={`icon-${props.name}`} />;
+  };
 });
 
 describe('UpgradePrompt', () => {
