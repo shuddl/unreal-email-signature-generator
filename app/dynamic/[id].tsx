@@ -1,8 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { View, ScrollView, StyleSheet, Alert } from 'react-native';
-import { Text, Button, Chip, Appbar, Card, useTheme } from 'react-native-paper';
+import { Text, Button, Chip, Appbar, Card, Menu, useTheme } from 'react-native-paper';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
+import { useSignatureStore } from '../../lib/stores/signatures';
 import { DYNAMIC_BLOCK_TYPES } from '../../lib/types/dynamic-block';
 import { spacing, borderRadius } from '../../lib/constants/theme';
 
@@ -10,9 +11,20 @@ export default function DynamicBlockDetailScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { blocks, deleteBlock } = useDynamicBlockStore();
+  const { blocks, deleteBlock, assignToSignature } = useDynamicBlockStore();
+  const { signatures } = useSignatureStore();
+  const [menuVisible, setMenuVisible] = useState(false);
 
   const block = blocks.find((b) => b.id === id);
+
+  const handleAssign = useCallback(
+    async (signatureId: string | null) => {
+      if (!block) return;
+      setMenuVisible(false);
+      await assignToSignature(block.id, signatureId);
+    },
+    [block, assignToSignature]
+  );
 
   const handleDelete = useCallback(() => {
     if (!block) return;
@@ -73,11 +85,47 @@ export default function DynamicBlockDetailScreen() {
           </Card.Content>
         </Card>
 
-        {block.signatureId && (
-          <Chip icon="link" style={styles.signatureChip}>
-            Linked to signature
-          </Chip>
-        )}
+        <Card style={styles.card} mode="outlined">
+          <Card.Title title="Signature" />
+          <Card.Content>
+            {block.signatureId ? (
+              <Chip icon="link" style={styles.signatureChip}>
+                {signatures.find((s) => s.id === block.signatureId)?.name ?? 'Linked'}
+              </Chip>
+            ) : (
+              <Text variant="bodyMedium" style={{ color: theme.colors.secondary }}>
+                Not linked to any signature
+              </Text>
+            )}
+            <Menu
+              visible={menuVisible}
+              onDismiss={() => setMenuVisible(false)}
+              anchor={
+                <Button
+                  mode="outlined"
+                  onPress={() => setMenuVisible(true)}
+                  style={styles.assignBtn}
+                >
+                  {block.signatureId ? 'Change Signature' : 'Assign to Signature'}
+                </Button>
+              }
+            >
+              {block.signatureId && <Menu.Item title="Unlink" onPress={() => handleAssign(null)} />}
+              {signatures.map((sig) => (
+                <Menu.Item key={sig.id} title={sig.name} onPress={() => handleAssign(sig.id)} />
+              ))}
+              {signatures.length === 0 && <Menu.Item title="No signatures yet" disabled />}
+            </Menu>
+          </Card.Content>
+        </Card>
+
+        <Button
+          mode="contained"
+          onPress={() => router.push(`/dynamic/edit?id=${block.id}`)}
+          style={styles.editButton}
+        >
+          Edit Block
+        </Button>
 
         <Button
           mode="outlined"
@@ -108,9 +156,11 @@ const styles = StyleSheet.create({
   },
   card: { marginBottom: spacing.md, borderRadius: borderRadius.md },
   configRow: { marginBottom: spacing.sm },
-  signatureChip: { marginBottom: spacing.md },
+  signatureChip: { marginBottom: spacing.sm },
+  assignBtn: { marginTop: spacing.sm },
+  editButton: { marginTop: spacing.md, borderRadius: borderRadius.md },
   deleteButton: {
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     borderColor: '#EF4444',
     borderRadius: borderRadius.md,
   },

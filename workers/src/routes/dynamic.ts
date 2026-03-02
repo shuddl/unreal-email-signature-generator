@@ -1,6 +1,7 @@
 import type { Env, DynamicBlockRow } from '../types';
 import { renderToPng, loadFont } from '../lib/renderer';
 import { createCountdownJsx } from '../renderers/countdown';
+import { createQrJsx } from '../renderers/qr';
 import { parseUserAgent } from '../utils/parse-user-agent';
 import { extractGeo } from '../utils/extract-geo';
 import { logEvent } from '../utils/log-event';
@@ -62,6 +63,29 @@ export async function handleDynamic(request: Request, id: string, env: Env): Pro
       jsx = result.jsx;
       width = result.width;
       height = result.height;
+      break;
+    }
+    case 'qr_code': {
+      const qrConfig = block.config as {
+        data?: string;
+        size?: number;
+        foregroundColor?: string;
+        backgroundColor?: string;
+        errorCorrection?: string;
+      };
+      if (!qrConfig.data) {
+        return new Response('Invalid config', { status: 400 });
+      }
+      const qrResult = createQrJsx({
+        data: qrConfig.data,
+        size: qrConfig.size ?? 200,
+        foregroundColor: qrConfig.foregroundColor ?? '#000000',
+        backgroundColor: qrConfig.backgroundColor ?? '#FFFFFF',
+        errorCorrection: qrConfig.errorCorrection ?? 'M',
+      });
+      jsx = qrResult.jsx;
+      width = qrResult.width;
+      height = qrResult.height;
       break;
     }
     default:

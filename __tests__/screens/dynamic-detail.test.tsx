@@ -35,8 +35,18 @@ jest.mock('../../lib/stores/dynamic-blocks', () => {
   };
 });
 
+jest.mock('../../lib/stores/signatures', () => {
+  const { create } = require('zustand');
+  return {
+    useSignatureStore: create(() => ({
+      signatures: [{ id: 'sig-1', name: 'Work Sig' }],
+      loadSignatures: jest.fn(),
+    })),
+  };
+});
+
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn() }),
+  useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
   useLocalSearchParams: () => ({ id: 'db-1' }),
 }));
 
@@ -68,6 +78,16 @@ describe('Dynamic Block Detail Screen', () => {
   it('renders delete button', () => {
     const { getByText } = render(<DynamicDetailScreen />);
     expect(getByText(/delete/i)).toBeTruthy();
+  });
+
+  it('renders edit button', () => {
+    const { getByText } = render(<DynamicDetailScreen />);
+    expect(getByText('Edit Block')).toBeTruthy();
+  });
+
+  it('renders assign button when not linked', () => {
+    const { getByText } = render(<DynamicDetailScreen />);
+    expect(getByText('Assign to Signature')).toBeTruthy();
   });
 
   it('shows not found for missing block', () => {
