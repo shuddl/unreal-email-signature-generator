@@ -47,6 +47,13 @@ export default function RootLayout() {
         <Stack.Screen name="banner" options={{ headerShown: false }} />
         <Stack.Screen name="dynamic" options={{ headerShown: false }} />
         <Stack.Screen name="setup" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="paywall" options={{ headerShown: false }} />
+        <Stack.Screen name="automations" options={{ headerShown: false }} />
+        <Stack.Screen name="notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="integrations" options={{ headerShown: false }} />
+        <Stack.Screen name="org" options={{ headerShown: false }} />
+        <Stack.Screen name="campaign" options={{ headerShown: false }} />
         <Stack.Screen name="index" />
       </Stack>
     </PaperProvider>

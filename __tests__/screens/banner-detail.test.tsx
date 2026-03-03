@@ -29,11 +29,30 @@ jest.mock('../../lib/stores/banners', () => {
           altText: null,
           isActive: true,
           abVariant: null,
+          abTestId: null,
           impressions: 42,
           clicks: 10,
           status: 'active',
           signatureId: null,
           createdAt: '2026-02-23T00:00:00Z',
+        },
+        {
+          id: 'b2',
+          prompt: 'Winter promo 30% off',
+          stylePreset: 'bold',
+          imageUrl: 'https://example.com/b2.png',
+          thumbnailUrl: null,
+          dimensions: '600x200',
+          linkUrl: null,
+          altText: null,
+          isActive: true,
+          abVariant: null,
+          abTestId: null,
+          impressions: 0,
+          clicks: 0,
+          status: 'active',
+          signatureId: null,
+          createdAt: '2026-03-01T00:00:00Z',
         },
       ],
       isLoading: false,
@@ -41,6 +60,8 @@ jest.mock('../../lib/stores/banners', () => {
       toggleActive: jest.fn(),
       assignToSignature: jest.fn(),
       deleteBanner: jest.fn(),
+      createABTest: jest.fn().mockResolvedValue('ab-test-id'),
+      resolveABWinner: jest.fn().mockResolvedValue(null),
     })),
   };
 });
@@ -80,10 +101,11 @@ describe('BannerDetailScreen', () => {
     expect(getByText('Summer sale 50% off')).toBeTruthy();
   });
 
-  it('renders impression and click counts', () => {
+  it('renders impression, click counts, and CTR', () => {
     const { getByText } = render(<BannerDetailScreen />);
     expect(getByText('42')).toBeTruthy();
     expect(getByText('10')).toBeTruthy();
+    expect(getByText('23.8%')).toBeTruthy();
   });
 
   it('renders signature assignment chips', () => {
@@ -95,5 +117,59 @@ describe('BannerDetailScreen', () => {
     const { getByText } = render(<BannerDetailScreen />);
     expect(getByText('Deactivate')).toBeTruthy();
     expect(getByText('Delete')).toBeTruthy();
+  });
+
+  it('shows Start A/B Test section when candidates exist', () => {
+    const { getByText } = render(<BannerDetailScreen />);
+    expect(getByText('Start A/B Test')).toBeTruthy();
+    expect(getByText('Winter promo 30% off')).toBeTruthy();
+  });
+
+  it('shows A/B Test section when banner is in a test', () => {
+    const { useBannerStore } = require('../../lib/stores/banners');
+    useBannerStore.setState({
+      banners: [
+        {
+          id: 'b1',
+          prompt: 'Summer sale 50% off',
+          stylePreset: 'professional',
+          imageUrl: 'https://example.com/banner.png',
+          thumbnailUrl: null,
+          dimensions: '600x200',
+          linkUrl: null,
+          altText: null,
+          isActive: true,
+          abVariant: 'A',
+          abTestId: 'test-123',
+          impressions: 600,
+          clicks: 30,
+          status: 'active',
+          signatureId: null,
+          createdAt: '2026-02-23T00:00:00Z',
+        },
+        {
+          id: 'b2',
+          prompt: 'Winter promo',
+          stylePreset: 'bold',
+          imageUrl: 'https://example.com/b2.png',
+          thumbnailUrl: null,
+          dimensions: '600x200',
+          linkUrl: null,
+          altText: null,
+          isActive: true,
+          abVariant: 'B',
+          abTestId: 'test-123',
+          impressions: 550,
+          clicks: 22,
+          status: 'active',
+          signatureId: null,
+          createdAt: '2026-03-01T00:00:00Z',
+        },
+      ],
+    });
+
+    const { getByText } = render(<BannerDetailScreen />);
+    expect(getByText('A/B Test')).toBeTruthy();
+    expect(getByText('Check for Winner')).toBeTruthy();
   });
 });

@@ -4,6 +4,8 @@ export type StylePreset = 'professional' | 'creative' | 'minimal' | 'bold' | 'pl
 
 export type BannerDimension = '600x200' | '600x100' | '600x300';
 
+export type ABVariant = 'A' | 'B';
+
 export interface BannerRecord {
   id: string;
   prompt: string;
@@ -14,7 +16,8 @@ export interface BannerRecord {
   linkUrl: string | null;
   altText: string | null;
   isActive: boolean;
-  abVariant: string | null;
+  abVariant: ABVariant | null;
+  abTestId: string | null;
   impressions: number;
   clicks: number;
   status: BannerStatus;

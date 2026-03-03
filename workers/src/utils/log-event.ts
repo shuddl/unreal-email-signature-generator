@@ -6,6 +6,7 @@ export interface EventInput {
   linkId?: string;
   bannerId?: string;
   campaignId?: string;
+  abVariant?: string;
   userAgent: string;
   deviceType: string;
   emailClient: string;
@@ -19,6 +20,7 @@ export interface AnalyticsEventPayload {
   link_id?: string;
   banner_id?: string;
   campaign_id?: string;
+  ab_variant?: string;
   user_agent: string;
   device_type: string;
   email_client: string;
@@ -39,6 +41,7 @@ export function buildEventPayload(input: EventInput): AnalyticsEventPayload {
   if (input.linkId) payload.link_id = input.linkId;
   if (input.bannerId) payload.banner_id = input.bannerId;
   if (input.campaignId) payload.campaign_id = input.campaignId;
+  if (input.abVariant) payload.ab_variant = input.abVariant;
   return payload;
 }
 

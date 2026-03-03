@@ -67,12 +67,22 @@ jest.mock('../../lib/supabase', () => ({
           if (mockShouldError) return Promise.resolve({ error: { message: 'Delete error' } });
           return Promise.resolve({ error: null });
         }),
+        in: jest.fn().mockImplementation((col: string, vals: string[]) => {
+          mockBanners = mockBanners.filter((b: any) => !vals.includes(b[col]));
+          return Promise.resolve({ error: null });
+        }),
       }),
     })),
     functions: {
-      invoke: jest.fn().mockImplementation(() => {
+      invoke: jest.fn().mockImplementation((fnName: string) => {
         if (mockShouldError) {
           return Promise.resolve({ data: null, error: { message: 'Generation failed' } });
+        }
+        if (fnName === 'resolve-ab-winner') {
+          return Promise.resolve({
+            data: { status: 'resolved', winnerId: 'banner_1' },
+            error: null,
+          });
         }
         return Promise.resolve({ data: mockGeneratedBanner, error: null });
       }),
@@ -110,6 +120,7 @@ beforeEach(() => {
 
   useBannerStore.setState({
     banners: [],
+    previewOptions: [],
     isLoading: false,
     isGenerating: false,
     error: null,
@@ -215,6 +226,87 @@ describe('banner store', () => {
       expect(bannerBlock).toBeDefined();
       expect(bannerBlock.config.imageUrl).toBe('https://example.com/banner.png');
       expect(bannerBlock.enabled).toBe(true);
+    });
+  });
+
+  describe('generateBannerOptions', () => {
+    it('generates 4 banner options in parallel', async () => {
+      const result = await useBannerStore.getState().generateBannerOptions('Summer sale', {
+        stylePreset: 'professional',
+        dimensions: '600x200',
+      });
+
+      expect(result).toHaveLength(4);
+      expect(useBannerStore.getState().previewOptions).toHaveLength(4);
+      expect(useBannerStore.getState().isGenerating).toBe(false);
+    });
+
+    it('throws when all generations fail', async () => {
+      mockShouldError = true;
+      await expect(
+        useBannerStore.getState().generateBannerOptions('Test', {
+          stylePreset: 'professional',
+          dimensions: '600x200',
+        })
+      ).rejects.toThrow('All banner generations failed');
+    });
+  });
+
+  describe('selectBannerOption', () => {
+    it('selects one option and adds it to banners', async () => {
+      // Pre-populate preview options
+      await useBannerStore.getState().generateBannerOptions('Test', {
+        stylePreset: 'bold',
+        dimensions: '600x200',
+      });
+      const opts = useBannerStore.getState().previewOptions;
+      expect(opts.length).toBeGreaterThan(0);
+
+      await useBannerStore.getState().selectBannerOption(opts[0].id);
+      expect(useBannerStore.getState().previewOptions).toHaveLength(0);
+      expect(useBannerStore.getState().banners).toHaveLength(1);
+    });
+  });
+
+  describe('clearPreviewOptions', () => {
+    it('clears preview options', async () => {
+      await useBannerStore.getState().generateBannerOptions('Test', {
+        stylePreset: 'minimal',
+        dimensions: '600x100',
+      });
+      expect(useBannerStore.getState().previewOptions.length).toBeGreaterThan(0);
+
+      useBannerStore.getState().clearPreviewOptions();
+      expect(useBannerStore.getState().previewOptions).toHaveLength(0);
+    });
+  });
+
+  describe('createABTest', () => {
+    it('creates an A/B test linking two banners', async () => {
+      mockBanners = [
+        { ...mockGeneratedBanner, id: 'banner_a' },
+        { ...mockGeneratedBanner, id: 'banner_b', prompt: 'Winter promo' },
+      ];
+      await useBannerStore.getState().loadBanners();
+
+      const testId = await useBannerStore.getState().createABTest('banner_a', 'banner_b');
+      expect(typeof testId).toBe('string');
+
+      const state = useBannerStore.getState();
+      const a = state.banners.find((b) => b.id === 'banner_a');
+      const b = state.banners.find((b) => b.id === 'banner_b');
+      expect(a!.abVariant).toBe('A');
+      expect(b!.abVariant).toBe('B');
+    });
+  });
+
+  describe('resolveABWinner', () => {
+    it('calls resolve-ab-winner edge function and returns winner', async () => {
+      mockBanners = [mockGeneratedBanner];
+      await useBannerStore.getState().loadBanners();
+
+      const winnerId = await useBannerStore.getState().resolveABWinner('test-uuid-123');
+      expect(winnerId).toBe('banner_1');
     });
   });
 });

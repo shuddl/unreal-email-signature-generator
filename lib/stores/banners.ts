@@ -1,7 +1,13 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { useSignatureStore } from './signatures';
-import type { BannerRecord, GenerateOptions, StylePreset, BannerDimension } from '../types/banner';
+import type {
+  BannerRecord,
+  GenerateOptions,
+  StylePreset,
+  BannerDimension,
+  ABVariant,
+} from '../types/banner';
 import type { SignatureBlock } from '../html-generator/types';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -17,6 +23,7 @@ interface BannerRow {
   alt_text: string | null;
   is_active: boolean;
   ab_variant: string | null;
+  ab_test_id: string | null;
   impressions: number;
   clicks: number;
   status: string;
@@ -37,7 +44,8 @@ function toRecord(row: BannerRow): BannerRecord {
     linkUrl: row.link_url,
     altText: row.alt_text,
     isActive: row.is_active,
-    abVariant: row.ab_variant,
+    abVariant: row.ab_variant as ABVariant | null,
+    abTestId: row.ab_test_id,
     impressions: row.impressions,
     clicks: row.clicks,
     status: row.status as BannerRecord['status'],
@@ -50,21 +58,28 @@ function toRecord(row: BannerRow): BannerRecord {
 
 interface BannerStore {
   banners: BannerRecord[];
+  previewOptions: BannerRecord[];
   isLoading: boolean;
   isGenerating: boolean;
   error: string | null;
 
   loadBanners: () => Promise<void>;
   generateBanner: (prompt: string, options: GenerateOptions) => Promise<string>;
+  generateBannerOptions: (prompt: string, options: GenerateOptions) => Promise<BannerRecord[]>;
+  selectBannerOption: (selectedId: string) => Promise<void>;
+  clearPreviewOptions: () => void;
   deleteBanner: (id: string) => Promise<void>;
   toggleActive: (id: string, active: boolean) => Promise<void>;
   assignToSignature: (bannerId: string, signatureId: string) => Promise<void>;
+  createABTest: (bannerIdA: string, bannerIdB: string) => Promise<string>;
+  resolveABWinner: (abTestId: string) => Promise<string | null>;
 }
 
 export const useBannerStore = create<BannerStore>((set, get) => ({
   // ─── Initial State ──────────────────────────────────────────────────────
 
   banners: [],
+  previewOptions: [],
   isLoading: false,
   isGenerating: false,
   error: null,
@@ -116,6 +131,74 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
     }));
 
     return record.id;
+  },
+
+  generateBannerOptions: async (prompt: string, options: GenerateOptions) => {
+    set({ isGenerating: true, error: null, previewOptions: [] });
+
+    const calls = Array.from({ length: 4 }, () =>
+      supabase.functions.invoke('generate-banner', {
+        body: {
+          prompt,
+          stylePreset: options.stylePreset,
+          dimensions: options.dimensions,
+          signatureId: options.signatureId,
+          linkUrl: options.linkUrl,
+        },
+      })
+    );
+
+    const results = await Promise.allSettled(calls);
+    const records: BannerRecord[] = [];
+
+    for (const result of results) {
+      if (result.status === 'fulfilled' && result.value.data && !result.value.error) {
+        records.push(toRecord(result.value.data));
+      }
+    }
+
+    if (records.length === 0) {
+      set({ isGenerating: false, error: 'All banner generations failed' });
+      throw new Error('All banner generations failed');
+    }
+
+    // Mark all as drafts locally — user hasn't picked yet
+    set({ isGenerating: false, previewOptions: records });
+    return records;
+  },
+
+  selectBannerOption: async (selectedId: string) => {
+    const { previewOptions } = get();
+    const selected = previewOptions.find((b) => b.id === selectedId);
+    if (!selected) return;
+
+    // Activate the selected banner
+    await supabase.from('banners').update({ status: 'active' }).eq('id', selectedId);
+
+    // Delete the rejected options
+    const rejectedIds = previewOptions.filter((b) => b.id !== selectedId).map((b) => b.id);
+    if (rejectedIds.length > 0) {
+      await supabase.from('banners').delete().in('id', rejectedIds);
+    }
+
+    set((state) => ({
+      banners: [{ ...selected, status: 'active' as const }, ...state.banners],
+      previewOptions: [],
+    }));
+  },
+
+  clearPreviewOptions: () => {
+    const { previewOptions } = get();
+    // Clean up draft banners from DB
+    if (previewOptions.length > 0) {
+      const ids = previewOptions.map((b) => b.id);
+      supabase
+        .from('banners')
+        .delete()
+        .in('id', ids)
+        .then(() => {});
+    }
+    set({ previewOptions: [] });
   },
 
   deleteBanner: async (id: string) => {
@@ -191,5 +274,61 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
         await sigStore.updateSignature(signatureId, updatedConfig);
       }
     }
+  },
+
+  createABTest: async (bannerIdA: string, bannerIdB: string) => {
+    set({ error: null });
+
+    const abTestId = crypto.randomUUID();
+
+    const { error: errA } = await supabase
+      .from('banners')
+      .update({ ab_variant: 'A', ab_test_id: abTestId } as any)
+      .eq('id', bannerIdA);
+
+    if (errA) {
+      set({ error: errA.message });
+      throw new Error(errA.message);
+    }
+
+    const { error: errB } = await supabase
+      .from('banners')
+      .update({ ab_variant: 'B', ab_test_id: abTestId } as any)
+      .eq('id', bannerIdB);
+
+    if (errB) {
+      set({ error: errB.message });
+      throw new Error(errB.message);
+    }
+
+    set((state) => ({
+      banners: state.banners.map((b) => {
+        if (b.id === bannerIdA) return { ...b, abVariant: 'A' };
+        if (b.id === bannerIdB) return { ...b, abVariant: 'B' };
+        return b;
+      }),
+    }));
+
+    return abTestId;
+  },
+
+  resolveABWinner: async (abTestId: string) => {
+    set({ error: null });
+
+    const { data, error } = await supabase.functions.invoke('resolve-ab-winner', {
+      body: { abTestId },
+    });
+
+    if (error || !data) {
+      set({ error: error?.message ?? 'Failed to resolve A/B test' });
+      return null;
+    }
+
+    if (data.winnerId) {
+      // Refresh banners to pick up updated state
+      await get().loadBanners();
+    }
+
+    return data.winnerId ?? null;
   },
 }));
