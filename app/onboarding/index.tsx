@@ -1,0 +1,153 @@
+import { useState } from 'react';
+import { View, StyleSheet, Dimensions } from 'react-native';
+import { Text, Button, useTheme } from 'react-native-paper';
+import { useRouter } from 'expo-router';
+import { spacing, borderRadius } from '../../lib/constants/theme';
+
+const { width } = Dimensions.get('window');
+
+interface OnboardingStep {
+  title: string;
+  description: string;
+  icon: string;
+}
+
+const STEPS: OnboardingStep[] = [
+  {
+    title: 'Create Your Signature',
+    description:
+      'Choose from professional templates and customize every detail — name, title, socials, headshot, and more.',
+    icon: '✏️',
+  },
+  {
+    title: 'Add Smart Banners',
+    description:
+      'Promote events, offers, and content with AI-generated banners that rotate and A/B test automatically.',
+    icon: '🎨',
+  },
+  {
+    title: 'Track Performance',
+    description:
+      'See who opens your emails, which links get clicked, and how your signature drives engagement.',
+    icon: '📊',
+  },
+  {
+    title: 'Install Everywhere',
+    description:
+      'One-tap install to Gmail, Outlook, Apple Mail, and more. Share with your entire team in seconds.',
+    icon: '🚀',
+  },
+];
+
+export default function OnboardingScreen() {
+  const router = useRouter();
+  const theme = useTheme();
+  const [step, setStep] = useState(0);
+
+  const current = STEPS[step];
+  const isLast = step === STEPS.length - 1;
+
+  function handleNext() {
+    if (isLast) {
+      router.replace('/(tabs)');
+    } else {
+      setStep(step + 1);
+    }
+  }
+
+  function handleSkip() {
+    router.replace('/(tabs)');
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.skipRow}>
+        {!isLast && (
+          <Button onPress={handleSkip} compact>
+            Skip
+          </Button>
+        )}
+      </View>
+
+      <View style={styles.content}>
+        <Text style={styles.icon}>{current.icon}</Text>
+        <Text variant="headlineMedium" style={styles.title}>
+          {current.title}
+        </Text>
+        <Text variant="bodyLarge" style={styles.description}>
+          {current.description}
+        </Text>
+      </View>
+
+      <View style={styles.footer}>
+        <View style={styles.dots}>
+          {STEPS.map((_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.dot,
+                {
+                  backgroundColor: i === step ? theme.colors.primary : '#CBD5E1',
+                },
+              ]}
+            />
+          ))}
+        </View>
+
+        <Button mode="contained" onPress={handleNext} style={styles.nextBtn}>
+          {isLast ? 'Get Started' : 'Next'}
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.xl,
+  },
+  skipRow: {
+    alignItems: 'flex-end',
+    minHeight: 40,
+  },
+  content: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  icon: {
+    fontSize: 64,
+    marginBottom: spacing.lg,
+  },
+  title: {
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  description: {
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 24,
+  },
+  footer: {
+    alignItems: 'center',
+    gap: spacing.lg,
+  },
+  dots: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  nextBtn: {
+    width: width - spacing.lg * 2,
+    borderRadius: borderRadius.sm,
+  },
+});
