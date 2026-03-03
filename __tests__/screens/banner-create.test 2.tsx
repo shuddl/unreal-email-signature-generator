@@ -1,0 +1,69 @@
+import React from 'react';
+import { render } from '@testing-library/react-native';
+
+jest.mock('../../lib/supabase', () => ({
+  supabase: {
+    auth: { getSession: jest.fn().mockResolvedValue({ data: { session: null } }) },
+    functions: { invoke: jest.fn().mockResolvedValue({ data: null, error: null }) },
+    from: jest.fn(() => ({
+      select: jest.fn().mockReturnValue({
+        order: jest.fn().mockResolvedValue({ data: [], error: null }),
+      }),
+    })),
+  },
+}));
+
+jest.mock('../../lib/stores/banners', () => {
+  const { create } = require('zustand');
+  return {
+    useBannerStore: create(() => ({
+      isGenerating: false,
+      error: null,
+      generateBanner: jest.fn(),
+    })),
+  };
+});
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
+}));
+
+jest.mock('react-native-safe-area-context', () => {
+  const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+  const frame = { x: 0, y: 0, width: 390, height: 844 };
+  return {
+    SafeAreaProvider: ({ children }: any) => children,
+    SafeAreaView: ({ children }: any) => children,
+    useSafeAreaInsets: () => insets,
+    useSafeAreaFrame: () => frame,
+    initialWindowMetrics: { insets, frame },
+  };
+});
+
+import BannerCreateScreen from '../../app/banner/create';
+
+describe('BannerCreateScreen', () => {
+  it('renders prompt input', () => {
+    const { getByPlaceholderText } = render(<BannerCreateScreen />);
+    expect(getByPlaceholderText(/summer sale/i)).toBeTruthy();
+  });
+
+  it('renders style preset chips', () => {
+    const { getByText } = render(<BannerCreateScreen />);
+    expect(getByText('Professional')).toBeTruthy();
+    expect(getByText('Creative')).toBeTruthy();
+    expect(getByText('Minimal')).toBeTruthy();
+  });
+
+  it('renders generate button', () => {
+    const { getByText } = render(<BannerCreateScreen />);
+    expect(getByText('Generate Banner')).toBeTruthy();
+  });
+
+  it('shows generating state', () => {
+    const { useBannerStore } = require('../../lib/stores/banners');
+    useBannerStore.setState({ isGenerating: true });
+    const { getByText } = render(<BannerCreateScreen />);
+    expect(getByText('Generating...')).toBeTruthy();
+  });
+});
