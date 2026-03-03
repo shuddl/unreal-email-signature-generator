@@ -184,7 +184,7 @@ function evaluateLowCtr(
 
   const lowPerformers = banners.filter((b) => {
     if (!b.is_active || b.impressions < minImpressions) return false;
-    const ctr = (b.clicks / b.impressions) * 100;
+    const ctr = b.impressions > 0 ? (b.clicks / b.impressions) * 100 : 0;
     return ctr < ctrThreshold;
   });
 
