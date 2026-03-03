@@ -63,14 +63,19 @@ export default function OnboardingScreen() {
     <View style={styles.container}>
       <View style={styles.skipRow}>
         {!isLast && (
-          <Button onPress={handleSkip} compact>
+          <Button onPress={handleSkip} compact accessibilityLabel="Skip onboarding">
             Skip
           </Button>
         )}
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.icon}>{current.icon}</Text>
+      <View
+        style={styles.content}
+        accessibilityLabel={`Step ${step + 1} of ${STEPS.length}: ${current.title}`}
+      >
+        <Text style={styles.icon} accessibilityElementsHidden>
+          {current.icon}
+        </Text>
         <Text variant="headlineMedium" style={styles.title}>
           {current.title}
         </Text>

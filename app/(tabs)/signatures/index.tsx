@@ -54,7 +54,13 @@ export default function SignaturesScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: SignatureRecord }) => (
-      <Card style={styles.card} onPress={() => handlePress(item.id)} mode="outlined">
+      <Card
+        style={styles.card}
+        onPress={() => handlePress(item.id)}
+        mode="outlined"
+        accessibilityLabel={`Signature ${item.name}, ${item.config.blocks.length} blocks, version ${item.version}`}
+        accessibilityRole="button"
+      >
         <Card.Title
           title={item.name}
           subtitle={`${item.config.blocks.length} blocks \u00B7 v${item.version}`}
@@ -139,6 +145,8 @@ export default function SignaturesScreen() {
         </Text>
         <FAB
           icon="plus"
+          label="Create"
+          accessibilityLabel="Create new signature"
           style={[styles.fab, { backgroundColor: theme.colors.primary }]}
           onPress={handleCreate}
         />

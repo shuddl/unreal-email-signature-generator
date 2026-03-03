@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { theme } from '../lib/constants/theme';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../lib/stores/auth';
+import { ErrorBoundary } from '../lib/components/ErrorBoundary';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -38,24 +39,26 @@ export default function RootLayout() {
 
   return (
     <PaperProvider theme={theme}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="editor" options={{ headerShown: false, presentation: 'modal' }} />
-        <Stack.Screen name="template" options={{ headerShown: false }} />
-        <Stack.Screen name="signature" options={{ headerShown: false }} />
-        <Stack.Screen name="banner" options={{ headerShown: false }} />
-        <Stack.Screen name="dynamic" options={{ headerShown: false }} />
-        <Stack.Screen name="setup" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="paywall" options={{ headerShown: false }} />
-        <Stack.Screen name="automations" options={{ headerShown: false }} />
-        <Stack.Screen name="notifications" options={{ headerShown: false }} />
-        <Stack.Screen name="integrations" options={{ headerShown: false }} />
-        <Stack.Screen name="org" options={{ headerShown: false }} />
-        <Stack.Screen name="campaign" options={{ headerShown: false }} />
-        <Stack.Screen name="index" />
-      </Stack>
+      <ErrorBoundary>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="editor" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="template" options={{ headerShown: false }} />
+          <Stack.Screen name="signature" options={{ headerShown: false }} />
+          <Stack.Screen name="banner" options={{ headerShown: false }} />
+          <Stack.Screen name="dynamic" options={{ headerShown: false }} />
+          <Stack.Screen name="setup" options={{ headerShown: false }} />
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+          <Stack.Screen name="paywall" options={{ headerShown: false }} />
+          <Stack.Screen name="automations" options={{ headerShown: false }} />
+          <Stack.Screen name="notifications" options={{ headerShown: false }} />
+          <Stack.Screen name="integrations" options={{ headerShown: false }} />
+          <Stack.Screen name="org" options={{ headerShown: false }} />
+          <Stack.Screen name="campaign" options={{ headerShown: false }} />
+          <Stack.Screen name="index" />
+        </Stack>
+      </ErrorBoundary>
     </PaperProvider>
   );
 }

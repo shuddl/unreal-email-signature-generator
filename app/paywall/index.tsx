@@ -115,7 +115,7 @@ export default function PaywallScreen() {
   return (
     <View style={styles.container}>
       <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => router.back()} accessibilityLabel="Go back" />
         <Appbar.Content title="Choose Your Plan" />
       </Appbar.Header>
 
@@ -135,6 +135,7 @@ export default function PaywallScreen() {
               },
             ]}
             mode="outlined"
+            accessibilityLabel={`${tier.name} plan, ${tier.price}${tier.period}, ${tier.features.length} features`}
           >
             <Card.Content>
               <View style={styles.planHeader}>

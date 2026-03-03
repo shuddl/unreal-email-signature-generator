@@ -64,7 +64,12 @@ export default function SettingsScreen() {
       </List.Section>
 
       <Divider style={styles.divider} />
-      <Button mode="outlined" onPress={handleSignOut} style={styles.button}>
+      <Button
+        mode="outlined"
+        onPress={handleSignOut}
+        style={styles.button}
+        accessibilityLabel="Sign out of your account"
+      >
         Sign Out
       </Button>
     </View>
