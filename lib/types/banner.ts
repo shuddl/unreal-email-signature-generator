@@ -7,10 +7,10 @@ export type BannerDimension = '600x200' | '600x100' | '600x300';
 export interface BannerRecord {
   id: string;
   prompt: string;
-  stylePreset: string;
+  stylePreset: StylePreset;
   imageUrl: string;
   thumbnailUrl: string | null;
-  dimensions: string;
+  dimensions: BannerDimension;
   linkUrl: string | null;
   altText: string | null;
   isActive: boolean;

@@ -28,6 +28,8 @@ beforeEach(() => {
     topLinks: [{ url: 'https://example.com', label: 'Example', clicks: 25 }],
     deviceBreakdown: [{ name: 'mobile', count: 60 }],
     emailClientBreakdown: [{ name: 'Gmail', count: 45 }],
+    geoBreakdown: [{ name: 'US', count: 50 }],
+    bannerPerformance: [],
   };
   mockShouldError = false;
 

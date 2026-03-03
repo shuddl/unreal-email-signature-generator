@@ -3,6 +3,7 @@ import { handleClick } from './routes/click';
 import { handleBanner } from './routes/banner';
 import { handleDynamic } from './routes/dynamic';
 import { handleQR } from './routes/qr';
+import { handleUpload } from './routes/upload';
 
 export type { Env } from './types';
 import type { Env } from './types';
@@ -16,6 +17,26 @@ export default {
     if (path === '/health') {
       return new Response(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }), {
         headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // R2 upload (authenticated)
+    if (path === '/upload') {
+      return handleUpload(request, env);
+    }
+
+    // Serve R2 assets (public, immutable)
+    if (path.startsWith('/assets/')) {
+      const key = path.slice('/assets/'.length);
+      const obj = await env.ASSETS.get(key);
+      if (!obj) return new Response('Not Found', { status: 404 });
+      return new Response(obj.body, {
+        headers: {
+          'Content-Type': obj.httpMetadata?.contentType ?? 'image/png',
+          'Content-Disposition': 'inline',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'Access-Control-Allow-Origin': '*',
+        },
       });
     }
 

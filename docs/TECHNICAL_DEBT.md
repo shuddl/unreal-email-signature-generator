@@ -1,6 +1,6 @@
 # Technical Debt Registry
 
-> **Last Updated:** 2026-02-24
+> **Last Updated:** 2026-03-02
 > **Purpose:** Centralized tracker for all known technical debt. Each item includes location, severity, and remediation guidance.
 
 ---
@@ -100,12 +100,12 @@
 
 | ID | Severity | Status | Category |
 |----|----------|--------|----------|
-| TD-001 | Critical | Open | Backend — Banner Generation |
-| TD-002 | Critical | Open | Backend — Analytics |
-| TD-003 | Important | Open | Frontend — Banner Integration |
-| TD-004 | Important | Open | Types — Type Safety |
-| TD-005 | Important | Open | Architecture — Code Duplication |
-| TD-006 | Important | Open | Frontend — UX |
-| TD-007 | Important | Open | Testing — Coverage Gap |
-| TD-008 | Low | Open | Backend — Email |
-| TD-009 | Low | Open | Build — TypeScript Config |
+| TD-001 | Critical | Resolved | Backend — Banner Generation |
+| TD-002 | Critical | Resolved | Backend — Analytics |
+| TD-003 | Important | Resolved | Frontend — Banner Integration |
+| TD-004 | Important | Resolved | Types — Type Safety |
+| TD-005 | Important | Resolved | Architecture — Code Duplication |
+| TD-006 | Important | Resolved | Frontend — UX |
+| TD-007 | Important | Resolved | Testing — Coverage Gap |
+| TD-008 | Low | Resolved | Backend — Email |
+| TD-009 | Low | Resolved | Build — TypeScript Config |

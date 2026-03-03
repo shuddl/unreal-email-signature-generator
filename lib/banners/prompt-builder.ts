@@ -8,7 +8,7 @@ const STYLE_MODIFIERS: Record<string, string> = {
 };
 
 /**
- * Builds an optimized DALL-E prompt from user input, style preset, and dimensions.
+ * Builds an optimized Gemini prompt from user input, style preset, and dimensions.
  * The prompt is designed to produce email-appropriate banner images.
  */
 export function buildBannerPrompt(
