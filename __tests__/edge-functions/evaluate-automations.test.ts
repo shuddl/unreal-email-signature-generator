@@ -128,7 +128,7 @@ describe('evaluate-automations rule logic', () => {
 
   describe('evaluateStaleSignature', () => {
     it('detects stale signatures', () => {
-      const signatures = [{ name: 'Old Sig', updated_at: '2025-01-01T00:00:00Z' }];
+      const signatures = [{ name: 'Old Sig', updated_at: '2023-01-01T00:00:00Z' }];
       const result = evaluateStaleSignature({ staleDays: 90 }, signatures);
       expect(result).not.toBeNull();
       expect(result!.type).toBe('stale_signature');
