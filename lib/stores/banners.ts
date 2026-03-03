@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import { useSignatureStore } from './signatures';
 import type { BannerRecord, GenerateOptions } from '../types/banner';
+import type { SignatureBlock } from '../html-generator/types';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -159,8 +161,35 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
       return;
     }
 
+    // Update local banner state
+    const banner = get().banners.find((b) => b.id === bannerId);
     set((state) => ({
       banners: state.banners.map((b) => (b.id === bannerId ? { ...b, signatureId } : b)),
     }));
+
+    // Update signature config with banner block and regenerate HTML
+    if (banner) {
+      const sigStore = useSignatureStore.getState();
+      const sig = sigStore.signatures.find((s) => s.id === signatureId);
+      if (sig) {
+        const blocks = sig.config.blocks.filter((b) => b.type !== 'banner');
+        const bannerBlock: SignatureBlock = {
+          id: `banner-${bannerId}`,
+          type: 'banner',
+          enabled: true,
+          order: blocks.length,
+          config: {
+            imageUrl: banner.imageUrl,
+            linkUrl: banner.linkUrl ?? undefined,
+            altText: banner.altText ?? undefined,
+          },
+        };
+        const updatedConfig = {
+          ...sig.config,
+          blocks: [...blocks, bannerBlock],
+        };
+        await sigStore.updateSignature(signatureId, updatedConfig);
+      }
+    }
   },
 }));

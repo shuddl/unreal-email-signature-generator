@@ -1,6 +1,41 @@
 let mockBanners: any[] = [];
 let mockShouldError = false;
 let mockGeneratedBanner: any = null;
+const mockUpdateSignature = jest.fn().mockResolvedValue(undefined);
+
+jest.mock('../../lib/stores/signatures', () => ({
+  useSignatureStore: {
+    getState: jest.fn(() => ({
+      signatures: [
+        {
+          id: 'sig_abc',
+          config: {
+            layout: 'vertical',
+            blocks: [
+              {
+                id: 'block-1',
+                type: 'identity',
+                enabled: true,
+                order: 0,
+                config: { fullName: 'Test' },
+              },
+            ],
+            styles: {
+              primaryColor: '#000',
+              secondaryColor: '#666',
+              fontFamily: 'Arial',
+              fontSize: 14,
+              lineHeight: 1.4,
+              linkColor: '#00f',
+              maxWidth: 600,
+            },
+          },
+        },
+      ],
+      updateSignature: mockUpdateSignature,
+    })),
+  },
+}));
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -70,6 +105,8 @@ beforeEach(() => {
     approved_by: null,
     created_at: '2026-02-23T00:00:00Z',
   };
+
+  mockUpdateSignature.mockClear();
 
   useBannerStore.setState({
     banners: [],
@@ -161,6 +198,23 @@ describe('banner store', () => {
       await useBannerStore.getState().assignToSignature('banner_1', 'sig_abc');
       const banner = useBannerStore.getState().banners.find((b) => b.id === 'banner_1');
       expect(banner!.signatureId).toBe('sig_abc');
+    });
+
+    it('updates signature config with banner block and regenerates HTML', async () => {
+      mockBanners = [mockGeneratedBanner];
+      await useBannerStore.getState().loadBanners();
+
+      await useBannerStore.getState().assignToSignature('banner_1', 'sig_abc');
+
+      expect(mockUpdateSignature).toHaveBeenCalledTimes(1);
+      const [sigId, updatedConfig] = mockUpdateSignature.mock.calls[0];
+      expect(sigId).toBe('sig_abc');
+
+      // Should have the original identity block plus the new banner block
+      const bannerBlock = updatedConfig.blocks.find((b: any) => b.type === 'banner');
+      expect(bannerBlock).toBeDefined();
+      expect(bannerBlock.config.imageUrl).toBe('https://example.com/banner.png');
+      expect(bannerBlock.enabled).toBe(true);
     });
   });
 });

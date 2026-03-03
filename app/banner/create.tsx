@@ -7,6 +7,7 @@ import {
   Chip,
   Appbar,
   ActivityIndicator,
+  HelperText,
   Snackbar,
   useTheme,
 } from 'react-native-paper';
@@ -31,8 +32,10 @@ export default function BannerCreateScreen() {
   const [linkUrl, setLinkUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  const PROMPT_MAX_LENGTH = 500;
+
   const handleGenerate = useCallback(async () => {
-    if (!prompt.trim()) return;
+    if (!prompt.trim() || prompt.trim().length > PROMPT_MAX_LENGTH) return;
     setError(null);
 
     try {
@@ -63,10 +66,14 @@ export default function BannerCreateScreen() {
           placeholder="e.g., Summer sale 50% off all products"
           value={prompt}
           onChangeText={setPrompt}
+          maxLength={PROMPT_MAX_LENGTH}
           multiline
           numberOfLines={3}
           style={styles.input}
         />
+        <HelperText type="info" style={styles.charCounter}>
+          {prompt.length}/{PROMPT_MAX_LENGTH}
+        </HelperText>
 
         <Text variant="titleMedium" style={styles.sectionTitle}>
           Style
@@ -144,7 +151,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
   sectionTitle: { marginTop: spacing.md, marginBottom: spacing.sm },
-  input: { marginBottom: spacing.sm },
+  input: { marginBottom: 0 },
+  charCounter: { textAlign: 'right', marginBottom: spacing.sm },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { marginBottom: spacing.xs },
   generateBtn: { marginTop: spacing.lg, borderRadius: borderRadius.md },

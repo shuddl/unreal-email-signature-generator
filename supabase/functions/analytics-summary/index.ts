@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: events } = await db
       .from('analytics_events')
-      .select('event_type, device_type, email_client, created_at')
+      .select('event_type, device_type, email_client, created_at, recipient_hash')
       .in('signature_id', signatureIds)
       .gte('created_at', sinceISO)
       .order('created_at', { ascending: true });
@@ -93,11 +93,19 @@ Deno.serve(async (req: Request) => {
     const dayMap = new Map<string, { opens: number; clicks: number }>();
     const deviceMap = new Map<string, number>();
     const clientMap = new Map<string, number>();
+    const uniqueOpenHashes = new Set<string>();
+    const uniqueClickHashes = new Set<string>();
 
     if (events) {
       for (const event of events) {
-        if (event.event_type === 'open') totals.opens++;
-        if (event.event_type === 'click') totals.clicks++;
+        if (event.event_type === 'open') {
+          totals.opens++;
+          if (event.recipient_hash) uniqueOpenHashes.add(event.recipient_hash);
+        }
+        if (event.event_type === 'click') {
+          totals.clicks++;
+          if (event.recipient_hash) uniqueClickHashes.add(event.recipient_hash);
+        }
 
         const day = event.created_at.slice(0, 10);
         const entry = dayMap.get(day) ?? { opens: 0, clicks: 0 };
@@ -112,8 +120,8 @@ Deno.serve(async (req: Request) => {
         clientMap.set(client, (clientMap.get(client) ?? 0) + 1);
       }
 
-      totals.uniqueOpens = totals.opens;
-      totals.uniqueClicks = totals.clicks;
+      totals.uniqueOpens = uniqueOpenHashes.size;
+      totals.uniqueClicks = uniqueClickHashes.size;
     }
 
     const dailySeries = Array.from(dayMap.entries())

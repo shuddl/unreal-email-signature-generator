@@ -39,6 +39,21 @@ describe('buildEventPayload', () => {
     expect(payload.link_id).toBe('link-789');
   });
 
+  it('builds a dynamic_impression event payload', () => {
+    const payload = buildEventPayload({
+      eventType: 'dynamic_impression',
+      signatureId: 'sig-dyn-1',
+      userAgent: 'Mozilla/5.0',
+      deviceType: 'mobile',
+      emailClient: 'Apple Mail',
+      country: 'DE',
+      city: 'Berlin',
+    });
+
+    expect(payload.event_type).toBe('dynamic_impression');
+    expect(payload.signature_id).toBe('sig-dyn-1');
+  });
+
   it('omits optional fields when not provided', () => {
     const payload = buildEventPayload({
       eventType: 'open',

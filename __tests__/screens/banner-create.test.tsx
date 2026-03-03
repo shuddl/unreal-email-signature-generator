@@ -66,4 +66,9 @@ describe('BannerCreateScreen', () => {
     const { getByText } = render(<BannerCreateScreen />);
     expect(getByText('Generating...')).toBeTruthy();
   });
+
+  it('renders character counter for prompt input', () => {
+    const { getByText } = render(<BannerCreateScreen />);
+    expect(getByText('0/500')).toBeTruthy();
+  });
 });

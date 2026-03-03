@@ -173,7 +173,13 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const { block_type, config, signature_id, cache_ttl } = await req.json();
+    const body = await req.json();
+
+    // Normalize: accept both camelCase and snake_case payloads
+    const block_type = body.block_type ?? body.blockType;
+    const config = body.config;
+    const signature_id = body.signature_id ?? body.signatureId;
+    const cache_ttl = body.cache_ttl ?? body.cacheTtl;
 
     // Validate block_type
     if (!block_type || !(VALID_BLOCK_TYPES as readonly string[]).includes(block_type)) {
