@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Text, TextInput, SegmentedButtons } from 'react-native-paper';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { LayoutType } from '../../html-generator/types';
 import { useEditorStore } from '../../stores/editor';
 import { spacing } from '../../constants/theme';
+import { BRAND_PALETTES, EMAIL_SAFE_FONTS } from '../../constants/brand';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -60,6 +61,37 @@ export function StylePanel() {
           />
         </View>
 
+        {/* Preset Palettes */}
+        <View style={panelStyles.section}>
+          <Text variant="labelMedium" style={panelStyles.sectionLabel}>
+            Preset Palettes
+          </Text>
+          <View style={panelStyles.paletteGrid}>
+            {BRAND_PALETTES.map((palette) => (
+              <TouchableOpacity
+                key={palette.name}
+                style={panelStyles.paletteItem}
+                onPress={() =>
+                  updateStyles({
+                    primaryColor: palette.primary,
+                    secondaryColor: palette.secondary,
+                    linkColor: palette.link,
+                  })
+                }
+              >
+                <View style={panelStyles.paletteSwatches}>
+                  <View style={[panelStyles.swatch, { backgroundColor: palette.primary }]} />
+                  <View style={[panelStyles.swatch, { backgroundColor: palette.secondary }]} />
+                  <View style={[panelStyles.swatch, { backgroundColor: palette.link }]} />
+                </View>
+                <Text variant="labelSmall" style={panelStyles.paletteName}>
+                  {palette.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
         {/* Font */}
         <View style={panelStyles.section}>
           <Text variant="labelMedium" style={panelStyles.sectionLabel}>
@@ -68,13 +100,10 @@ export function StylePanel() {
           <SegmentedButtons
             value={globalStyles.fontFamily}
             onValueChange={(v) => updateStyles({ fontFamily: v })}
-            buttons={[
-              { value: 'Arial, sans-serif', label: 'Arial' },
-              { value: 'Georgia, serif', label: 'Georgia' },
-              { value: 'Verdana, sans-serif', label: 'Verdana' },
-              { value: 'Tahoma, sans-serif', label: 'Tahoma' },
-              { value: "'Times New Roman', serif", label: 'Times' },
-            ]}
+            buttons={EMAIL_SAFE_FONTS.map((font) => ({
+              value: font.value,
+              label: font.label,
+            }))}
             density="small"
           />
         </View>
@@ -175,5 +204,28 @@ const panelStyles = StyleSheet.create({
   },
   input: {
     backgroundColor: '#FFFFFF',
+  },
+  paletteGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  paletteItem: {
+    alignItems: 'center',
+    width: 72,
+  },
+  paletteSwatches: {
+    flexDirection: 'row',
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  swatch: {
+    width: 20,
+    height: 28,
+  },
+  paletteName: {
+    marginTop: 4,
+    color: '#64748B',
+    fontSize: 10,
   },
 });

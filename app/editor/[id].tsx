@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { useEditorStore } from '../../lib/stores/editor';
+import { useInstallStore } from '../../lib/stores/install';
 import { EditorHeader } from '../../lib/components/editor/EditorHeader';
 import { EditorCanvas } from '../../lib/components/editor/EditorCanvas';
 import { BlockList } from '../../lib/components/editor/BlockList';
@@ -27,11 +28,13 @@ export default function EditorScreen() {
   const discardDraft = useEditorStore((s) => s.discardDraft);
   const openStylePanel = useEditorStore((s) => s.openStylePanel);
 
+  const copySignatureHTML = useInstallStore((s) => s.copySignatureHTML);
+
   const [name, setName] = useState('');
 
   // Initialize draft from signature on mount
   useEffect(() => {
-    const signature = signatures.find((s) => s.id === id);
+    const signature = useSignatureStore.getState().signatures.find((s) => s.id === id);
     if (signature) {
       setName(signature.name);
       initDraft(signature.config);
@@ -40,7 +43,7 @@ export default function EditorScreen() {
     return () => {
       discardDraft();
     };
-  }, [id]);
+  }, [id, initDraft, discardDraft]);
 
   const handleSave = useCallback(async () => {
     if (!id) return;
@@ -57,6 +60,16 @@ export default function EditorScreen() {
     }
   }, [id, name, saveDraft, updateSignature, renameSignature, signatures]);
 
+  const handleCopy = useCallback(async () => {
+    if (!id) return;
+    await copySignatureHTML(id);
+  }, [id, copySignatureHTML]);
+
+  const handleHistory = useCallback(() => {
+    if (!id) return;
+    router.push(`/signature/${id}/versions`);
+  }, [id, router]);
+
   return (
     <View style={styles.container}>
       <EditorHeader
@@ -65,6 +78,8 @@ export default function EditorScreen() {
         onSave={handleSave}
         isDirty={isDirty || false}
         onStylePress={() => openStylePanel()}
+        onCopyPress={handleCopy}
+        onHistoryPress={handleHistory}
       />
       <View style={styles.canvas}>
         <EditorCanvas config={draft} />

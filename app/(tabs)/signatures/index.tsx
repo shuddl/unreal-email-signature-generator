@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet } from 'react-native';
-import { Text, Card, FAB, IconButton, ActivityIndicator, useTheme } from 'react-native-paper';
+import { View, FlatList, StyleSheet, Alert } from 'react-native';
+import { Text, Card, FAB, IconButton, Menu, ActivityIndicator, useTheme } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useSignatureStore } from '../../../lib/stores/signatures';
+import { useInstallStore } from '../../../lib/stores/install';
 import { spacing, borderRadius } from '../../../lib/constants/theme';
 import type { SignatureRecord } from '../../../lib/stores/signatures';
 
@@ -12,6 +13,8 @@ export default function SignaturesScreen() {
   const { signatures, isLoading, loadSignatures, createSignature, deleteSignature } =
     useSignatureStore();
   const [refreshing, setRefreshing] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const copySignatureHTML = useInstallStore((s) => s.copySignatureHTML);
 
   useEffect(() => {
     loadSignatures();
@@ -40,8 +43,11 @@ export default function SignaturesScreen() {
   );
 
   const handleDelete = useCallback(
-    (id: string) => {
-      deleteSignature(id);
+    (id: string, name: string) => {
+      Alert.alert('Delete Signature', `Delete "${name}"? This cannot be undone.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => deleteSignature(id) },
+      ]);
     },
     [deleteSignature]
   );
@@ -53,17 +59,63 @@ export default function SignaturesScreen() {
           title={item.name}
           subtitle={`${item.config.blocks.length} blocks \u00B7 v${item.version}`}
           right={(props) => (
-            <IconButton
-              {...props}
-              icon="delete-outline"
-              iconColor={theme.colors.error}
-              onPress={() => handleDelete(item.id)}
-            />
+            <Menu
+              visible={openMenuId === item.id}
+              onDismiss={() => setOpenMenuId(null)}
+              anchor={
+                <IconButton
+                  {...props}
+                  icon="dots-vertical"
+                  onPress={() => setOpenMenuId(item.id)}
+                />
+              }
+            >
+              <Menu.Item
+                title="Edit"
+                leadingIcon="pencil"
+                onPress={() => {
+                  setOpenMenuId(null);
+                  handlePress(item.id);
+                }}
+              />
+              <Menu.Item
+                title="Copy HTML"
+                leadingIcon="content-copy"
+                onPress={() => {
+                  setOpenMenuId(null);
+                  copySignatureHTML(item.id);
+                }}
+              />
+              <Menu.Item
+                title="Version History"
+                leadingIcon="history"
+                onPress={() => {
+                  setOpenMenuId(null);
+                  router.push(`/signature/${item.id}/versions`);
+                }}
+              />
+              <Menu.Item
+                title="Install Guide"
+                leadingIcon="download"
+                onPress={() => {
+                  setOpenMenuId(null);
+                  router.push(`/signature/${item.id}/install`);
+                }}
+              />
+              <Menu.Item
+                title="Delete"
+                leadingIcon="delete-outline"
+                onPress={() => {
+                  setOpenMenuId(null);
+                  handleDelete(item.id, item.name);
+                }}
+              />
+            </Menu>
           )}
         />
       </Card>
     ),
-    [handlePress, handleDelete, theme.colors.error]
+    [handlePress, handleDelete, copySignatureHTML, openMenuId, router]
   );
 
   // Loading state — only show spinner on initial load when there are no signatures

@@ -12,6 +12,12 @@ module.exports = [
     },
   },
   {
+    files: ['__tests__/**/*.ts', '__tests__/**/*.tsx'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
     ignores: ['workers/', 'supabase/', 'coverage/', 'dist/'],
   },
 ];

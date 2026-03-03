@@ -31,6 +31,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="templates/index"
+        options={{
+          title: 'Templates',
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="palette-swatch-variant" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="analytics/index"
         options={{
           title: 'Analytics',

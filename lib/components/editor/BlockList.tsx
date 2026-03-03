@@ -52,7 +52,7 @@ export function BlockList({ blocks, selectedBlockId }: BlockListProps) {
       {blocks.length === 0 ? (
         <View style={styles.empty}>
           <Text variant="bodyMedium" style={styles.emptyText}>
-            No blocks yet. Tap "Add" to get started.
+            No blocks yet. Tap &quot;Add&quot; to get started.
           </Text>
         </View>
       ) : (

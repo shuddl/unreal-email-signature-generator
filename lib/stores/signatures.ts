@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { generateSignatureHTML } from '../html-generator';
+import { generateChangeSummary } from '../lifecycle/change-summary';
 import type { SignatureConfig } from '../html-generator/types';
 import type { Json } from '../types/database';
 
@@ -140,10 +141,38 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
   updateSignature: async (id: string, config: SignatureConfig) => {
     set({ error: null });
 
-    const { html } = generateSignatureHTML(config);
+    const { html, trackedLinks } = generateSignatureHTML(config);
     const { signatures } = get();
     const existing = signatures.find((s) => s.id === id);
     const newVersion = existing ? existing.version + 1 : 1;
+
+    // Snapshot the previous version before overwriting
+    if (existing) {
+      const changeSummary = generateChangeSummary(existing.config, config);
+      const { error: snapshotError } = await supabase.from('signature_versions').insert({
+        signature_id: id,
+        version: existing.version,
+        config: existing.config as unknown as Json,
+        html: existing.html,
+        change_summary: changeSummary,
+      });
+
+      if (snapshotError) {
+        console.warn('Failed to create version snapshot:', snapshotError.message);
+      }
+
+      // Enforce 20-version cap: bulk delete oldest if over limit
+      const { data: versions } = await supabase
+        .from('signature_versions')
+        .select('id')
+        .eq('signature_id', id)
+        .order('version', { ascending: true });
+
+      if (versions && versions.length > 20) {
+        const idsToDelete = versions.slice(0, versions.length - 20).map((v) => v.id);
+        await supabase.from('signature_versions').delete().in('id', idsToDelete);
+      }
+    }
 
     const { error } = await supabase
       .from('signatures')
@@ -157,6 +186,19 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     if (error) {
       set({ error: error.message });
       return;
+    }
+
+    // Upsert tracked links so the click handler can resolve short codes
+    if (trackedLinks.length > 0) {
+      await supabase.from('tracked_links').upsert(
+        trackedLinks.map((link) => ({
+          signature_id: id,
+          destination_url: link.destinationUrl,
+          label: link.label ?? null,
+          short_code: link.shortCode,
+        })),
+        { onConflict: 'short_code' }
+      );
     }
 
     set((state) => ({

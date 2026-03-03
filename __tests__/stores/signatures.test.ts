@@ -11,61 +11,82 @@ jest.mock('../../lib/supabase', () => {
   // whose `from` method produces chainable query builders.
   return {
     supabase: {
-      from: jest.fn(() => ({
-        select: jest.fn().mockReturnValue({
-          order: jest.fn().mockImplementation(() => {
-            if (mockShouldError) {
-              return Promise.resolve({ data: null, error: { message: 'DB error' } });
-            }
-            return Promise.resolve({ data: [...mockRows], error: null });
-          }),
-        }),
-        insert: jest.fn().mockImplementation((row: any) => {
-          const newRow = {
-            id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-            user_id: 'user_123',
-            name: row.name ?? 'Untitled Signature',
-            config: row.config,
-            html: row.html ?? null,
-            version: 1,
-            is_default: row.is_default ?? false,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          };
-          mockRows.push(newRow);
+      from: jest.fn((table: string) => {
+        if (table === 'signature_versions') {
           return {
+            insert: jest.fn().mockResolvedValue({ error: null }),
             select: jest.fn().mockReturnValue({
-              single: jest.fn().mockImplementation(() => {
-                if (mockShouldError) {
-                  return Promise.resolve({ data: null, error: { message: 'Insert error' } });
-                }
-                return Promise.resolve({ data: newRow, error: null });
+              eq: jest.fn().mockReturnValue({
+                order: jest.fn().mockResolvedValue({ data: [], error: null }),
               }),
             }),
+            delete: jest.fn().mockReturnValue({
+              eq: jest.fn().mockResolvedValue({ error: null }),
+              in: jest.fn().mockResolvedValue({ error: null }),
+            }),
           };
-        }),
-        update: jest.fn().mockImplementation((updates: any) => ({
-          eq: jest.fn().mockImplementation((col: string, val: string) => {
-            const idx = mockRows.findIndex((r: any) => r[col] === val);
-            if (idx !== -1) {
-              mockRows[idx] = { ...mockRows[idx], ...updates };
-            }
-            if (mockShouldError) {
-              return Promise.resolve({ error: { message: 'Update error' } });
-            }
-            return Promise.resolve({ error: null });
+        }
+        if (table === 'tracked_links') {
+          return {
+            upsert: jest.fn().mockResolvedValue({ error: null }),
+          };
+        }
+        return {
+          select: jest.fn().mockReturnValue({
+            order: jest.fn().mockImplementation(() => {
+              if (mockShouldError) {
+                return Promise.resolve({ data: null, error: { message: 'DB error' } });
+              }
+              return Promise.resolve({ data: [...mockRows], error: null });
+            }),
           }),
-        })),
-        delete: jest.fn().mockReturnValue({
-          eq: jest.fn().mockImplementation((col: string, val: string) => {
-            mockRows = mockRows.filter((r: any) => r[col] !== val);
-            if (mockShouldError) {
-              return Promise.resolve({ error: { message: 'Delete error' } });
-            }
-            return Promise.resolve({ error: null });
+          insert: jest.fn().mockImplementation((row: any) => {
+            const newRow = {
+              id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+              user_id: 'user_123',
+              name: row.name ?? 'Untitled Signature',
+              config: row.config,
+              html: row.html ?? null,
+              version: 1,
+              is_default: row.is_default ?? false,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            };
+            mockRows.push(newRow);
+            return {
+              select: jest.fn().mockReturnValue({
+                single: jest.fn().mockImplementation(() => {
+                  if (mockShouldError) {
+                    return Promise.resolve({ data: null, error: { message: 'Insert error' } });
+                  }
+                  return Promise.resolve({ data: newRow, error: null });
+                }),
+              }),
+            };
           }),
-        }),
-      })),
+          update: jest.fn().mockImplementation((updates: any) => ({
+            eq: jest.fn().mockImplementation((col: string, val: string) => {
+              const idx = mockRows.findIndex((r: any) => r[col] === val);
+              if (idx !== -1) {
+                mockRows[idx] = { ...mockRows[idx], ...updates };
+              }
+              if (mockShouldError) {
+                return Promise.resolve({ error: { message: 'Update error' } });
+              }
+              return Promise.resolve({ error: null });
+            }),
+          })),
+          delete: jest.fn().mockReturnValue({
+            eq: jest.fn().mockImplementation((col: string, val: string) => {
+              mockRows = mockRows.filter((r: any) => r[col] !== val);
+              if (mockShouldError) {
+                return Promise.resolve({ error: { message: 'Delete error' } });
+              }
+              return Promise.resolve({ error: null });
+            }),
+          }),
+        };
+      }),
     },
   };
 });
@@ -77,6 +98,12 @@ jest.mock('../../lib/html-generator', () => ({
     html: '<div>mock signature</div>',
     trackedLinks: [],
   }),
+}));
+
+// ─── Mock generateChangeSummary ─────────────────────────────────────────────
+
+jest.mock('../../lib/lifecycle/change-summary', () => ({
+  generateChangeSummary: jest.fn().mockReturnValue('Updated styles'),
 }));
 
 // ─── Import after mocks ────────────────────────────────────────────────────
@@ -284,6 +311,69 @@ describe('signature store', () => {
       expect(sig!.config.layout).toBe('horizontal');
       expect(sig!.config.styles.primaryColor).toBe('#FF0000');
       expect(sig!.version).toBe(2);
+    });
+
+    it('inserts a version snapshot before updating', async () => {
+      const id = await useSignatureStore.getState().createSignature('Versioned');
+
+      const newConfig = {
+        layout: 'horizontal' as const,
+        blocks: [],
+        styles: {
+          primaryColor: '#FF0000',
+          secondaryColor: '#64748B',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          fontSize: 14,
+          lineHeight: 1.4,
+          linkColor: '#2563EB',
+          maxWidth: 600,
+        },
+      };
+
+      await useSignatureStore.getState().updateSignature(id, newConfig);
+
+      const { supabase } = require('../../lib/supabase');
+      const fromCalls = (supabase.from as jest.Mock).mock.calls.map((c: any[]) => c[0]);
+      expect(fromCalls).toContain('signature_versions');
+    });
+
+    it('upserts tracked links from generated HTML', async () => {
+      const { generateSignatureHTML } = require('../../lib/html-generator');
+      // First call is from createSignature (default empty tracked links)
+      (generateSignatureHTML as jest.Mock)
+        .mockReturnValueOnce({
+          html: '<div>mock signature</div>',
+          trackedLinks: [],
+        })
+        // Second call is from updateSignature (with tracked links)
+        .mockReturnValueOnce({
+          html: '<div>updated</div>',
+          trackedLinks: [
+            { shortCode: 'abc12345', destinationUrl: 'https://example.com', label: 'Example' },
+          ],
+        });
+
+      const id = await useSignatureStore.getState().createSignature('Links Test');
+
+      const newConfig = {
+        layout: 'horizontal' as const,
+        blocks: [],
+        styles: {
+          primaryColor: '#FF0000',
+          secondaryColor: '#64748B',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          fontSize: 14,
+          lineHeight: 1.4,
+          linkColor: '#2563EB',
+          maxWidth: 600,
+        },
+      };
+
+      await useSignatureStore.getState().updateSignature(id, newConfig);
+
+      const { supabase } = require('../../lib/supabase');
+      const fromCalls = (supabase.from as jest.Mock).mock.calls.map((c: any[]) => c[0]);
+      expect(fromCalls).toContain('tracked_links');
     });
   });
 

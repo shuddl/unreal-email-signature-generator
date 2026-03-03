@@ -15,3 +15,5 @@ bucket_name = "email-siggy-assets"
 [[kv_namespaces]]
 binding = "BLOCK_CONFIGS"
 id = ""
+
+# Secret: SUPABASE_SERVICE_KEY (set via `wrangler secret put SUPABASE_SERVICE_KEY`)
