@@ -208,7 +208,7 @@ function evaluateHighPerformer(
 
   const highPerformers = banners.filter((b) => {
     if (!b.is_active || b.impressions < 50) return false;
-    const ctr = (b.clicks / b.impressions) * 100;
+    const ctr = b.impressions > 0 ? (b.clicks / b.impressions) * 100 : 0;
     return ctr >= ctrThreshold;
   });
 
