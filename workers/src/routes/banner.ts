@@ -38,7 +38,17 @@ export async function handleBanner(request: Request, id: string, env: Env): Prom
   const { emailClient, deviceType } = parseUserAgent(ua);
   const { country, city } = extractGeo(request.headers);
 
-  // TODO: Increment banners.impressions counter (create RPC similar to increment_link_clicks)
+  // Atomic increment via RPC (mirrors increment_link_clicks pattern)
+  fetch(`${env.SUPABASE_URL}/rest/v1/rpc/increment_banner_impressions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: env.SUPABASE_SERVICE_KEY,
+      Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`,
+    },
+    body: JSON.stringify({ banner_id: banner.id }),
+  }).catch(() => {});
+
   logEvent(env, {
     eventType: 'banner_impression',
     signatureId: banner.signature_id ?? id,

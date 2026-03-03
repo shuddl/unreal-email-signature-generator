@@ -22,10 +22,20 @@ export interface BreakdownItem {
   count: number;
 }
 
+export interface BannerPerformance {
+  id: string;
+  prompt: string;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+}
+
 export interface AnalyticsSummary {
   totals: AnalyticsTotals;
   dailySeries: DailySeries[];
   topLinks: LinkSummary[];
   deviceBreakdown: BreakdownItem[];
   emailClientBreakdown: BreakdownItem[];
+  geoBreakdown: BreakdownItem[];
+  bannerPerformance: BannerPerformance[];
 }

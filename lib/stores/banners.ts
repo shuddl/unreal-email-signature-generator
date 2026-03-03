@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { useSignatureStore } from './signatures';
-import type { BannerRecord, GenerateOptions } from '../types/banner';
+import type { BannerRecord, GenerateOptions, StylePreset, BannerDimension } from '../types/banner';
 import type { SignatureBlock } from '../html-generator/types';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -30,10 +30,10 @@ function toRecord(row: BannerRow): BannerRecord {
   return {
     id: row.id,
     prompt: row.prompt,
-    stylePreset: row.style_preset,
+    stylePreset: row.style_preset as StylePreset,
     imageUrl: row.image_url,
     thumbnailUrl: row.thumbnail_url,
-    dimensions: row.dimensions,
+    dimensions: row.dimensions as BannerDimension,
     linkUrl: row.link_url,
     altText: row.alt_text,
     isActive: row.is_active,

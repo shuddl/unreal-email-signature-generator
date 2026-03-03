@@ -67,17 +67,43 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // TODO: Wire up actual email sending via Resend when API key is configured
     const resendKey = Deno.env.get('RESEND_API_KEY');
-    if (resendKey) {
-      // Future: send email via Resend API
+    if (!resendKey) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: 'Email sending not configured. Use Copy HTML to install your signature.',
+        }),
+        { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
+      );
+    }
+
+    // Send test email via Resend API
+    const resendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${resendKey}`,
+      },
+      body: JSON.stringify({
+        from: 'Email Siggy <noreply@emailsiggy.com>',
+        to: [user.email],
+        subject: `Test: ${signature.name ?? 'Your Signature'}`,
+        html: signature.html,
+      }),
+    });
+
+    if (!resendRes.ok) {
+      const errBody = await resendRes.text();
+      console.error('Resend error:', errBody);
+      return new Response(JSON.stringify({ error: 'Failed to send test email' }), {
+        status: 502,
+        headers: { 'Content-Type': 'application/json', ...corsHeaders },
+      });
     }
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        message: 'Test email feature coming soon. Use Copy HTML to install your signature.',
-      }),
+      JSON.stringify({ success: true, message: `Test email sent to ${user.email}` }),
       { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
     );
   } catch {

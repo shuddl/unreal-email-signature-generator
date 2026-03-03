@@ -71,6 +71,8 @@ Deno.serve(async (req: Request) => {
       topLinks: [],
       deviceBreakdown: [],
       emailClientBreakdown: [],
+      geoBreakdown: [],
+      bannerPerformance: [],
     };
 
     if (signatureIds.length === 0) {
@@ -84,7 +86,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: events } = await db
       .from('analytics_events')
-      .select('event_type, device_type, email_client, created_at, recipient_hash')
+      .select('event_type, device_type, email_client, country, created_at, recipient_hash')
       .in('signature_id', signatureIds)
       .gte('created_at', sinceISO)
       .order('created_at', { ascending: true });
@@ -93,6 +95,7 @@ Deno.serve(async (req: Request) => {
     const dayMap = new Map<string, { opens: number; clicks: number }>();
     const deviceMap = new Map<string, number>();
     const clientMap = new Map<string, number>();
+    const geoMap = new Map<string, number>();
     const uniqueOpenHashes = new Set<string>();
     const uniqueClickHashes = new Set<string>();
 
@@ -118,6 +121,9 @@ Deno.serve(async (req: Request) => {
 
         const client = event.email_client ?? 'Unknown';
         clientMap.set(client, (clientMap.get(client) ?? 0) + 1);
+
+        const country = event.country ?? 'Unknown';
+        geoMap.set(country, (geoMap.get(country) ?? 0) + 1);
       }
 
       totals.uniqueOpens = uniqueOpenHashes.size;
@@ -135,6 +141,27 @@ Deno.serve(async (req: Request) => {
     const emailClientBreakdown = Array.from(clientMap.entries())
       .sort(([, a], [, b]) => b - a)
       .map(([name, count]) => ({ name, count }));
+
+    const geoBreakdown = Array.from(geoMap.entries())
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 20)
+      .map(([name, count]) => ({ name, count }));
+
+    // Banner performance via user-scoped client (RLS)
+    const { data: banners } = await userClient
+      .from('banners')
+      .select('id, prompt, impressions, clicks')
+      .in('signature_id', signatureIds)
+      .order('impressions', { ascending: false })
+      .limit(10);
+
+    const bannerPerformance = (banners ?? []).map((b: { id: string; prompt: string; impressions: number; clicks: number }) => ({
+      id: b.id,
+      prompt: b.prompt,
+      impressions: b.impressions,
+      clicks: b.clicks,
+      ctr: b.impressions > 0 ? Math.round((b.clicks / b.impressions) * 10000) / 100 : 0,
+    }));
 
     // Top links via user-scoped client (RLS)
     const { data: links } = await userClient
@@ -156,6 +183,8 @@ Deno.serve(async (req: Request) => {
       topLinks,
       deviceBreakdown,
       emailClientBreakdown,
+      geoBreakdown,
+      bannerPerformance,
     }), {
       headers: { 'Content-Type': 'application/json', ...corsHeaders },
     });

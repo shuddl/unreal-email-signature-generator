@@ -45,7 +45,9 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const openaiKey = Deno.env.get('OPENAI_API_KEY');
+    const geminiKey = Deno.env.get('GEMINI_API_KEY');
+    const workerBaseUrl = Deno.env.get('WORKER_BASE_URL');
+    const uploadSecret = Deno.env.get('UPLOAD_SECRET');
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
@@ -122,40 +124,81 @@ Deno.serve(async (req: Request) => {
 
     let imageUrl: string;
 
-    if (openaiKey) {
-      // Call OpenAI DALL-E 3
-      // Email banners are always wider than tall; use DALL-E 3's landscape format
-      const dalleSize = '1792x1024';
+    if (geminiKey && workerBaseUrl && uploadSecret) {
+      // Call Gemini 3 Pro Image Preview
+      const geminiRes = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image-preview:generateContent',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': geminiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: fullPrompt }] }],
+            generationConfig: {
+              responseModalities: ['TEXT', 'IMAGE'],
+              imageConfig: { aspectRatio: '16:9', imageSize: '1K' },
+            },
+          }),
+        }
+      );
 
-      const openaiRes = await fetch('https://api.openai.com/v1/images/generations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${openaiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'dall-e-3',
-          prompt: fullPrompt,
-          n: 1,
-          size: dalleSize,
-          response_format: 'url',
-        }),
-      });
-
-      if (!openaiRes.ok) {
-        const errBody = await openaiRes.text();
-        console.error('OpenAI error:', errBody);
+      if (!geminiRes.ok) {
+        const errBody = await geminiRes.text();
+        console.error('Gemini error:', errBody);
         return new Response(JSON.stringify({ error: 'Banner generation failed' }), {
           status: 502,
           headers: { 'Content-Type': 'application/json', ...corsHeaders },
         });
       }
 
-      const openaiData = await openaiRes.json();
-      imageUrl = openaiData.data[0].url;
-      // TODO: Download and re-upload to R2 via worker. DALL-E URLs expire after ~1 hour.
+      const geminiData = await geminiRes.json();
+      const parts = geminiData.candidates?.[0]?.content?.parts ?? [];
+
+      // Find the image part in the response
+      const imagePart = parts.find(
+        (p: { inline_data?: { data: string; mime_type: string } }) => p.inline_data?.data
+      );
+
+      if (!imagePart?.inline_data) {
+        console.error('Gemini returned no image data');
+        return new Response(JSON.stringify({ error: 'Banner generation failed' }), {
+          status: 502,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        });
+      }
+
+      // Decode base64 image and upload to R2 via worker
+      // Force PNG/JPEG only — WebP has poor email client support (Outlook, Thunderbird)
+      const mime = ['image/jpeg', 'image/png'].includes(imagePart.inline_data.mime_type)
+        ? imagePart.inline_data.mime_type
+        : 'image/png';
+      const imageBytes = Uint8Array.from(atob(imagePart.inline_data.data), (c) => c.charCodeAt(0));
+      const ext = mime === 'image/jpeg' ? 'jpg' : 'png';
+      const filename = `banners/${crypto.randomUUID()}.${ext}`;
+
+      const uploadRes = await fetch(`${workerBaseUrl}/upload`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${uploadSecret}`,
+          'Content-Type': mime,
+          'x-filename': filename,
+        },
+        body: imageBytes,
+      });
+
+      if (!uploadRes.ok) {
+        console.error('R2 upload failed:', await uploadRes.text());
+        return new Response(JSON.stringify({ error: 'Banner upload failed' }), {
+          status: 502,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        });
+      }
+
+      imageUrl = `${workerBaseUrl}/assets/${filename}`;
     } else {
-      // No OpenAI key — use a placeholder image for development
+      // No Gemini key — use a placeholder image for development
       const [w, h] = dim.split('x');
       imageUrl = `https://placehold.co/${w}x${h}/2563EB/FFFFFF?text=Banner+Preview`;
     }
