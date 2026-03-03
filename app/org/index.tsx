@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { View, FlatList, StyleSheet, Alert } from 'react-native';
 import {
   Text,
@@ -90,7 +90,7 @@ export default function OrgCommandCenterScreen() {
         <View style={styles.empty}>
           <Text variant="bodyLarge">No organization found</Text>
           <Text variant="bodySmall" style={styles.emptyHint}>
-            Create an organization to manage your team's signatures
+            Create an organization to manage your team&apos;s signatures
           </Text>
         </View>
       </View>

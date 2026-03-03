@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { View, ScrollView, StyleSheet, Image } from 'react-native';
-import { Text, Button, Card, useTheme } from 'react-native-paper';
+import { Text, Button, Card } from 'react-native-paper';
 import { useRouter, Redirect } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
 import { useSignatureStore } from '../../lib/stores/signatures';
@@ -8,7 +8,6 @@ import { buildSignatureFromEnrichment } from '../../lib/enrichment/build-signatu
 import { spacing, borderRadius } from '../../lib/constants/theme';
 
 export default function EnrichmentReviewScreen() {
-  const theme = useTheme();
   const router = useRouter();
   const result = useEnrichmentStore((s) => s.result);
   const { createSignature, updateSignature } = useSignatureStore();
@@ -64,7 +63,7 @@ export default function EnrichmentReviewScreen() {
         <Card style={styles.card}>
           <Card.Title title="Social Links" />
           <Card.Content>
-            {company.socialLinks.map((link, i) => (
+            {company.socialLinks.map((link) => (
               <View key={`${link.platform}-${link.url}`} style={styles.socialRow}>
                 <Text variant="bodyMedium" style={styles.platform}>
                   {link.platform}

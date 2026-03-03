@@ -1,14 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { View, FlatList, StyleSheet, Alert } from 'react-native';
-import {
-  Text,
-  Card,
-  IconButton,
-  Appbar,
-  ActivityIndicator,
-  Snackbar,
-  useTheme,
-} from 'react-native-paper';
+import { Text, Card, IconButton, Appbar, ActivityIndicator, Snackbar } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useNotificationStore } from '../../lib/stores/notifications';
 import type { NotificationRecord } from '../../lib/types/notification';
@@ -27,7 +19,6 @@ const TYPE_ICONS: Record<string, string> = {
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const {
     notifications,
     unreadCount,
