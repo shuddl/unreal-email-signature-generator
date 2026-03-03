@@ -38,7 +38,8 @@ export default function SetupScreen() {
           variant="bodyLarge"
           style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
         >
-          Enter your work email and we&apos;ll auto-populate your signature with your company&apos;s info.
+          Enter your work email and we&apos;ll auto-populate your signature with your company&apos;s
+          info.
         </Text>
 
         <TextInput
