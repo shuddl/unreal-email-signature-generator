@@ -298,17 +298,20 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
       return;
     }
 
-    const active = members.filter((m) => m.isActive).length;
-    const withSignature = members.filter((m) => m.signatureId !== null).length;
-    const missing = active - withSignature;
+    const activeMembers = members.filter((m) => m.isActive);
+    const activeWithSignature = activeMembers.filter((m) => m.signatureId !== null).length;
+    const missing = activeMembers.length - activeWithSignature;
 
     set({
       compliance: {
         totalMembers: total,
-        activeMembers: active,
-        adoptionRate: active > 0 ? Math.round((withSignature / active) * 100) : 0,
+        activeMembers: activeMembers.length,
+        adoptionRate:
+          activeMembers.length > 0
+            ? Math.round((activeWithSignature / activeMembers.length) * 100)
+            : 0,
         staleSignatures: 0, // Would need updated_at comparison — computed server-side
-        missingSignatures: missing > 0 ? missing : 0,
+        missingSignatures: missing,
       },
     });
   },
