@@ -67,6 +67,7 @@ describe('BannersScreen', () => {
           altText: null,
           isActive: true,
           abVariant: null,
+          abTestId: null,
           impressions: 42,
           clicks: 10,
           status: 'active',

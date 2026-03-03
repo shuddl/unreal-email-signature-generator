@@ -9,6 +9,9 @@ jest.mock('../../lib/supabase', () => ({
       select: jest.fn().mockReturnValue({
         order: jest.fn().mockResolvedValue({ data: [], error: null }),
       }),
+      delete: jest.fn().mockReturnValue({
+        in: jest.fn().mockResolvedValue({ error: null }),
+      }),
     })),
   },
 }));
@@ -19,7 +22,10 @@ jest.mock('../../lib/stores/banners', () => {
     useBannerStore: create(() => ({
       isGenerating: false,
       error: null,
-      generateBanner: jest.fn(),
+      previewOptions: [],
+      generateBannerOptions: jest.fn(),
+      selectBannerOption: jest.fn(),
+      clearPreviewOptions: jest.fn(),
     })),
   };
 });
@@ -55,16 +61,16 @@ describe('BannerCreateScreen', () => {
     expect(getByText('Minimal')).toBeTruthy();
   });
 
-  it('renders generate button', () => {
+  it('renders generate 4 options button', () => {
     const { getByText } = render(<BannerCreateScreen />);
-    expect(getByText('Generate Banner')).toBeTruthy();
+    expect(getByText('Generate 4 Options')).toBeTruthy();
   });
 
-  it('shows generating state', () => {
+  it('shows generating state with 4-option message', () => {
     const { useBannerStore } = require('../../lib/stores/banners');
     useBannerStore.setState({ isGenerating: true });
     const { getByText } = render(<BannerCreateScreen />);
-    expect(getByText('Generating...')).toBeTruthy();
+    expect(getByText('Generating 4 Options...')).toBeTruthy();
   });
 
   it('renders character counter for prompt input', () => {

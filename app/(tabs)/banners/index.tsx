@@ -57,9 +57,16 @@ export default function BannersScreen() {
             {item.prompt}
           </Text>
           <View style={styles.metaRow}>
-            <Chip compact textStyle={styles.chipText}>
-              {item.dimensions}
-            </Chip>
+            <View style={styles.chipGroup}>
+              <Chip compact textStyle={styles.chipText}>
+                {item.dimensions}
+              </Chip>
+              {item.abVariant && (
+                <Chip compact icon="ab-testing" textStyle={styles.chipText}>
+                  {item.abVariant}
+                </Chip>
+              )}
+            </View>
             <Text variant="bodySmall" style={{ color: theme.colors.secondary }}>
               {item.impressions} views · {item.clicks} clicks
             </Text>
@@ -148,6 +155,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  chipGroup: { flexDirection: 'row', gap: spacing.xs },
   chipText: { fontSize: 11 },
   fab: {
     position: 'absolute',

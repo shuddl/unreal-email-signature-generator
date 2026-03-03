@@ -68,7 +68,26 @@ describe('buildEventPayload', () => {
     expect(payload.link_id).toBeUndefined();
     expect(payload.banner_id).toBeUndefined();
     expect(payload.campaign_id).toBeUndefined();
+    expect(payload.ab_variant).toBeUndefined();
     expect(payload.country).toBeNull();
     expect(payload.city).toBeNull();
+  });
+
+  it('includes ab_variant in banner_impression event', () => {
+    const payload = buildEventPayload({
+      eventType: 'banner_impression',
+      signatureId: 'sig-ab',
+      bannerId: 'banner-1',
+      abVariant: 'A',
+      userAgent: 'Mozilla/5.0',
+      deviceType: 'desktop',
+      emailClient: 'Gmail',
+      country: 'US',
+      city: 'SF',
+    });
+
+    expect(payload.event_type).toBe('banner_impression');
+    expect(payload.ab_variant).toBe('A');
+    expect(payload.banner_id).toBe('banner-1');
   });
 });
