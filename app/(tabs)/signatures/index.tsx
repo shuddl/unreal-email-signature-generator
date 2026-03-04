@@ -165,11 +165,17 @@ export default function SignaturesScreen() {
         />
       )}
 
-      {/* Bottom action button */}
+      {/* Bottom action buttons */}
       <View style={styles.bottomBar}>
         <Button
           label="NEW SIGNATURE"
           onPress={handleCreate}
+          mode="ghost"
+          fullWidth={false}
+        />
+        <Button
+          label="AI GENERATE"
+          onPress={() => router.push('/signatures/ai-generate')}
           mode="ghost"
           fullWidth={false}
         />
@@ -254,13 +260,15 @@ const styles = StyleSheet.create({
     // coral dot between stats
   },
   bottomBar: {
+    flexDirection: 'row',
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
     paddingTop: spacing.sm,
     borderTopWidth: 0.5,
     borderTopColor: colors.border,
     backgroundColor: colors.bg,
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
   // Bottom sheet
   sheetBackground: {

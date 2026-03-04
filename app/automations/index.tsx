@@ -1,27 +1,96 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Alert } from 'react-native';
-import {
-  Text,
-  Card,
-  Switch,
-  Button,
-  Chip,
-  Appbar,
-  ActivityIndicator,
-  Snackbar,
-  useTheme,
-} from 'react-native-paper';
-import { useRouter } from 'expo-router';
+import { View, FlatList, StyleSheet, Alert, Pressable, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAutomationStore } from '../../lib/stores/automations';
 import { AUTOMATION_RULES, type AutomationRuleRecord } from '../../lib/types/automation';
-import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
+import {
+  Text,
+  ScreenHeader,
+  Card,
+  Divider,
+  EmptyState,
+  Button,
+} from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
+
+// ─── Custom toggle ────────────────────────────────────────────────────────────
+
+function Toggle({ value, onToggle }: { value: boolean; onToggle: () => void }) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      style={styles.toggleOuter}
+    >
+      <View
+        style={[
+          styles.toggleThumb,
+          value ? styles.toggleThumbOn : styles.toggleThumbOff,
+        ]}
+      />
+    </Pressable>
+  );
+}
+
+// ─── Automation card ──────────────────────────────────────────────────────────
+
+function AutomationCard({
+  item,
+  onToggle,
+  onDelete,
+}: {
+  item: AutomationRuleRecord;
+  onToggle: (id: string, isActive: boolean) => void;
+  onDelete: (id: string, label: string) => void;
+}) {
+  const meta = AUTOMATION_RULES.find((r) => r.type === item.ruleType);
+  const label = meta?.label ?? item.ruleType;
+  const description = meta?.description ?? '';
+
+  return (
+    <Card padding={spacing.md} style={styles.ruleCard}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardText}>
+          <Text variant="caption" color={colors.coral} style={styles.triggerLabel}>
+            {item.ruleType.replace(/_/g, ' ').toUpperCase()}
+          </Text>
+          <Text variant="title" style={styles.ruleName}>{label.toUpperCase()}</Text>
+          <Text variant="body" color={colors.fgSecondary}>{description}</Text>
+        </View>
+        <Toggle
+          value={item.isActive}
+          onToggle={() => onToggle(item.id, item.isActive)}
+        />
+      </View>
+
+      {item.lastTriggeredAt && (
+        <Text variant="caption" color={colors.fgSecondary} style={styles.lastTriggered}>
+          LAST RUN:{' '}
+          {new Date(item.lastTriggeredAt).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          }).toUpperCase()}
+        </Text>
+      )}
+
+      <Divider />
+
+      <Button
+        label="REMOVE"
+        mode="destructive"
+        onPress={() => onDelete(item.id, label)}
+      />
+    </Card>
+  );
+}
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AutomationsScreen() {
-  const router = useRouter();
-  const theme = useTheme();
   const { rules, isLoading, error, loadRules, createRule, toggleRule, deleteRule, evaluateRules } =
     useAutomationStore();
-
   const [evaluating, setEvaluating] = useState(false);
 
   useEffect(() => {
@@ -61,115 +130,179 @@ export default function AutomationsScreen() {
   const activeRuleTypes = rules.map((r) => r.ruleType);
   const availableRules = AUTOMATION_RULES.filter((ar) => !activeRuleTypes.includes(ar.type));
 
-  const getMeta = (type: string) => AUTOMATION_RULES.find((r) => r.type === type);
-
-  const renderItem = useCallback(
-    ({ item }: { item: AutomationRuleRecord }) => {
-      const meta = getMeta(item.ruleType);
-      return (
-        <Card
-          style={styles.card}
-          mode="outlined"
-          onLongPress={() => handleDelete(item.id, meta?.label ?? item.ruleType)}
-        >
-          <Card.Content style={styles.cardContent}>
-            <View style={styles.cardHeader}>
-              <View style={styles.cardTitleArea}>
-                <Text variant="titleSmall">{meta?.label ?? item.ruleType}</Text>
-                <Text variant="bodySmall" style={styles.description}>
-                  {meta?.description}
-                </Text>
-              </View>
-              <Switch
-                value={item.isActive}
-                onValueChange={() => handleToggle(item.id, item.isActive)}
-              />
-            </View>
-            {item.lastTriggeredAt && (
-              <Text variant="labelSmall" style={styles.triggered}>
-                Last triggered: {new Date(item.lastTriggeredAt).toLocaleDateString()}
-              </Text>
-            )}
-          </Card.Content>
-        </Card>
-      );
-    },
-    [handleToggle, handleDelete]
-  );
-
   if (isLoading && rules.length === 0) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader
+          title="AUTOMATIONS"
+          action={{ label: 'NEW', onPress: () => {} }}
+        />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.coral} />
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Automations" />
-        <Appbar.Action icon="play-circle-outline" onPress={handleEvaluate} disabled={evaluating} />
-      </Appbar.Header>
-
+    <SafeAreaView style={styles.safe}>
+      <ScreenHeader
+        title="AUTOMATIONS"
+        action={{
+          label: evaluating ? '...' : 'RUN',
+          onPress: handleEvaluate,
+        }}
+      />
       <FlatList
         data={rules}
         keyExtractor={(item) => item.id}
-        renderItem={renderItem}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           availableRules.length > 0 ? (
             <View style={styles.addSection}>
-              <Text variant="titleSmall" style={styles.addTitle}>
-                Add Automation
+              <Text variant="caption" color={colors.fgSecondary} style={styles.addLabel}>
+                ADD RULE
               </Text>
-              <View style={styles.chipRow}>
-                {availableRules.map((ar) => (
-                  <Chip
-                    key={ar.type}
-                    icon="plus"
-                    onPress={() => handleAddRule(ar.type)}
-                    style={styles.chip}
-                  >
-                    {ar.label}
-                  </Chip>
+              <View style={styles.addRulesRow}>
+                {availableRules.map((ar, i) => (
+                  <View key={ar.type} style={styles.addRuleItem}>
+                    {i > 0 && (
+                      <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>
+                    )}
+                    <Pressable
+                      onPress={() => handleAddRule(ar.type)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Add ${ar.label} automation`}
+                    >
+                      <Text variant="body" color={colors.fg}>
+                        {ar.label.toUpperCase()}
+                      </Text>
+                    </Pressable>
+                  </View>
                 ))}
               </View>
+              <Divider />
             </View>
           ) : null
         }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text variant="bodyLarge">No automations configured</Text>
-            <Text variant="bodySmall" style={styles.emptyHint}>
-              Add rules above to automate your analytics workflow
-            </Text>
-          </View>
+          <EmptyState message="NO RULES." />
         }
+        renderItem={({ item }) => (
+          <AutomationCard
+            item={item}
+            onToggle={handleToggle}
+            onDelete={handleDelete}
+          />
+        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
 
-      <Snackbar visible={!!error} onDismiss={() => {}} duration={4000}>
-        {error}
-      </Snackbar>
-    </View>
+      {/* Error banner */}
+      {error && (
+        <View style={styles.errorBanner}>
+          <Text variant="caption" color={colors.bg}>{error.toUpperCase()}</Text>
+        </View>
+      )}
+    </SafeAreaView>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { padding: spacing.md, paddingBottom: spacing.xxl },
-  card: { marginBottom: spacing.sm, borderRadius: borderRadius.md },
-  cardContent: { paddingVertical: spacing.sm },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitleArea: { flex: 1, marginRight: spacing.md },
-  description: { color: appTheme.colors.textSecondary, marginTop: 2 },
-  triggered: { color: appTheme.colors.textTertiary, marginTop: spacing.xs },
-  addSection: { marginBottom: spacing.lg },
-  addTitle: { marginBottom: spacing.sm },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { marginBottom: spacing.xs },
-  empty: { alignItems: 'center', paddingTop: spacing.xxl },
-  emptyHint: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
+  safe: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  list: {
+    padding: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+
+  // Add section header
+  addSection: {
+    marginBottom: spacing.md,
+  },
+  addLabel: {
+    marginBottom: spacing.sm,
+  },
+  addRulesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  addRuleItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  // Rule card
+  ruleCard: {
+    gap: spacing.sm,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  cardText: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  triggerLabel: {
+    marginBottom: spacing.xs,
+  },
+  ruleName: {
+    marginBottom: spacing.xs,
+  },
+  lastTriggered: {
+    marginTop: spacing.xs,
+  },
+
+  // Custom toggle — 44×24 pressable, 20×20 thumb
+  toggleOuter: {
+    width: 44,
+    height: 24,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  toggleThumb: {
+    width: 20,
+    height: 20,
+  },
+  toggleThumbOff: {
+    backgroundColor: colors.fgSecondary,
+    alignSelf: 'flex-start',
+    marginLeft: 2,
+  },
+  toggleThumbOn: {
+    backgroundColor: colors.coral,
+    alignSelf: 'flex-end',
+    marginRight: 2,
+  },
+
+  separator: {
+    height: spacing.sm,
+  },
+
+  // Error banner
+  errorBanner: {
+    position: 'absolute',
+    bottom: spacing.xl,
+    alignSelf: 'center',
+    backgroundColor: colors.fg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
 });

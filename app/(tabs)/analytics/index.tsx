@@ -1,30 +1,334 @@
 import { useEffect, useCallback } from 'react';
-import { View, ScrollView, StyleSheet, Dimensions, Alert, Platform } from 'react-native';
-import {
-  Text,
-  Card,
-  Chip,
-  SegmentedButtons,
-  ActivityIndicator,
-  Button,
-  useTheme,
-} from 'react-native-paper';
+import { View, ScrollView, StyleSheet, Dimensions, Alert, Pressable, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineChart } from 'react-native-chart-kit';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import { useAnalyticsStore } from '../../../lib/stores/analytics';
+import { useAnalyticsInsightsStore } from '../../../lib/stores/analytics-insights';
 import { useSignatureStore } from '../../../lib/stores/signatures';
-import { spacing, borderRadius } from '../../../lib/constants/theme';
-import { appTheme } from '../../../lib/theme';
+import {
+  Text,
+  ScreenHeader,
+  Stat,
+  Divider,
+  ListItem,
+  EmptyState,
+} from '../../../components/ui';
+import { colors, spacing } from '../../../lib/constants/design';
 import type { BreakdownItem, LinkSummary, BannerPerformance } from '../../../lib/types/analytics';
+import type { InsightRecord, InsightType } from '../../../lib/stores/analytics-insights';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const CHART_PADDING = spacing.lg * 2;
+
+// ─── Export helpers ───────────────────────────────────────────────────────────
+
+async function exportCSV(summary: NonNullable<ReturnType<typeof useAnalyticsStore.getState>['summary']>) {
+  const rows = [
+    ['Date', 'Opens', 'Clicks'],
+    ...summary.dailySeries.map((d) => [d.day, String(d.opens), String(d.clicks)]),
+  ];
+  const csv = rows.map((r) => r.join(',')).join('\n');
+  const csvFile = new File(Paths.cache, 'analytics-export.csv');
+  csvFile.write(csv);
+  if (await Sharing.isAvailableAsync()) {
+    await Sharing.shareAsync(csvFile.uri, {
+      mimeType: 'text/csv',
+      UTI: 'public.comma-separated-values-text',
+    });
+  } else {
+    Alert.alert('Export', 'CSV saved to app cache.');
+  }
+}
+
+async function exportPDF(
+  summary: NonNullable<ReturnType<typeof useAnalyticsStore.getState>['summary']>,
+  dateRange: number
+) {
+  const { totals, dailySeries, deviceBreakdown, emailClientBreakdown, geoBreakdown } = summary;
+  const seriesRows = dailySeries
+    .map((d) => `<tr><td>${d.day}</td><td>${d.opens}</td><td>${d.clicks}</td></tr>`)
+    .join('');
+  const breakdownRows = (items: BreakdownItem[]) =>
+    items.map((i) => `<tr><td>${i.name}</td><td>${i.count}</td></tr>`).join('');
+  const html = `<html><head><style>
+    body{font-family:-apple-system,sans-serif;padding:24px}
+    h1{color:#E8614A}h2{color:#0A0A0A;margin-top:24px}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{text-align:left;padding:6px 12px;border-bottom:1px solid #eee}
+    th{background:#F7F7F7;font-weight:600}
+  </style></head><body>
+    <h1>ANALYTICS REPORT</h1>
+    <p>Period: Last ${dateRange} days</p>
+    <p>Opens: ${totals.opens} (${totals.uniqueOpens} unique) · Clicks: ${totals.clicks} (${totals.uniqueClicks} unique)</p>
+    <h2>DAILY</h2>
+    <table><thead><tr><th>Date</th><th>Opens</th><th>Clicks</th></tr></thead><tbody>${seriesRows}</tbody></table>
+    <h2>DEVICE</h2>
+    <table><thead><tr><th>Device</th><th>Count</th></tr></thead><tbody>${breakdownRows(deviceBreakdown)}</tbody></table>
+    <h2>EMAIL CLIENT</h2>
+    <table><thead><tr><th>Client</th><th>Count</th></tr></thead><tbody>${breakdownRows(emailClientBreakdown)}</tbody></table>
+    <h2>GEOGRAPHIC</h2>
+    <table><thead><tr><th>Country</th><th>Count</th></tr></thead><tbody>${breakdownRows(geoBreakdown)}</tbody></table>
+  </body></html>`;
+  const { uri } = await Print.printToFileAsync({ html });
+  if (await Sharing.isAvailableAsync()) {
+    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+  } else {
+    Alert.alert('Export', 'PDF saved.');
+  }
+}
+
+// ─── Insight type → color mapping ────────────────────────────────────────────
+// win=green, warning=amber, opportunity=violet, action=cyan
+// These specific hex values are specified in the feature requirements.
+
+const INSIGHT_COLORS: Record<InsightType, string> = {
+  win: '#10B981',
+  warning: '#F59E0B',
+  opportunity: '#7C3AED',
+  action: '#06B6D4',
+};
+
+const INSIGHT_LABELS: Record<InsightType, string> = {
+  win: 'WIN',
+  warning: 'WARNING',
+  opportunity: 'OPPORTUNITY',
+  action: 'ACTION',
+};
+
+// ─── AI Insights Section ─────────────────────────────────────────────────────
+
+function AIInsightsSection() {
+  const { insights, isLoading, error, lastGeneratedAt, generateInsights, markAsRead } =
+    useAnalyticsInsightsStore();
+
+  const handleGenerate = useCallback(async () => {
+    try {
+      await generateInsights('30d');
+    } catch {
+      Alert.alert('Error', 'Failed to generate insights. Please try again.');
+    }
+  }, [generateInsights]);
+
+  // Compute "last updated X minutes ago" label
+  const lastUpdatedLabel = lastGeneratedAt
+    ? (() => {
+        const diffMs = Date.now() - new Date(lastGeneratedAt).getTime();
+        const diffMins = Math.floor(diffMs / 60000);
+        if (diffMins < 1) return 'Just now';
+        if (diffMins === 1) return '1 minute ago';
+        if (diffMins < 60) return `${diffMins} minutes ago`;
+        const diffHrs = Math.floor(diffMins / 60);
+        return diffHrs === 1 ? '1 hour ago' : `${diffHrs} hours ago`;
+      })()
+    : null;
+
+  return (
+    <>
+      <Divider />
+      <View style={insightStyles.headerRow}>
+        <Text variant="caption" color={colors.fgSecondary} style={insightStyles.sectionLabel}>
+          AI INSIGHTS
+        </Text>
+        <Pressable onPress={handleGenerate} style={insightStyles.generateBtn}>
+          <Text variant="caption" color={colors.coral}>
+            {isLoading ? 'THINKING…' : 'GENERATE'}
+          </Text>
+        </Pressable>
+      </View>
+
+      {lastUpdatedLabel && (
+        <View style={insightStyles.timestampRow}>
+          <Text variant="caption" color={colors.fgSecondary}>
+            Last updated {lastUpdatedLabel}
+          </Text>
+        </View>
+      )}
+
+      {error && (
+        <View style={insightStyles.errorRow}>
+          <Text variant="caption" color={colors.coral}>
+            {error}
+          </Text>
+        </View>
+      )}
+
+      {/* Loading skeletons — 3 placeholder cards while AI thinks */}
+      {isLoading && (
+        <View style={insightStyles.skeletonContainer} testID="insights-loading">
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={insightStyles.skeletonCard}>
+              <View style={insightStyles.skeletonLine} />
+              <View style={[insightStyles.skeletonLine, insightStyles.skeletonLineShort]} />
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* Insight cards */}
+      {!isLoading && insights.length > 0 && (
+        <View style={insightStyles.insightList} testID="insights-list">
+          {insights.map((ins) => (
+            <InsightCard key={ins.id} insight={ins} onPress={() => markAsRead(ins.id)} />
+          ))}
+        </View>
+      )}
+
+      {/* Empty state — only show when not loading and not yet generated */}
+      {!isLoading && insights.length === 0 && !error && lastGeneratedAt === null && (
+        <View style={insightStyles.emptyRow}>
+          <Text variant="caption" color={colors.fgSecondary}>
+            TAP GENERATE TO ANALYZE YOUR LAST 30 DAYS.
+          </Text>
+        </View>
+      )}
+    </>
+  );
+}
+
+// ─── Insight Card ─────────────────────────────────────────────────────────────
+
+function InsightCard({ insight, onPress }: { insight: InsightRecord; onPress: () => void }) {
+  const accentColor = INSIGHT_COLORS[insight.type];
+  const typeLabel = INSIGHT_LABELS[insight.type];
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        insightStyles.card,
+        { borderLeftColor: accentColor },
+        pressed && insightStyles.cardPressed,
+        insight.isRead && insightStyles.cardRead,
+      ]}
+      testID={`insight-card-${insight.id}`}
+    >
+      <View style={insightStyles.cardHeader}>
+        <Text
+          variant="caption"
+          style={[insightStyles.typeLabel, { color: accentColor }]}
+        >
+          {typeLabel}
+        </Text>
+        {!insight.isRead && <View style={[insightStyles.unreadDot, { backgroundColor: accentColor }]} />}
+      </View>
+      <Text variant="title" style={insightStyles.insightTitle}>
+        {insight.title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={insightStyles.insightDesc}>
+        {insight.description}
+      </Text>
+      {insight.suggestedAction && (
+        <View style={insightStyles.actionChip}>
+          <Text variant="caption" color={colors.coral}>
+            {insight.suggestedAction}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const insightStyles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  sectionLabel: {},
+  generateBtn: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 0.5,
+    borderColor: colors.coral,
+  },
+  timestampRow: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xs,
+  },
+  errorRow: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  skeletonContainer: {
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
+  skeletonCard: {
+    padding: spacing.md,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.border,
+    gap: spacing.sm,
+  },
+  skeletonLine: {
+    height: 12,
+    backgroundColor: colors.surface,
+    width: '80%',
+  },
+  skeletonLineShort: {
+    width: '55%',
+  },
+  insightList: {
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
+  emptyRow: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  // Card
+  card: {
+    padding: spacing.md,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    borderLeftWidth: 3,
+    gap: spacing.xs,
+  },
+  cardPressed: {
+    opacity: 0.75,
+  },
+  cardRead: {
+    opacity: 0.65,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  typeLabel: {
+    letterSpacing: 1.5,
+  },
+  unreadDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  insightTitle: {
+    fontWeight: '600',
+  },
+  insightDesc: {
+    lineHeight: 20,
+  },
+  actionChip: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 0.5,
+    borderColor: colors.coral,
+    marginTop: spacing.xs,
+  },
+});
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AnalyticsScreen() {
-  const { colors } = useTheme();
-
   const summary = useAnalyticsStore((s) => s.summary);
   const selectedSignatureId = useAnalyticsStore((s) => s.selectedSignatureId);
   const dateRange = useAnalyticsStore((s) => s.dateRange);
@@ -37,123 +341,59 @@ export default function AnalyticsScreen() {
   const signatures = useSignatureStore((s) => s.signatures);
   const loadSignatures = useSignatureStore((s) => s.loadSignatures);
 
-  // Load data on mount
   useEffect(() => {
     loadSignatures();
     loadSummary();
   }, [loadSignatures, loadSummary]);
 
-  // Reload when filters change
   useEffect(() => {
     loadSummary();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSignatureId, dateRange]);
 
-  // --- Export CSV ---
-  const handleExportCSV = useCallback(async () => {
+  const handleExport = useCallback(async () => {
     if (!summary) return;
-
-    const rows = [
-      ['Date', 'Opens', 'Clicks'],
-      ...summary.dailySeries.map((d) => [d.day, String(d.opens), String(d.clicks)]),
-    ];
-    const csv = rows.map((r) => r.join(',')).join('\n');
-    const csvFile = new File(Paths.cache, 'analytics-export.csv');
-    csvFile.write(csv);
-
-    if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(csvFile.uri, {
-        mimeType: 'text/csv',
-        UTI: 'public.comma-separated-values-text',
-      });
-    } else {
-      Alert.alert('Export', 'CSV saved to app cache.');
-    }
-  }, [summary]);
-
-  // --- Export PDF ---
-  const handleExportPDF = useCallback(async () => {
-    if (!summary) return;
-
-    const { totals, dailySeries, deviceBreakdown, emailClientBreakdown, geoBreakdown } = summary;
-
-    const seriesRows = dailySeries
-      .map((d) => `<tr><td>${d.day}</td><td>${d.opens}</td><td>${d.clicks}</td></tr>`)
-      .join('');
-
-    const breakdownRows = (items: BreakdownItem[]) =>
-      items.map((i) => `<tr><td>${i.name}</td><td>${i.count}</td></tr>`).join('');
-
-    const html = `
-      <html><head><style>
-        body { font-family: -apple-system, sans-serif; padding: 24px; }
-        h1 { color: #2563EB; } h2 { color: #334155; margin-top: 24px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        th, td { text-align: left; padding: 6px 12px; border-bottom: 1px solid #E2E8F0; }
-        th { background: #F1F5F9; font-weight: 600; }
-        .summary { display: flex; gap: 24px; margin: 16px 0; }
-        .stat { text-align: center; }
-        .stat-value { font-size: 28px; font-weight: bold; color: #2563EB; }
-        .stat-label { color: #64748B; font-size: 13px; }
-      </style></head><body>
-        <h1>Email Siggy Analytics Report</h1>
-        <p>Period: Last ${dateRange} days</p>
-        <div class="summary">
-          <div class="stat"><div class="stat-value">${totals.opens}</div><div class="stat-label">Opens (${totals.uniqueOpens} unique)</div></div>
-          <div class="stat"><div class="stat-value">${totals.clicks}</div><div class="stat-label">Clicks (${totals.uniqueClicks} unique)</div></div>
-        </div>
-        <h2>Daily Breakdown</h2>
-        <table><thead><tr><th>Date</th><th>Opens</th><th>Clicks</th></tr></thead><tbody>${seriesRows}</tbody></table>
-        <h2>Device Breakdown</h2>
-        <table><thead><tr><th>Device</th><th>Count</th></tr></thead><tbody>${breakdownRows(deviceBreakdown)}</tbody></table>
-        <h2>Email Client Breakdown</h2>
-        <table><thead><tr><th>Client</th><th>Count</th></tr></thead><tbody>${breakdownRows(emailClientBreakdown)}</tbody></table>
-        <h2>Geographic Breakdown</h2>
-        <table><thead><tr><th>Country</th><th>Count</th></tr></thead><tbody>${breakdownRows(geoBreakdown)}</tbody></table>
-      </body></html>
-    `;
-
-    const { uri } = await Print.printToFileAsync({ html });
-
-    if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
-    } else {
-      Alert.alert('Export', 'PDF saved.');
-    }
+    Alert.alert('Export', 'Choose format', [
+      { text: 'CSV', onPress: () => exportCSV(summary) },
+      { text: 'PDF', onPress: () => exportPDF(summary, dateRange) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   }, [summary, dateRange]);
 
-  // --- Loading state ---
+  // ── Loading ──
   if (isLoading && !summary) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator testID="analytics-loading" size="large" />
-      </View>
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
+        <View style={styles.centered}>
+          <ActivityIndicator testID="analytics-loading" size="large" color={colors.coral} />
+        </View>
+      </SafeAreaView>
     );
   }
 
-  // --- Error state ---
+  // ── Error ──
   if (error && !summary) {
     return (
-      <View style={styles.centered}>
-        <Text variant="bodyLarge" style={{ color: colors.error }}>
-          {error}
-        </Text>
-      </View>
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
+        <View style={styles.centered}>
+          <Text variant="body" color={colors.coral}>{error}</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
-  // --- Empty state ---
+  // ── Empty ──
   if (!summary) {
     return (
-      <View style={styles.centered}>
-        <Text variant="headlineSmall">No Analytics Data</Text>
-        <Text variant="bodyMedium" style={styles.subtext}>
-          Analytics will appear here once your signatures start receiving views.
-        </Text>
-      </View>
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
+        <EmptyState message={'NO DATA\nYET.'} />
+      </SafeAreaView>
     );
   }
 
-  // --- Data state ---
   const {
     totals,
     dailySeries,
@@ -164,454 +404,318 @@ export default function AnalyticsScreen() {
     bannerPerformance,
   } = summary;
 
-  // Prepare chart data: last 7 data points
+  // Chart data — last 7 points
   const chartSlice = dailySeries.slice(-7);
-  const chartLabels = chartSlice.map((d) => d.day.slice(5)); // "MM-DD"
+  const chartLabels = chartSlice.map((d) => d.day.slice(5));
   const opensData = chartSlice.map((d) => d.opens);
   const clicksData = chartSlice.map((d) => d.clicks);
 
   const chartData = {
     labels: chartLabels,
     datasets: [
-      {
-        data: opensData.length > 0 ? opensData : [0],
-        color: () => colors.primary,
-        strokeWidth: 2,
-      },
-      {
-        data: clicksData.length > 0 ? clicksData : [0],
-        color: () => colors.tertiary,
-        strokeWidth: 2,
-      },
+      { data: opensData.length > 0 ? opensData : [0], color: () => colors.fg, strokeWidth: 2 },
+      { data: clicksData.length > 0 ? clicksData : [0], color: () => colors.coral, strokeWidth: 2 },
     ],
-    legend: ['Opens', 'Clicks'],
+    legend: ['OPENS', 'CLICKS'],
   };
 
   const chartConfig = {
-    backgroundGradientFrom: colors.surface,
-    backgroundGradientTo: colors.surface,
-    decimalCount: 0,
-    color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
-    labelColor: () => colors.onSurfaceVariant,
-    propsForDots: {
-      r: '4',
-    },
+    backgroundGradientFrom: colors.bg,
+    backgroundGradientTo: colors.bg,
+    decimalPlaces: 0,
+    color: (opacity = 1) => `rgba(10,10,10,${opacity})`,
+    labelColor: () => colors.fgSecondary,
+    propsForDots: { r: '3', fill: colors.fg },
+    propsForBackgroundLines: { stroke: colors.border },
   };
 
-  // Sparkline config — minimal chart for summary cards
-  const sparklineConfig = {
-    backgroundGradientFrom: 'transparent',
-    backgroundGradientTo: 'transparent',
-    fillShadowGradientFrom: 'transparent',
-    fillShadowGradientTo: 'transparent',
-    color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
-    strokeWidth: 1.5,
-    propsForDots: { r: '0' },
-    propsForBackgroundLines: { stroke: 'transparent' },
-  };
+  // Click rate
+  const clickRate =
+    totals.opens > 0 ? `${((totals.clicks / totals.opens) * 100).toFixed(1)}%` : '—';
 
-  // Compute percent change (current half vs previous half of series)
-  function computeTrend(series: number[]): number | null {
-    if (series.length < 2) return null;
-    const mid = Math.floor(series.length / 2);
-    const prevHalf = series.slice(0, mid);
-    const currHalf = series.slice(mid);
-    const prevSum = prevHalf.reduce((a, b) => a + b, 0);
-    const currSum = currHalf.reduce((a, b) => a + b, 0);
-    if (prevSum === 0) return currSum > 0 ? 100 : 0;
-    return Math.round(((currSum - prevSum) / prevSum) * 100);
-  }
-
-  const opensTrend = computeTrend(dailySeries.map((d) => d.opens));
-  const clicksTrend = computeTrend(dailySeries.map((d) => d.clicks));
+  // Date range options
+  const DATE_RANGES: Array<{ value: number; label: string }> = [
+    { value: 7, label: '7D' },
+    { value: 30, label: '30D' },
+    { value: 90, label: '90D' },
+  ];
 
   return (
-    <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-    >
-      {/* Header */}
-      <View style={styles.headerRow}>
-        <Text variant="headlineSmall" style={styles.header}>
-          Analytics
-        </Text>
-        <View style={styles.exportRow}>
-          <Button
-            mode="outlined"
-            compact
-            onPress={handleExportCSV}
-            icon="file-delimited"
-            style={styles.exportBtn}
-          >
-            CSV
-          </Button>
-          <Button
-            mode="outlined"
-            compact
-            onPress={handleExportPDF}
-            icon="file-document"
-            style={styles.exportBtn}
-          >
-            PDF
-          </Button>
-        </View>
-      </View>
-
-      {/* Signature Filter */}
+    <SafeAreaView style={styles.safe}>
+      <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
       <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterRow}
-        contentContainerStyle={styles.filterContent}
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
       >
-        <Chip
-          selected={selectedSignatureId === null}
-          onPress={() => setSignatureFilter(null)}
-          style={styles.chip}
+        {/* ── Signature filter ──────────────────────────────────────────── */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
         >
-          All Signatures
-        </Chip>
-        {signatures.map((sig) => (
-          <Chip
-            key={sig.id}
-            selected={selectedSignatureId === sig.id}
-            onPress={() => setSignatureFilter(sig.id)}
-            style={styles.chip}
-          >
-            {sig.name}
-          </Chip>
-        ))}
+          <Pressable onPress={() => setSignatureFilter(null)}>
+            <Text
+              variant="body"
+              color={selectedSignatureId === null ? colors.fg : colors.fgSecondary}
+            >
+              ALL
+            </Text>
+          </Pressable>
+          {signatures.map((sig, i) => (
+            <View key={sig.id} style={styles.filterItem}>
+              <Text variant="body" color={colors.coral}>{' · '}</Text>
+              <Pressable onPress={() => setSignatureFilter(sig.id)}>
+                <Text
+                  variant="body"
+                  color={selectedSignatureId === sig.id ? colors.fg : colors.fgSecondary}
+                >
+                  {sig.name.toUpperCase()}
+                </Text>
+              </Pressable>
+            </View>
+          ))}
+        </ScrollView>
+
+        {/* ── Date range ────────────────────────────────────────────────── */}
+        <View style={styles.dateRangeRow}>
+          {DATE_RANGES.map((dr, i) => (
+            <View key={dr.value} style={styles.dateRangeItem}>
+              {i > 0 && <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>}
+              <Pressable onPress={() => setDateRange(dr.value)}>
+                <Text
+                  variant="body"
+                  color={dateRange === dr.value ? colors.coral : colors.fgSecondary}
+                >
+                  {dr.label}
+                </Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+
+        <Divider />
+
+        {/* ── Stats row ─────────────────────────────────────────────────── */}
+        <View style={styles.statsRow}>
+          <View style={styles.statWrap}>
+            <Stat value={totals.opens.toLocaleString()} label="OPENS" />
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statWrap}>
+            <Stat value={totals.clicks.toLocaleString()} label="CLICKS" coral />
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statWrap}>
+            <Stat value={clickRate} label="CTR" />
+          </View>
+        </View>
+
+        <Divider />
+
+        {/* ── Daily trend chart ──────────────────────────────────────────── */}
+        {chartSlice.length > 0 && (
+          <View style={styles.chartSection}>
+            <Text variant="caption" color={colors.fgSecondary} style={styles.chartLabel}>
+              DAILY TREND
+            </Text>
+            <View style={styles.chartWrap}>
+              <LineChart
+                data={chartData}
+                width={SCREEN_WIDTH - spacing.md * 2}
+                height={200}
+                chartConfig={chartConfig}
+                bezier
+                withInnerLines={true}
+                withOuterLines={false}
+                style={styles.chart}
+              />
+            </View>
+          </View>
+        )}
+
+        {/* ── Banner performance ────────────────────────────────────────── */}
+        {bannerPerformance.length > 0 && (
+          <>
+            <Divider />
+            <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+              BANNER PERFORMANCE
+            </Text>
+            {bannerPerformance.map((banner: BannerPerformance) => (
+              <ListItem
+                key={banner.id}
+                title={banner.prompt}
+                subtitle={`${banner.impressions.toLocaleString()} IMPRESSIONS · ${banner.clicks.toLocaleString()} CLICKS`}
+                rightText={`${banner.ctr}%`}
+                showArrow={false}
+              />
+            ))}
+          </>
+        )}
+
+        {/* ── Top links ─────────────────────────────────────────────────── */}
+        {topLinks.length > 0 && (
+          <>
+            <Divider />
+            <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+              TOP LINKS
+            </Text>
+            {topLinks.map((link: LinkSummary, i: number) => (
+              <ListItem
+                key={`${link.url}-${i}`}
+                title={link.label ?? link.url}
+                subtitle={link.label ? link.url : undefined}
+                rightText={String(link.clicks)}
+                showArrow={false}
+              />
+            ))}
+          </>
+        )}
+
+        {/* ── Geographic breakdown ──────────────────────────────────────── */}
+        {geoBreakdown.length > 0 && (
+          <>
+            <Divider />
+            <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+              GEOGRAPHIC
+            </Text>
+            {geoBreakdown.map((item: BreakdownItem) => (
+              <ListItem
+                key={item.name}
+                title={item.name.toUpperCase()}
+                rightText={String(item.count)}
+                showArrow={false}
+              />
+            ))}
+          </>
+        )}
+
+        {/* ── Device breakdown ──────────────────────────────────────────── */}
+        {deviceBreakdown.length > 0 && (
+          <>
+            <Divider />
+            <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+              DEVICE
+            </Text>
+            {deviceBreakdown.map((item: BreakdownItem) => (
+              <ListItem
+                key={item.name}
+                title={item.name.toUpperCase()}
+                rightText={String(item.count)}
+                showArrow={false}
+              />
+            ))}
+          </>
+        )}
+
+        {/* ── Email client breakdown ────────────────────────────────────── */}
+        {emailClientBreakdown.length > 0 && (
+          <>
+            <Divider />
+            <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+              EMAIL CLIENT
+            </Text>
+            {emailClientBreakdown.map((item: BreakdownItem) => (
+              <ListItem
+                key={item.name}
+                title={item.name.toUpperCase()}
+                rightText={String(item.count)}
+                showArrow={false}
+              />
+            ))}
+          </>
+        )}
+
+        <View style={styles.bottomPad} />
       </ScrollView>
-
-      {/* Date Range Toggle */}
-      <SegmentedButtons
-        value={String(dateRange)}
-        onValueChange={(val) => setDateRange(Number(val))}
-        buttons={[
-          { value: '7', label: '7d' },
-          { value: '30', label: '30d' },
-          { value: '90', label: '90d' },
-        ]}
-        style={styles.segmented}
-      />
-
-      {/* Summary Cards with Sparklines + Trend */}
-      <View style={styles.cardRow}>
-        <SummaryCard
-          label="Opens"
-          value={totals.opens}
-          uniqueValue={totals.uniqueOpens}
-          color={colors.primary}
-          sparkData={dailySeries.map((d) => d.opens)}
-          sparkConfig={sparklineConfig}
-          trend={opensTrend}
-        />
-        <SummaryCard
-          label="Clicks"
-          value={totals.clicks}
-          uniqueValue={totals.uniqueClicks}
-          color={colors.tertiary}
-          sparkData={dailySeries.map((d) => d.clicks)}
-          sparkConfig={sparklineConfig}
-          trend={clicksTrend}
-        />
-      </View>
-
-      {/* Daily Trend Chart */}
-      {chartSlice.length > 0 && (
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text variant="titleMedium" style={styles.cardTitle}>
-              Daily Trend
-            </Text>
-            <LineChart
-              data={chartData}
-              width={SCREEN_WIDTH - CHART_PADDING - spacing.lg}
-              height={220}
-              chartConfig={chartConfig}
-              bezier
-              style={styles.chart}
-            />
-          </Card.Content>
-        </Card>
-      )}
-
-      {/* Banner Performance */}
-      {bannerPerformance.length > 0 && (
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text variant="titleMedium" style={styles.cardTitle}>
-              Banner Performance
-            </Text>
-            {bannerPerformance.map((banner) => (
-              <BannerRow key={banner.id} banner={banner} />
-            ))}
-          </Card.Content>
-        </Card>
-      )}
-
-      {/* Top Links */}
-      {topLinks.length > 0 && (
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text variant="titleMedium" style={styles.cardTitle}>
-              Top Links
-            </Text>
-            {topLinks.map((link, i) => (
-              <LinkRow key={`${link.url}-${i}`} link={link} />
-            ))}
-          </Card.Content>
-        </Card>
-      )}
-
-      {/* Geographic Breakdown */}
-      {geoBreakdown.length > 0 && (
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text variant="titleMedium" style={styles.cardTitle}>
-              Geographic Breakdown
-            </Text>
-            {geoBreakdown.map((item) => (
-              <BreakdownRow key={item.name} item={item} />
-            ))}
-          </Card.Content>
-        </Card>
-      )}
-
-      {/* Device Breakdown */}
-      {deviceBreakdown.length > 0 && (
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text variant="titleMedium" style={styles.cardTitle}>
-              Device Breakdown
-            </Text>
-            {deviceBreakdown.map((item) => (
-              <BreakdownRow key={item.name} item={item} />
-            ))}
-          </Card.Content>
-        </Card>
-      )}
-
-      {/* Email Client Breakdown */}
-      {emailClientBreakdown.length > 0 && (
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text variant="titleMedium" style={styles.cardTitle}>
-              Email Client Breakdown
-            </Text>
-            {emailClientBreakdown.map((item) => (
-              <BreakdownRow key={item.name} item={item} />
-            ))}
-          </Card.Content>
-        </Card>
-      )}
-    </ScrollView>
+    </SafeAreaView>
   );
 }
 
-// ─── Sub-components ──────────────────────────────────────────────────────────
-
-function SummaryCard({
-  label,
-  value,
-  uniqueValue,
-  color,
-  sparkData,
-  sparkConfig,
-  trend,
-}: {
-  label: string;
-  value: number;
-  uniqueValue: number;
-  color: string;
-  sparkData: number[];
-  sparkConfig: object;
-  trend: number | null;
-}) {
-  const hasSparkData = sparkData.length >= 2 && sparkData.some((v) => v > 0);
-  const trendColor =
-    trend !== null && trend >= 0 ? appTheme.colors.successDark : appTheme.colors.error;
-  const trendPrefix = trend !== null && trend >= 0 ? '+' : '';
-
-  return (
-    <Card style={styles.summaryCard}>
-      <Card.Content style={styles.summaryCardContent}>
-        <Text variant="headlineMedium" style={{ color }}>
-          {value.toLocaleString()}
-        </Text>
-        <Text variant="bodySmall" style={styles.summaryLabel}>
-          {label} ({uniqueValue.toLocaleString()} unique)
-        </Text>
-        {trend !== null && (
-          <Text variant="labelSmall" style={{ color: trendColor, marginTop: 2 }}>
-            {trendPrefix}
-            {trend}%
-          </Text>
-        )}
-        {hasSparkData && (
-          <LineChart
-            data={{
-              labels: [],
-              datasets: [{ data: sparkData.length > 0 ? sparkData : [0] }],
-            }}
-            width={120}
-            height={40}
-            chartConfig={sparkConfig}
-            withHorizontalLabels={false}
-            withVerticalLabels={false}
-            withDots={false}
-            withInnerLines={false}
-            withOuterLines={false}
-            bezier
-            style={styles.sparkline}
-          />
-        )}
-      </Card.Content>
-    </Card>
-  );
-}
-
-function BannerRow({ banner }: { banner: BannerPerformance }) {
-  return (
-    <View style={styles.listRow}>
-      <View style={styles.listRowText}>
-        <Text variant="bodyMedium" numberOfLines={1}>
-          {banner.prompt}
-        </Text>
-        <Text variant="bodySmall" style={styles.subtext}>
-          {banner.impressions.toLocaleString()} impressions · {banner.clicks.toLocaleString()}{' '}
-          clicks
-        </Text>
-      </View>
-      <Text variant="titleSmall" style={styles.ctrBadge}>
-        {banner.ctr}% CTR
-      </Text>
-    </View>
-  );
-}
-
-function LinkRow({ link }: { link: LinkSummary }) {
-  return (
-    <View style={styles.listRow}>
-      <View style={styles.listRowText}>
-        <Text variant="bodyMedium" numberOfLines={1}>
-          {link.label ?? link.url}
-        </Text>
-        {link.label && (
-          <Text variant="bodySmall" style={styles.subtext} numberOfLines={1}>
-            {link.url}
-          </Text>
-        )}
-      </View>
-      <Text variant="titleSmall">{link.clicks}</Text>
-    </View>
-  );
-}
-
-function BreakdownRow({ item }: { item: BreakdownItem }) {
-  return (
-    <View style={styles.listRow}>
-      <Text variant="bodyMedium" style={styles.listRowText}>
-        {item.name}
-      </Text>
-      <Text variant="titleSmall">{item.count}</Text>
-    </View>
-  );
-}
-
-// ─── Styles ──────────────────────────────────────────────────────────────────
+// ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  screen: {
+  safe: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  scroll: {
     flex: 1,
   },
   content: {
-    padding: spacing.lg,
     paddingBottom: spacing.xxl,
   },
   centered: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
     padding: spacing.lg,
   },
-  headerRow: {
+
+  // Signature filter
+  filterRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  header: {},
-  exportRow: {
-    flexDirection: 'row',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     gap: spacing.xs,
   },
-  exportBtn: {
-    borderRadius: borderRadius.sm,
-  },
-  filterRow: {
-    marginBottom: spacing.md,
-  },
-  filterContent: {
-    gap: spacing.sm,
-  },
-  chip: {
-    marginRight: spacing.xs,
-  },
-  segmented: {
-    marginBottom: spacing.lg,
-  },
-  cardRow: {
+  filterItem: {
     flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  summaryCard: {
-    flex: 1,
-    borderRadius: borderRadius.md,
-  },
-  summaryCardContent: {
     alignItems: 'center',
+  },
+
+  // Date range
+  dateRangeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  dateRangeItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  // Stats
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.lg,
+  },
+  statWrap: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 40,
+    backgroundColor: colors.border,
+  },
+
+  // Chart
+  chartSection: {
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
-  summaryLabel: {
-    color: appTheme.colors.textSecondary,
-    marginTop: spacing.xs,
+  chartLabel: {
+    marginBottom: spacing.sm,
   },
-  sparkline: {
-    marginTop: spacing.xs,
-    paddingRight: 0,
-    borderRadius: 0,
-  },
-  card: {
-    marginBottom: spacing.md,
-    borderRadius: borderRadius.md,
-  },
-  cardTitle: {
-    marginBottom: spacing.md,
+  chartWrap: {
+    marginLeft: -spacing.xs,
   },
   chart: {
-    borderRadius: borderRadius.md,
-    marginTop: spacing.sm,
+    paddingRight: 0,
   },
-  listRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+
+  // Sections
+  sectionLabel: {
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: appTheme.colors.border,
   },
-  listRowText: {
-    flex: 1,
-    marginRight: spacing.md,
-  },
-  ctrBadge: {
-    color: appTheme.colors.primary,
-    fontWeight: '600',
-  },
-  subtext: {
-    color: appTheme.colors.textSecondary,
-    marginTop: spacing.xs,
+
+  bottomPad: {
+    height: spacing.xxl,
   },
 });

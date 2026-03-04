@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, FlatList, StyleSheet, Alert } from 'react-native';
-import {
-  Text,
-  Card,
-  FAB,
-  Chip,
-  ActivityIndicator,
-  SegmentedButtons,
-  useTheme,
-} from 'react-native-paper';
+import { View, FlatList, StyleSheet, Alert, ActivityIndicator, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../../lib/stores/campaigns';
-import { spacing, borderRadius, theme as appTheme } from '../../../lib/constants/theme';
+import {
+  Text,
+  ScreenHeader,
+  Card,
+  Divider,
+  EmptyState,
+} from '../../../components/ui';
+import { colors, spacing } from '../../../lib/constants/design';
 import type { CampaignRecord, CampaignStatus } from '../../../lib/types/campaign';
+
+// ─── Filter tabs ──────────────────────────────────────────────────────────────
 
 type FilterTab = 'active' | 'scheduled' | 'completed';
 
@@ -22,9 +23,69 @@ const STATUS_MAP: Record<FilterTab, CampaignStatus[]> = {
   completed: ['completed', 'paused'],
 };
 
+const FILTER_TABS: Array<{ value: FilterTab; label: string }> = [
+  { value: 'active', label: 'ACTIVE' },
+  { value: 'scheduled', label: 'SCHEDULED' },
+  { value: 'completed', label: 'COMPLETED' },
+];
+
+// ─── Campaign card ────────────────────────────────────────────────────────────
+
+function CampaignCard({
+  item,
+  onPress,
+  onLongPress,
+}: {
+  item: CampaignRecord;
+  onPress: () => void;
+  onLongPress: () => void;
+}) {
+  const isScheduled = item.status === 'scheduled';
+
+  const scheduleDate =
+    (item.scheduleRules as any)?.startDate
+      ? new Date((item.scheduleRules as any).startDate).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        }).toUpperCase()
+      : null;
+
+  return (
+    <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button">
+      <Card padding={spacing.md}>
+        <View style={styles.cardHeader}>
+          <Text variant="title" style={styles.campaignName} numberOfLines={1}>
+            {item.name.toUpperCase()}
+          </Text>
+          {isScheduled && (
+            <Text variant="caption" color={colors.coral}>
+              SCHEDULED
+            </Text>
+          )}
+        </View>
+        {scheduleDate && (
+          <Text variant="caption" color={colors.fgSecondary} style={styles.schedDate}>
+            {scheduleDate}
+          </Text>
+        )}
+        {item.description ? (
+          <Text variant="body" color={colors.fgSecondary} numberOfLines={1} style={styles.desc}>
+            {item.description}
+          </Text>
+        ) : null}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.meta}>
+          {item.contentType.toUpperCase()} · {item.scheduleType.replace('_', ' ').toUpperCase()}
+        </Text>
+      </Card>
+    </Pressable>
+  );
+}
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
+
 export default function CampaignsScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const { campaigns, isLoading, error, loadCampaigns, deleteCampaign } = useCampaignStore();
   const [tab, setTab] = useState<FilterTab>('active');
   const [refreshing, setRefreshing] = useState(false);
@@ -44,17 +105,6 @@ export default function CampaignsScreen() {
     setRefreshing(false);
   }, [loadCampaigns]);
 
-  const handleCreate = useCallback(() => {
-    router.push('/campaign/create');
-  }, [router]);
-
-  const handlePress = useCallback(
-    (id: string) => {
-      router.push(`/campaign/${id}`);
-    },
-    [router]
-  );
-
   const handleDelete = useCallback(
     (id: string, name: string) => {
       Alert.alert('Delete Campaign', `Delete "${name}"? This cannot be undone.`, [
@@ -65,146 +115,132 @@ export default function CampaignsScreen() {
     [deleteCampaign]
   );
 
-  const statusColor = (status: CampaignStatus) => {
-    switch (status) {
-      case 'active':
-        return appTheme.colors.successDark;
-      case 'scheduled':
-        return appTheme.colors.primary;
-      case 'completed':
-        return appTheme.colors.textSecondary;
-      case 'paused':
-        return appTheme.colors.warning;
-      default:
-        return appTheme.colors.textTertiary;
-    }
-  };
-
-  const renderItem = useCallback(
-    ({ item }: { item: CampaignRecord }) => (
-      <Card
-        style={styles.card}
-        onPress={() => handlePress(item.id)}
-        onLongPress={() => handleDelete(item.id, item.name)}
-        mode="outlined"
-      >
-        <Card.Content>
-          <Text variant="titleSmall" numberOfLines={1}>
-            {item.name}
-          </Text>
-          {item.description && (
-            <Text variant="bodySmall" numberOfLines={1} style={styles.desc}>
-              {item.description}
-            </Text>
-          )}
-          <View style={styles.metaRow}>
-            <Chip compact textStyle={styles.chipText}>
-              {item.contentType}
-            </Chip>
-            <Chip compact textStyle={styles.chipText}>
-              {item.scheduleType.replace('_', ' ')}
-            </Chip>
-            <Chip
-              compact
-              textStyle={[styles.chipText, { color: statusColor(item.status) }]}
-              style={{ borderColor: statusColor(item.status) }}
-              mode="outlined"
-            >
-              {item.status}
-            </Chip>
-          </View>
-        </Card.Content>
-      </Card>
-    ),
-    [handlePress, handleDelete]
-  );
-
   if (isLoading && campaigns.length === 0) {
     return (
-      <View style={styles.centered} testID="campaigns-loading">
-        <ActivityIndicator size="large" />
-      </View>
+      <SafeAreaView style={styles.safe} testID="campaigns-loading">
+        <ScreenHeader
+          title="CAMPAIGNS"
+          action={{ label: 'NEW', onPress: () => router.push('/campaign/create') }}
+        />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.coral} />
+        </View>
+      </SafeAreaView>
     );
   }
 
   if (error && campaigns.length === 0) {
     return (
-      <View style={styles.centered}>
-        <Text variant="bodyLarge" style={{ color: theme.colors.error }}>
-          {error}
-        </Text>
-      </View>
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader
+          title="CAMPAIGNS"
+          action={{ label: 'NEW', onPress: () => router.push('/campaign/create') }}
+        />
+        <View style={styles.centered}>
+          <Text variant="body" color={colors.coral}>{error}</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.tabBar}>
-        <SegmentedButtons
-          value={tab}
-          onValueChange={(v) => setTab(v as FilterTab)}
-          buttons={[
-            { value: 'active', label: 'Active' },
-            { value: 'scheduled', label: 'Scheduled' },
-            { value: 'completed', label: 'Completed' },
-          ]}
-        />
+    <SafeAreaView style={styles.safe}>
+      <ScreenHeader
+        title="CAMPAIGNS"
+        action={{ label: 'NEW', onPress: () => router.push('/campaign/create') }}
+      />
+
+      {/* ── Filter tabs ─────────────────────────────────────────────────── */}
+      <View style={styles.tabRow}>
+        {FILTER_TABS.map((t, i) => (
+          <View key={t.value} style={styles.tabItem}>
+            {i > 0 && (
+              <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>
+            )}
+            <Pressable onPress={() => setTab(t.value)} accessibilityRole="tab">
+              <Text
+                variant="body"
+                color={tab === t.value ? colors.fg : colors.fgSecondary}
+              >
+                {t.label}
+              </Text>
+            </Pressable>
+          </View>
+        ))}
       </View>
 
-      {filtered.length === 0 ? (
-        <View style={styles.centered}>
-          <Text variant="headlineSmall" style={styles.emptyTitle}>
-            No {tab} campaigns
-          </Text>
-          <Text variant="bodyMedium" style={{ color: theme.colors.secondary }}>
-            {tab === 'active'
-              ? 'Create a campaign to start scheduling.'
-              : `No ${tab} campaigns yet.`}
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
-        />
-      )}
+      <Divider />
 
-      <FAB
-        icon="plus"
-        style={[styles.fab, { backgroundColor: theme.colors.primary }]}
-        onPress={handleCreate}
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <CampaignCard
+            item={item}
+            onPress={() => router.push(`/campaign/${item.id}` as any)}
+            onLongPress={() => handleDelete(item.id, item.name)}
+          />
+        )}
+        contentContainerStyle={styles.list}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        showsVerticalScrollIndicator={false}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListEmptyComponent={
+          <EmptyState message="NO CAMPAIGNS." />
+        }
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  safe: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
   centered: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
     padding: spacing.lg,
   },
-  emptyTitle: { marginBottom: spacing.sm },
-  tabBar: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  list: { padding: spacing.md, paddingBottom: 80 },
-  card: { marginBottom: spacing.md, borderRadius: borderRadius.md },
-  desc: { color: appTheme.colors.textSecondary, marginTop: 2 },
-  metaRow: {
+  tabRow: {
     flexDirection: 'row',
-    gap: spacing.xs,
-    marginTop: spacing.sm,
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  chipText: { fontSize: 11 },
-  fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: spacing.lg,
-    borderRadius: borderRadius.full,
+  tabItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  list: {
+    padding: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  separator: {
+    height: spacing.sm,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  campaignName: {
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  schedDate: {
+    marginBottom: spacing.xs,
+  },
+  desc: {
+    marginBottom: spacing.xs,
+  },
+  meta: {
+    marginTop: spacing.xs,
   },
 });

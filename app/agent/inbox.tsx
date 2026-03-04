@@ -1,18 +1,88 @@
 import { useCallback, useEffect } from 'react';
-import { View, SectionList, StyleSheet } from 'react-native';
-import { Text, ActivityIndicator, Snackbar } from 'react-native-paper';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { View, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAgentTasksStore } from '../../lib/stores/agent-tasks';
 import type { AgentTask } from '../../lib/stores/agent-tasks';
-import { TaskCard } from '../../lib/components/TaskCard';
-import { appTheme } from '../../lib/theme';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import {
+  Text,
+  ScreenHeader,
+  Card,
+  Button,
+  Divider,
+  EmptyState,
+} from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
+
+// ─── Task card ────────────────────────────────────────────────────────────────
+
+function TaskCard({
+  task,
+  onApprove,
+  onReject,
+}: {
+  task: AgentTask;
+  onApprove: (id: string) => void;
+  onReject: (id: string) => void;
+}) {
+  const isPending = task.status === 'pending';
+
+  const timestamp = new Date(task.createdAt).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).toUpperCase();
+
+  return (
+    <Card padding={spacing.md} style={styles.taskCard}>
+      <Text variant="body">{String(task.payload?.description ?? task.type)}</Text>
+      <Text variant="caption" color={colors.fgSecondary} style={styles.timestamp}>
+        {timestamp}
+      </Text>
+      {isPending && (
+        <>
+          <Divider />
+          <View style={styles.actionRow}>
+            <View style={styles.actionBtn}>
+              <Button
+                label="APPROVE"
+                mode="primary"
+                onPress={() => onApprove(task.id)}
+              />
+            </View>
+            <View style={styles.actionBtn}>
+              <Button
+                label="REJECT"
+                mode="destructive"
+                onPress={() => onReject(task.id)}
+              />
+            </View>
+          </View>
+        </>
+      )}
+      {!isPending && (
+        <Text variant="caption" color={colors.fgSecondary} style={styles.statusLabel}>
+          {task.status.toUpperCase()}
+        </Text>
+      )}
+    </Card>
+  );
+}
+
+// ─── Section header ───────────────────────────────────────────────────────────
+
+function SectionHeader({ title }: { title: string }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text variant="caption" color={colors.fgSecondary}>{title}</Text>
+    </View>
+  );
+}
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AgentInboxScreen() {
-  const { tasks, pendingCount, isLoading, error, loadTasks, approveTask, rejectTask } =
+  const { tasks, pendingCount, isLoading, loadTasks, approveTask, rejectTask } =
     useAgentTasksStore();
 
   useEffect(() => {
@@ -21,186 +91,112 @@ export default function AgentInboxScreen() {
   }, []);
 
   const handleApprove = useCallback(
-    (id: string) => {
-      approveTask(id);
-    },
+    (id: string) => { approveTask(id); },
     [approveTask]
   );
 
   const handleReject = useCallback(
-    (id: string) => {
-      rejectTask(id);
-    },
+    (id: string) => { rejectTask(id); },
     [rejectTask]
   );
 
-  // Build sections: pending first, then completed/rejected
   const pending = tasks.filter((t) => t.status === 'pending');
   const completed = tasks.filter((t) => t.status !== 'pending');
 
-  const sections: Array<{ title: string; data: AgentTask[] }> = [];
+  // Build a flat data array with section separators
+  type ListItem =
+    | { kind: 'header'; title: string; key: string }
+    | { kind: 'task'; task: AgentTask; key: string };
+
+  const listData: ListItem[] = [];
   if (pending.length > 0) {
-    sections.push({ title: `Pending (${pendingCount})`, data: pending });
+    listData.push({ kind: 'header', title: `PENDING (${pendingCount})`, key: 'header-pending' });
+    pending.forEach((t) => listData.push({ kind: 'task', task: t, key: t.id }));
   }
   if (completed.length > 0) {
-    sections.push({ title: 'Completed', data: completed });
+    listData.push({ kind: 'header', title: 'COMPLETED', key: 'header-completed' });
+    completed.forEach((t) => listData.push({ kind: 'task', task: t, key: t.id }));
   }
-
-  const renderItem = useCallback(
-    ({ item }: { item: AgentTask }) => (
-      <TaskCard task={item} onApprove={handleApprove} onReject={handleReject} />
-    ),
-    [handleApprove, handleReject]
-  );
-
-  const renderSectionHeader = useCallback(
-    ({ section }: { section: { title: string } }) => (
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{section.title}</Text>
-        <View style={styles.sectionDivider} />
-      </View>
-    ),
-    []
-  );
 
   if (isLoading && tasks.length === 0) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={appTheme.colors.primary} />
-      </View>
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="INBOX" showBack={true} />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.coral} />
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
-      {/* Subtitle row */}
-      <View style={styles.subtitleRow}>
-        <Text style={styles.subtitle}>
-          {pendingCount > 0 ? `${pendingCount} task${pendingCount !== 1 ? 's' : ''} awaiting review` : 'All caught up'}
-        </Text>
-        <MaterialCommunityIcons
-          name="refresh"
-          size={20}
-          color={appTheme.colors.onSurfaceVariant}
-          onPress={loadTasks}
-          accessibilityLabel="Refresh tasks"
-        />
-      </View>
-
-      <SectionList
-        sections={sections}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        renderSectionHeader={renderSectionHeader}
+    <SafeAreaView style={styles.safe}>
+      <ScreenHeader title="INBOX" showBack={true} />
+      <FlatList
+        data={listData}
+        keyExtractor={(item) => item.key}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={<EmptyState />}
-        stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <EmptyState message={'INBOX\nCLEAR.'} />
+        }
+        renderItem={({ item }) => {
+          if (item.kind === 'header') {
+            return <SectionHeader title={item.title} />;
+          }
+          return (
+            <TaskCard
+              task={item.task}
+              onApprove={handleApprove}
+              onReject={handleReject}
+            />
+          );
+        }}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
-
-      <Snackbar visible={!!error} onDismiss={() => {}} duration={4000}>
-        {error}
-      </Snackbar>
-    </View>
-  );
-}
-
-// ─── Empty state ──────────────────────────────────────────────────────────────
-
-function EmptyState() {
-  return (
-    <View style={styles.empty}>
-      <View style={styles.emptyIconWrap}>
-        <MaterialCommunityIcons name="inbox-outline" size={40} color={appTheme.colors.primary} />
-      </View>
-      <Text style={styles.emptyTitle}>Inbox is empty</Text>
-      <Text style={styles.emptyHint}>
-        Your agent will propose tasks as it learns your patterns
-      </Text>
-    </View>
+    </SafeAreaView>
   );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: appTheme.colors.background,
+    backgroundColor: colors.bg,
   },
   centered: {
     flex: 1,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: appTheme.colors.background,
   },
-
-  // Subtitle
-  subtitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: appTheme.colors.onSurfaceVariant,
-  },
-
-  // List
   list: {
     padding: spacing.md,
     paddingBottom: spacing.xxl,
     gap: spacing.sm,
   },
-
-  // Section headers
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  taskCard: {
     gap: spacing.sm,
-    marginBottom: spacing.sm,
+  },
+  timestamp: {
     marginTop: spacing.xs,
   },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: appTheme.colors.onSurfaceVariant,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+  actionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
   },
-  sectionDivider: {
+  actionBtn: {
     flex: 1,
-    borderRadius: 1,
-    backgroundColor: appTheme.colors.outline,
   },
-
-  // Empty state
-  empty: {
-    alignItems: 'center',
-    paddingTop: spacing.xxl,
-    gap: spacing.md,
+  statusLabel: {
+    marginTop: spacing.xs,
   },
-  emptyIconWrap: {
-    width: 72,
-    borderRadius: 36,
-    backgroundColor: appTheme.colors.primaryContainer,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.md,
+  sectionHeader: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: appTheme.colors.onSurface,
-  },
-  emptyHint: {
-    fontSize: 13,
-    color: appTheme.colors.onSurfaceVariant,
-    textAlign: 'center',
-    maxWidth: 240,
-    lineHeight: 19,
+  separator: {
+    height: spacing.xs,
   },
 });
