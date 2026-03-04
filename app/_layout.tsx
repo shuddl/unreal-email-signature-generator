@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { PaperProvider } from 'react-native-paper';
 import * as SplashScreen from 'expo-splash-screen';
-import { theme } from '../lib/constants/theme';
+import { appTheme } from '../lib/theme';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../lib/stores/auth';
 import { ErrorBoundary } from '../lib/components/ErrorBoundary';
@@ -38,7 +38,7 @@ export default function RootLayout() {
   }
 
   return (
-    <PaperProvider theme={theme}>
+    <PaperProvider theme={appTheme}>
       <ErrorBoundary>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(auth)" />
@@ -58,6 +58,12 @@ export default function RootLayout() {
           <Stack.Screen name="campaign" options={{ headerShown: false }} />
           <Stack.Screen name="profile" options={{ headerShown: false }} />
           <Stack.Screen name="agent" options={{ headerShown: false }} />
+          <Stack.Screen name="agent/index" options={{ headerShown: false }} />
+          <Stack.Screen name="agent/dashboard" options={{ headerShown: true, title: 'Agent Dashboard' }} />
+          <Stack.Screen name="agent/inbox" options={{ headerShown: true, title: 'Work Inbox' }} />
+          <Stack.Screen name="agent/brief" options={{ headerShown: true, title: 'Daily Brief' }} />
+          <Stack.Screen name="agent/signature-lab" options={{ headerShown: true, title: 'Signature Lab' }} />
+          <Stack.Screen name="agent/profile" options={{ headerShown: true, title: 'Agent Profile' }} />
           <Stack.Screen name="index" />
         </Stack>
       </ErrorBoundary>

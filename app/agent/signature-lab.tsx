@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  View,
-  FlatList,
-  StyleSheet,
-  Alert,
-  Clipboard,
-} from 'react-native';
+import { View, FlatList, StyleSheet, Alert, Clipboard } from 'react-native';
 import {
   Appbar,
   Button,
@@ -15,6 +9,7 @@ import {
   FAB,
   Modal,
   Portal,
+  ProgressBar,
   RadioButton,
   Snackbar,
   Switch,
@@ -33,7 +28,7 @@ import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/th
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const WORKER_BASE_URL = 'https://worker.emailsiggy.workers.dev';
+const WORKER_BASE_URL = process.env.EXPO_PUBLIC_CLOUDFLARE_WORKER_URL ?? 'https://email-siggy.spencer-1d4.workers.dev';
 
 const VARIANT_TYPES: { value: VariantType; label: string }[] = [
   { value: 'outbound', label: 'Outbound' },
@@ -43,13 +38,13 @@ const VARIANT_TYPES: { value: VariantType; label: string }[] = [
   { value: 'custom', label: 'Custom' },
 ];
 
-const CTA_TYPES: { value: CtaType; label: string }[] = [
-  { value: 'book_call', label: 'Book a Call' },
-  { value: 'case_study', label: 'Case Study' },
-  { value: 'download', label: 'Download' },
-  { value: 'waitlist', label: 'Waitlist' },
-  { value: 'follow', label: 'Follow' },
-  { value: 'custom', label: 'Custom' },
+const CTA_TYPES: { value: CtaType; label: string; icon: string }[] = [
+  { value: 'book_call', label: 'Book a Call', icon: 'calendar-check-outline' },
+  { value: 'case_study', label: 'Case Study', icon: 'file-document-outline' },
+  { value: 'download', label: 'Download', icon: 'download-outline' },
+  { value: 'waitlist', label: 'Waitlist', icon: 'format-list-bulleted' },
+  { value: 'follow', label: 'Follow', icon: 'account-plus-outline' },
+  { value: 'custom', label: 'Custom', icon: 'link-variant' },
 ];
 
 const VARIANT_TYPE_COLORS: Record<VariantType, string> = {
@@ -65,6 +60,17 @@ const VARIANT_TYPE_COLORS: Record<VariantType, string> = {
 function buildTrackingLink(slug: string | null): string | null {
   if (!slug) return null;
   return `${WORKER_BASE_URL}/s/${slug}`;
+}
+
+// ─── CTA type helpers ─────────────────────────────────────────────────────────
+
+function getCtaIcon(type: CtaType | null): string {
+  return CTA_TYPES.find((c) => c.value === type)?.icon ?? 'link-variant';
+}
+
+function getCtaLabel(type: CtaType | null, customLabel: string | null): string {
+  if (customLabel) return customLabel;
+  return CTA_TYPES.find((c) => c.value === type)?.label ?? 'CTA';
 }
 
 // ─── Create Variant Form ─────────────────────────────────────────────────────
@@ -192,10 +198,7 @@ function CreateVariantForm({ visible, onDismiss, onCreated }: CreateVariantFormP
               No signatures found. Create one first.
             </Text>
           ) : (
-            <RadioButton.Group
-              value={selectedSignatureId}
-              onValueChange={setSelectedSignatureId}
-            >
+            <RadioButton.Group value={selectedSignatureId} onValueChange={setSelectedSignatureId}>
               {signatures.map((sig) => (
                 <RadioButton.Item
                   key={sig.id}
@@ -408,8 +411,13 @@ export default function SignatureLabScreen() {
         renderItem={({ item }) => {
           const clickData = clicks[item.id];
           const clickCount = clickData?.count ?? 0;
+          // CTR: clicks / impressions — using 1 as impressions placeholder
+          const impressions = 1;
+          const ctrPct = ((clickCount / impressions) * 100).toFixed(1);
           const trackingLink = buildTrackingLink(item.trackingSlug);
           const badgeColor = VARIANT_TYPE_COLORS[item.variantType] ?? appTheme.colors.secondary;
+          // Weight bar: item.weight is 0–100
+          const weightProgress = Math.min(Math.max((item.weight ?? 50) / 100, 0), 1);
 
           return (
             <Card mode="outlined" style={styles.card}>
@@ -427,6 +435,15 @@ export default function SignatureLabScreen() {
                     >
                       {item.variantType}
                     </Chip>
+                    {item.isControl && (
+                      <Chip
+                        compact
+                        style={styles.controlBadge}
+                        textStyle={styles.controlBadgeText}
+                      >
+                        Control
+                      </Chip>
+                    )}
                   </View>
 
                   {/* Active toggle */}
@@ -437,27 +454,39 @@ export default function SignatureLabScreen() {
                   />
                 </View>
 
-                {/* CTA info */}
-                {(item.ctaLabel || item.ctaType) && (
-                  <Text variant="bodySmall" style={styles.ctaText}>
-                    CTA: {item.ctaLabel ?? item.ctaType}
-                  </Text>
-                )}
-                {item.ctaDestinationUrl && (
-                  <Text
-                    variant="bodySmall"
-                    style={styles.destinationText}
-                    numberOfLines={1}
-                    ellipsizeMode="middle"
-                  >
-                    {item.ctaDestinationUrl}
-                  </Text>
+                {/* CTA preview chip */}
+                {item.ctaType && (
+                  <View style={styles.ctaPreviewRow}>
+                    <Chip
+                      compact
+                      icon={getCtaIcon(item.ctaType)}
+                      style={styles.ctaPreviewChip}
+                      textStyle={styles.ctaPreviewText}
+                    >
+                      {getCtaLabel(item.ctaType, item.ctaLabel)}
+                    </Chip>
+                  </View>
                 )}
 
-                {/* Click count */}
+                {/* Weight bar */}
+                <View style={styles.weightRow}>
+                  <Text variant="bodySmall" style={styles.weightLabel}>
+                    {item.weight ?? 50}% traffic
+                  </Text>
+                </View>
+                <ProgressBar
+                  progress={weightProgress}
+                  color={badgeColor}
+                  style={styles.weightBar}
+                />
+
+                {/* Stats row: click count + CTR */}
                 <View style={styles.statsRow}>
                   <Text variant="bodySmall" style={styles.clickCount}>
                     {clickCount} click{clickCount !== 1 ? 's' : ''}
+                  </Text>
+                  <Text variant="bodySmall" style={styles.ctrText}>
+                    CTR {ctrPct}%
                   </Text>
                   {!item.isActive && (
                     <Text variant="bodySmall" style={styles.inactiveLabel}>
@@ -466,19 +495,33 @@ export default function SignatureLabScreen() {
                   )}
                 </View>
 
+                {/* Tracking URL row */}
+                {trackingLink && (
+                  <View style={styles.trackingRow}>
+                    <Text
+                      variant="bodySmall"
+                      style={styles.trackingUrl}
+                      numberOfLines={1}
+                      ellipsizeMode="middle"
+                    >
+                      {trackingLink}
+                    </Text>
+                    <Button
+                      compact
+                      icon="content-copy"
+                      onPress={() => handleCopyLink(item.trackingSlug)}
+                      style={styles.copyButton}
+                      contentStyle={styles.copyButtonContent}
+                    >
+                      Copy
+                    </Button>
+                  </View>
+                )}
+
                 <Divider style={styles.cardDivider} />
 
                 {/* Action buttons */}
                 <View style={styles.cardActions}>
-                  <Button
-                    compact
-                    icon="content-copy"
-                    onPress={() => handleCopyLink(item.trackingSlug)}
-                    disabled={!trackingLink}
-                    style={styles.actionButton}
-                  >
-                    Copy link
-                  </Button>
                   <Button
                     compact
                     icon="delete-outline"
@@ -535,26 +578,67 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: spacing.xs,
     marginRight: spacing.sm,
   },
   cardTitle: { flex: 1 },
   typeBadge: { alignSelf: 'flex-start' },
-  ctaText: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
-  destinationText: {
-    color: appTheme.colors.textTertiary,
-    marginTop: 2,
-    fontFamily: 'monospace',
-    fontSize: 11,
+  // Control badge
+  controlBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: appTheme.colors.successLight,
   },
+  controlBadgeText: {
+    color: appTheme.colors.successDark,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  // CTA preview
+  ctaPreviewRow: { marginBottom: spacing.xs },
+  ctaPreviewChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: appTheme.colors.primaryContainer,
+  },
+  ctaPreviewText: { color: appTheme.colors.primary, fontSize: 11 },
+  // Weight bar
+  weightRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xs },
+  weightLabel: { color: appTheme.colors.textSecondary, fontSize: 11 },
+  weightBar: {
+    borderRadius: borderRadius.sm,
+    height: 5,
+    marginTop: 4,
+    marginBottom: spacing.sm,
+  },
+  // Stats
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   clickCount: { color: appTheme.colors.primary, fontWeight: '600' },
+  ctrText: { color: appTheme.colors.success, fontWeight: '600' },
   inactiveLabel: { color: appTheme.colors.error, fontSize: 11 },
+  // Tracking URL
+  trackingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: spacing.sm,
+    gap: spacing.xs,
+    backgroundColor: appTheme.colors.surfaceVariant,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  trackingUrl: {
+    flex: 1,
+    fontFamily: 'monospace',
+    fontSize: 10,
+    color: appTheme.colors.textTertiary,
+  },
+  copyButton: { borderRadius: borderRadius.sm },
+  copyButtonContent: { paddingHorizontal: 0 },
   cardDivider: { marginVertical: spacing.sm },
   cardActions: {
     flexDirection: 'row',
