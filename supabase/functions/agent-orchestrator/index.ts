@@ -1,4 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { buildSystemPrompt, buildDailyBriefPrompt, AgentContext, DailyBrief } from './prompts.ts';
+import { AGENT_TOOLS, executeTool } from './tools.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -10,21 +12,16 @@ const corsHeaders = {
 
 interface OrchestratorPayload {
   user_id: string;
-  run_type: 'daily_brief' | 'anomaly_check';
+  run_type: 'daily_brief' | 'anomaly_check' | 'llm_brief';
 }
+
+// BriefBullet and DailyBrief are imported from ./prompts.ts
 
 interface BriefBullet {
   type: 'win' | 'loss' | 'change' | 'action' | 'experiment';
   text: string;
   metric?: string;
   delta?: number;
-}
-
-interface DailyBrief {
-  generatedAt: string;
-  bullets: BriefBullet[];
-  topSignatureVariant: string | null;
-  recommendedAction: string | null;
 }
 
 interface AgentTaskInsert {
@@ -342,6 +339,211 @@ async function runAnomalyCheck(
   return { output, tasksCreated };
 }
 
+// ─── LLM Brief (Phase 2) ──────────────────────────────────────────────────────
+//
+// Runs the deterministic daily_brief first, then feeds the results to Claude
+// via the Anthropic Messages API. Claude may call tools to create tasks,
+// propose variants, or draft campaigns — all of which are gated behind user
+// approval (status='pending' / status='draft').
+//
+// Assumptions:
+// - ANTHROPIC_API_KEY is available as a Deno env variable (set via supabase secrets)
+// - Agent profile is stored in agent_profiles table; if no profile exists the
+//   run falls back to a default context rather than failing
+// - Claude model: claude-haiku-4-5-20251001 (cost-efficient for daily brief)
+// - Maximum tool call loop depth: 5 iterations to prevent infinite loops
+// - Tool errors are logged but do not abort the run; Claude receives the error
+//   as a tool_result so it can adjust
+
+interface AnthropicMessage {
+  role: 'user' | 'assistant';
+  content: AnthropicContent[] | string;
+}
+
+interface AnthropicContent {
+  type: string;
+  [key: string]: unknown;
+}
+
+interface AnthropicToolUse {
+  type: 'tool_use';
+  id: string;
+  name: string;
+  input: Record<string, unknown>;
+}
+
+interface AnthropicApiResponse {
+  id: string;
+  type: string;
+  role: string;
+  content: AnthropicContent[];
+  stop_reason: string | null;
+  usage?: { input_tokens: number; output_tokens: number };
+}
+
+async function runLlmBrief(
+  db: ReturnType<typeof createClient>,
+  userId: string,
+): Promise<{ output: Record<string, unknown>; tasksCreated: number }> {
+  const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!anthropicApiKey) {
+    throw new Error('ANTHROPIC_API_KEY not configured');
+  }
+
+  // Step 1: Run the deterministic daily brief to gather structured context
+  const deterministicResult = await runDailyBrief(db, userId);
+  const brief = deterministicResult.output as unknown as DailyBrief;
+
+  // Step 2: Load agent profile for personalisation context
+  // Falls back to a neutral default if no profile exists yet
+  const { data: profileRow } = await db
+    .from('agent_profiles')
+    .select('role_title, tone, brand_voice, banned_phrases, icp_definitions, primary_offer')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  const agentCtx: AgentContext = {
+    roleTitle: profileRow?.role_title ?? 'Growth Marketer',
+    tone: (profileRow?.tone ?? 'direct') as AgentContext['tone'],
+    brandVoice: profileRow?.brand_voice ?? null,
+    bannedPhrases: profileRow?.banned_phrases ?? [],
+    primaryOffer: profileRow?.primary_offer ?? null,
+    icpDefinitions: profileRow?.icp_definitions ?? [],
+  };
+
+  // Count pending tasks for context
+  const { count: pendingCount } = await db
+    .from('agent_tasks')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('status', 'pending');
+
+  // Step 3: Build prompts
+  const systemPrompt = buildSystemPrompt(agentCtx);
+  const userPrompt = buildDailyBriefPrompt(agentCtx, {
+    brief,
+    pendingTasks: pendingCount ?? 0,
+    topVariant: brief.topSignatureVariant,
+  });
+
+  console.log(`[agent-orchestrator] llm_brief: starting Claude call for user ${userId}`);
+
+  // Step 4: Agentic tool-call loop (max 5 iterations)
+  const messages: AnthropicMessage[] = [{ role: 'user', content: userPrompt }];
+  let tasksCreatedByLlm = 0;
+  let llmOutput: Record<string, unknown> = {};
+  let totalInputTokens = 0;
+  let totalOutputTokens = 0;
+
+  for (let iteration = 0; iteration < 5; iteration++) {
+    const apiResponse = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': anthropicApiKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1024,
+        system: systemPrompt,
+        tools: AGENT_TOOLS,
+        messages,
+      }),
+    });
+
+    if (!apiResponse.ok) {
+      const errText = await apiResponse.text();
+      console.error(`[agent-orchestrator] llm_brief: Anthropic API error (${apiResponse.status}): ${errText}`);
+      throw new Error(`Anthropic API returned ${apiResponse.status}: ${errText}`);
+    }
+
+    const claudeResp = (await apiResponse.json()) as AnthropicApiResponse;
+
+    // Accumulate token usage for observability
+    totalInputTokens += claudeResp.usage?.input_tokens ?? 0;
+    totalOutputTokens += claudeResp.usage?.output_tokens ?? 0;
+
+    // Append Claude's response to the conversation history
+    messages.push({ role: 'assistant', content: claudeResp.content });
+
+    // If Claude is done (no more tool calls), extract final text output and break
+    if (claudeResp.stop_reason !== 'tool_use') {
+      const textBlock = claudeResp.content.find((b) => b.type === 'text');
+      if (textBlock && typeof textBlock['text'] === 'string') {
+        try {
+          llmOutput = JSON.parse(textBlock['text'] as string);
+        } catch {
+          // Claude returned non-JSON text — store it raw
+          llmOutput = { raw: textBlock['text'] };
+        }
+      }
+      console.log(
+        `[agent-orchestrator] llm_brief: Claude finished after ${iteration + 1} iteration(s). tokens_in=${totalInputTokens} tokens_out=${totalOutputTokens}`,
+      );
+      break;
+    }
+
+    // Step 5: Execute any tool calls Claude requested
+    const toolUseBlocks = claudeResp.content.filter(
+      (b): b is AnthropicContent & AnthropicToolUse => b.type === 'tool_use',
+    );
+
+    const toolResultContents: AnthropicContent[] = [];
+
+    for (const toolCall of toolUseBlocks) {
+      const toolName = toolCall.name as string;
+      const toolInput = toolCall.input as Record<string, unknown>;
+      const toolUseId = toolCall.id as string;
+
+      console.log(`[agent-orchestrator] llm_brief: executing tool ${toolName} (call_id=${toolUseId})`);
+
+      let toolResult: unknown;
+      try {
+        toolResult = await executeTool(toolName, toolInput, db, userId);
+
+        // Count tasks created by LLM tools
+        if (
+          toolName === 'create_agent_task' ||
+          toolName === 'propose_signature_variant' ||
+          toolName === 'draft_campaign'
+        ) {
+          tasksCreatedByLlm += 1;
+        }
+      } catch (toolErr) {
+        const errMsg = toolErr instanceof Error ? toolErr.message : 'Unknown tool error';
+        console.error(`[agent-orchestrator] llm_brief: tool ${toolName} error: ${errMsg}`);
+        toolResult = { error: errMsg };
+      }
+
+      toolResultContents.push({
+        type: 'tool_result',
+        tool_use_id: toolUseId,
+        content: JSON.stringify(toolResult),
+      });
+    }
+
+    // Feed tool results back to Claude for next iteration
+    messages.push({ role: 'user', content: toolResultContents });
+  }
+
+  const totalTasksCreated = deterministicResult.tasksCreated + tasksCreatedByLlm;
+
+  console.log(
+    `[agent-orchestrator] llm_brief: complete. deterministic_tasks=${deterministicResult.tasksCreated} llm_tasks=${tasksCreatedByLlm} total=${totalTasksCreated}`,
+  );
+
+  return {
+    output: {
+      source: 'llm_brief',
+      deterministic_brief: deterministicResult.output,
+      llm_insights: llmOutput,
+      token_usage: { input: totalInputTokens, output: totalOutputTokens },
+    },
+    tasksCreated: totalTasksCreated,
+  };
+}
+
 // ─── Main Handler ─────────────────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
@@ -388,7 +590,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    if (run_type !== 'daily_brief' && run_type !== 'anomaly_check') {
+    if (run_type !== 'daily_brief' && run_type !== 'anomaly_check' && run_type !== 'llm_brief') {
       return new Response(JSON.stringify({ error: 'Invalid run_type' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json', ...corsHeaders },
@@ -423,6 +625,8 @@ Deno.serve(async (req: Request) => {
     try {
       if (run_type === 'daily_brief') {
         result = await runDailyBrief(db, user_id);
+      } else if (run_type === 'llm_brief') {
+        result = await runLlmBrief(db, user_id);
       } else {
         result = await runAnomalyCheck(db, user_id);
       }
