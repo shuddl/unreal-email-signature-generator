@@ -1,8 +1,18 @@
 import { FC } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text } from 'react-native-paper';
-import { appTheme } from '../theme';
+import { View, StyleSheet, Text } from 'react-native';
 import { spacing, borderRadius } from '../constants/theme';
+
+// ─── Color palette ─────────────────────────────────────────────────────────────
+
+const C = {
+  surfaceVariant: '#1A1A2E',
+  onSurfaceVariant: '#8888AA',
+  primary: '#7C3AED',
+  tertiary: '#10B981',
+  tertiaryContainer: '#0A2018',
+  error: '#FF4D6A',
+  errorContainer: '#3D0020',
+} as const;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -26,7 +36,7 @@ export const MetricCard: FC<MetricCardProps> = ({
   value,
   delta,
   deltaPositive,
-  accentColor = appTheme.colors.primary,
+  accentColor = C.primary,
 }) => {
   const hasDelta = delta !== undefined && delta !== null;
 
@@ -40,19 +50,10 @@ export const MetricCard: FC<MetricCardProps> = ({
         <View
           style={[
             styles.deltaChip,
-            {
-              backgroundColor: deltaPositive
-                ? appTheme.colors.tertiaryContainer
-                : appTheme.colors.errorContainer,
-            },
+            { backgroundColor: deltaPositive ? C.tertiaryContainer : C.errorContainer },
           ]}
         >
-          <Text
-            style={[
-              styles.deltaText,
-              { color: deltaPositive ? appTheme.colors.tertiary : appTheme.colors.error },
-            ]}
-          >
+          <Text style={[styles.deltaText, { color: deltaPositive ? C.tertiary : C.error }]}>
             {deltaPositive ? '+' : ''}
             {delta}
           </Text>
@@ -71,7 +72,7 @@ export const MetricCard: FC<MetricCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: appTheme.colors.surfaceVariant,
+    backgroundColor: C.surfaceVariant,
     borderRadius: borderRadius.md,
     borderLeftWidth: 3,
     padding: spacing.md,
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '500',
-    color: appTheme.colors.onSurfaceVariant,
+    color: C.onSurfaceVariant,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },

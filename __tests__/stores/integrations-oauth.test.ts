@@ -1,0 +1,279 @@
+import { useIntegrationStore } from '../../lib/stores/integrations';
+import { supabase } from '../../lib/supabase';
+import type { CrmConfig, OAuthTokens } from '../../lib/types/integration';
+
+// ─── Mocks ───────────────────────────────────────────────────────────────────
+
+jest.mock('../../lib/supabase', () => ({
+  supabase: {
+    from: jest.fn(),
+    functions: { invoke: jest.fn() },
+    auth: { getUser: jest.fn() },
+  },
+}));
+
+const mockFrom = supabase.from as jest.Mock;
+const mockInvoke = supabase.functions.invoke as jest.Mock;
+const mockGetUser = supabase.auth.getUser as jest.Mock;
+
+// ─── Fixtures ────────────────────────────────────────────────────────────────
+
+const sampleOAuthTokens: OAuthTokens = {
+  accessToken: 'hs-access-token',
+  refreshToken: 'hs-refresh-token',
+  expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
+};
+
+const sampleCrmConfig: CrmConfig = {
+  oauthTokens: sampleOAuthTokens,
+  syncEvents: ['open', 'click'],
+};
+
+const sampleHubSpotRow = {
+  id: 'int-hs-1',
+  provider: 'hubspot',
+  status: 'active',
+  config: sampleCrmConfig,
+  last_sync_at: null,
+  error_message: null,
+  created_at: '2026-03-04T00:00:00Z',
+};
+
+// ─── Setup ───────────────────────────────────────────────────────────────────
+
+beforeEach(() => {
+  useIntegrationStore.setState({
+    integrations: [],
+    isLoading: false,
+    error: null,
+  });
+  jest.clearAllMocks();
+});
+
+// ─── Tests ───────────────────────────────────────────────────────────────────
+
+describe('IntegrationStore — OAuth', () => {
+  // ── startOAuthFlow ─────────────────────────────────────────────────────────
+
+  describe('startOAuthFlow', () => {
+    it('returns a HubSpot authorization URL containing the correct base and scope', () => {
+      const url = useIntegrationStore.getState().startOAuthFlow('hubspot');
+
+      expect(url).toContain('app.hubspot.com/oauth/authorize');
+      expect(url).toContain('crm.objects.contacts.write');
+      expect(url).toContain('crm.objects.contacts.read');
+      // Deep-link redirect is embedded.
+      expect(url).toContain(encodeURIComponent('emailsiggy://oauth-callback'));
+    });
+
+    it('returns a Salesforce authorization URL containing the correct base and scope', () => {
+      const url = useIntegrationStore.getState().startOAuthFlow('salesforce');
+
+      expect(url).toContain('login.salesforce.com/services/oauth2/authorize');
+      expect(url).toContain('response_type=code');
+      expect(url).toContain(encodeURIComponent('emailsiggy://oauth-callback'));
+      expect(url).toContain('scope=api');
+    });
+
+    it('returns different URLs for hubspot vs salesforce', () => {
+      const hsUrl = useIntegrationStore.getState().startOAuthFlow('hubspot');
+      const sfUrl = useIntegrationStore.getState().startOAuthFlow('salesforce');
+
+      expect(hsUrl).not.toBe(sfUrl);
+    });
+  });
+
+  // ── completeOAuthFlow ──────────────────────────────────────────────────────
+
+  describe('completeOAuthFlow', () => {
+    it('calls the oauth-callback edge function with the correct payload', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+      mockInvoke.mockResolvedValue({ data: { success: true, integrationId: 'int-hs-1' }, error: null });
+
+      // loadIntegrations is called after a successful OAuth — mock its chain.
+      mockFrom.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          order: jest.fn().mockResolvedValue({ data: [sampleHubSpotRow], error: null }),
+        }),
+      });
+
+      await useIntegrationStore.getState().completeOAuthFlow('hubspot', 'auth-code-123');
+
+      expect(mockInvoke).toHaveBeenCalledWith('oauth-callback', {
+        body: { provider: 'hubspot', code: 'auth-code-123', userId: 'user-1' },
+      });
+    });
+
+    it('reloads integrations after a successful OAuth exchange', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+      mockInvoke.mockResolvedValue({ data: { success: true, integrationId: 'int-hs-1' }, error: null });
+
+      mockFrom.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          order: jest.fn().mockResolvedValue({ data: [sampleHubSpotRow], error: null }),
+        }),
+      });
+
+      await useIntegrationStore.getState().completeOAuthFlow('hubspot', 'auth-code-123');
+
+      // loadIntegrations populates the store.
+      const { integrations } = useIntegrationStore.getState();
+      expect(integrations).toHaveLength(1);
+      expect(integrations[0].provider).toBe('hubspot');
+    });
+
+    it('sets error when not authenticated', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+
+      await useIntegrationStore.getState().completeOAuthFlow('hubspot', 'auth-code-123');
+
+      expect(useIntegrationStore.getState().error).toBe('Not authenticated');
+      expect(mockInvoke).not.toHaveBeenCalled();
+    });
+
+    it('sets error when the edge function returns a failure', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+      mockInvoke.mockResolvedValue({
+        data: { success: false, error: 'Invalid OAuth code' },
+        error: null,
+      });
+
+      await useIntegrationStore.getState().completeOAuthFlow('salesforce', 'bad-code');
+
+      expect(useIntegrationStore.getState().error).toBe('Invalid OAuth code');
+    });
+
+    it('sets error when the edge function invocation itself fails', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+      mockInvoke.mockResolvedValue({ data: null, error: { message: 'Network error' } });
+
+      await useIntegrationStore.getState().completeOAuthFlow('hubspot', 'auth-code-123');
+
+      expect(useIntegrationStore.getState().error).toBe('Network error');
+    });
+  });
+
+  // ── syncEvents ─────────────────────────────────────────────────────────────
+
+  describe('syncEvents', () => {
+    const seedIntegration = () => {
+      useIntegrationStore.setState({
+        integrations: [
+          {
+            id: 'int-hs-1',
+            provider: 'hubspot',
+            status: 'active',
+            config: sampleCrmConfig,
+            lastSyncAt: null,
+            errorMessage: null,
+            createdAt: '2026-03-04T00:00:00Z',
+          },
+        ],
+      });
+    };
+
+    it('calls the sync-crm-events edge function with the correct payload', async () => {
+      seedIntegration();
+      mockInvoke.mockResolvedValue({ data: { success: true, synced: 1 }, error: null });
+
+      const events = [
+        { type: 'open' as const, signatureId: 'sig-1', timestamp: '2026-03-04T10:00:00Z' },
+      ];
+
+      await useIntegrationStore.getState().syncEvents('int-hs-1', events);
+
+      expect(mockInvoke).toHaveBeenCalledWith('sync-crm-events', {
+        body: { integrationId: 'int-hs-1', events },
+      });
+    });
+
+    it('updates lastSyncAt in state after a successful sync', async () => {
+      seedIntegration();
+      mockInvoke.mockResolvedValue({ data: { success: true, synced: 2 }, error: null });
+
+      const before = useIntegrationStore.getState().integrations[0].lastSyncAt;
+      expect(before).toBeNull();
+
+      await useIntegrationStore.getState().syncEvents('int-hs-1', [
+        { type: 'click' as const, signatureId: 'sig-2', timestamp: '2026-03-04T11:00:00Z' },
+      ]);
+
+      const after = useIntegrationStore.getState().integrations[0].lastSyncAt;
+      expect(after).not.toBeNull();
+      expect(new Date(after!).getTime()).toBeGreaterThan(Date.now() - 5000);
+    });
+
+    it('sets error when sync invocation fails', async () => {
+      seedIntegration();
+      mockInvoke.mockResolvedValue({ data: null, error: { message: 'Timeout' } });
+
+      await useIntegrationStore.getState().syncEvents('int-hs-1', [
+        { type: 'open' as const, signatureId: 'sig-3', timestamp: '2026-03-04T12:00:00Z' },
+      ]);
+
+      expect(useIntegrationStore.getState().error).toBe('Timeout');
+    });
+
+    it('does not update lastSyncAt when sync response is not successful', async () => {
+      seedIntegration();
+      mockInvoke.mockResolvedValue({ data: { success: false, synced: 0 }, error: null });
+
+      await useIntegrationStore.getState().syncEvents('int-hs-1', [
+        { type: 'open' as const, signatureId: 'sig-4', timestamp: '2026-03-04T13:00:00Z' },
+      ]);
+
+      // lastSyncAt unchanged — still null.
+      expect(useIntegrationStore.getState().integrations[0].lastSyncAt).toBeNull();
+    });
+  });
+
+  // ── CrmConfig stores OAuth tokens ──────────────────────────────────────────
+
+  describe('CrmConfig OAuth token storage', () => {
+    it('integration record reflects oauthTokens after load', async () => {
+      mockFrom.mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          order: jest.fn().mockResolvedValue({ data: [sampleHubSpotRow], error: null }),
+        }),
+      });
+
+      await useIntegrationStore.getState().loadIntegrations();
+
+      const record = useIntegrationStore.getState().integrations[0];
+      const config = record.config as CrmConfig;
+
+      expect(config.oauthTokens).toBeDefined();
+      expect(config.oauthTokens?.accessToken).toBe('hs-access-token');
+      expect(config.oauthTokens?.refreshToken).toBe('hs-refresh-token');
+    });
+
+    it('isOAuthConnected is true when oauthTokens.accessToken is present', () => {
+      const config: CrmConfig = {
+        oauthTokens: sampleOAuthTokens,
+        syncEvents: ['open'],
+      };
+      // Inline the helper logic the screen uses — no import needed.
+      expect(!!config.oauthTokens?.accessToken).toBe(true);
+    });
+
+    it('isOAuthConnected is false when oauthTokens is absent (legacy API key record)', () => {
+      const config: CrmConfig = {
+        apiKey: 'legacy-key',
+        syncEvents: ['open'],
+      };
+      expect(!!config.oauthTokens?.accessToken).toBe(false);
+    });
+
+    it('CrmConfig supports instanceUrl inside oauthTokens for Salesforce', () => {
+      const sfTokens: OAuthTokens = {
+        ...sampleOAuthTokens,
+        instanceUrl: 'https://myorg.salesforce.com',
+      };
+      const sfConfig: CrmConfig = {
+        oauthTokens: sfTokens,
+        syncEvents: ['open', 'click'],
+      };
+      expect(sfConfig.oauthTokens?.instanceUrl).toBe('https://myorg.salesforce.com');
+    });
+  });
+});

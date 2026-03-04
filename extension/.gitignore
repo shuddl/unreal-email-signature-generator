@@ -1,0 +1,27 @@
+# Email Siggy Extension — .gitignore
+
+# Node (icon generator dependencies)
+node_modules/
+package-lock.json
+package.json
+
+# Build artifacts (if a bundler is added later)
+dist/
+build/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+*.swp
+*.swo
+
+# Environment / secrets
+# IMPORTANT: Do NOT commit files containing actual Supabase keys.
+# The SUPABASE_URL and SUPABASE_ANON_KEY are inlined as constants in
+# background.js and popup/popup.js — keep those files out of public repos
+# or rotate keys after accidental exposure.
+.env
+*.env.local

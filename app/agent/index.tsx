@@ -6,9 +6,9 @@ import {
   Pressable,
   TextInput as RNTextInput,
   Animated,
+  Text,
+  ActivityIndicator,
 } from 'react-native';
-import { Text, ActivityIndicator, Chip } from 'react-native-paper';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAgentProfileStore } from '../../lib/stores/agent-profile';
 import { spacing, borderRadius } from '../../lib/constants/theme';
@@ -38,25 +38,25 @@ const C = {
 const ROLE_OPTIONS = [
   {
     value: 'founder' as const,
-    icon: 'rocket-launch',
+    emoji: '🚀',
     label: 'Founder',
     description: 'GTM, growth, and distribution ops',
   },
   {
     value: 'coach' as const,
-    icon: 'school',
+    emoji: '🎓',
     label: 'Coach',
     description: 'Warm relationships and nurture sequences',
   },
   {
     value: 'agency' as const,
-    icon: 'office-building',
+    emoji: '🏢',
     label: 'Agency',
     description: 'SDR outbound and client acquisition',
   },
   {
     value: 'recruiter' as const,
-    icon: 'account-search',
+    emoji: '🔍',
     label: 'Recruiter',
     description: 'Talent acquisition and outreach',
   },
@@ -73,7 +73,7 @@ const TONE_OPTIONS = [
 const AUTHORITY_OPTIONS = [
   {
     value: 'suggest' as const,
-    icon: 'eye-outline',
+    emoji: '👁',
     label: 'Suggest Only',
     description: 'I review every action before anything happens',
     badge: 'Recommended',
@@ -81,7 +81,7 @@ const AUTHORITY_OPTIONS = [
   },
   {
     value: 'semi-auto' as const,
-    icon: 'lightning-bolt',
+    emoji: '⚡',
     label: 'Semi-Auto',
     description: 'Auto-execute low-risk actions, review the rest',
     badge: null,
@@ -89,7 +89,7 @@ const AUTHORITY_OPTIONS = [
   },
   {
     value: 'auto' as const,
-    icon: 'robot',
+    emoji: '🤖',
     label: 'Full Auto',
     description: 'Execute within guardrails',
     badge: null,
@@ -106,11 +106,11 @@ const ROLE_TITLES: Record<string, string> = {
   recruiter: 'Talent Acquisition Agent',
 };
 
-const STEP_ICONS = [
-  { icon: 'briefcase-outline', title: "What's your role?", subtitle: 'Pick the mode that fits your business' },
-  { icon: 'tune-variant', title: "What's your tone?", subtitle: 'How should your agent communicate?' },
-  { icon: 'star-circle-outline', title: "What are you offering?", subtitle: 'The main CTA your agent will promote' },
-  { icon: 'shield-check-outline', title: 'How much control?', subtitle: 'Set your agent\'s autonomy level' },
+const STEP_META = [
+  { emoji: '💼', title: "What's your role?", subtitle: 'Pick the mode that fits your business' },
+  { emoji: '🎛', title: "What's your tone?", subtitle: 'How should your agent communicate?' },
+  { emoji: '⭐', title: "What are you offering?", subtitle: 'The main CTA your agent will promote' },
+  { emoji: '🛡', title: 'How much control?', subtitle: "Set your agent's autonomy level" },
 ];
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -194,11 +194,7 @@ function StepRole({ value, onChange }: StepRoleProps) {
         >
           <View style={stepStyles.roleRow}>
             <View style={[stepStyles.iconCircle, value === opt.value && stepStyles.iconCircleActive]}>
-              <MaterialCommunityIcons
-                name={opt.icon as any}
-                size={22}
-                color={value === opt.value ? C.white : C.textMuted}
-              />
+              <Text style={stepStyles.iconEmoji}>{opt.emoji}</Text>
             </View>
             <View style={stepStyles.roleText}>
               <Text style={[stepStyles.roleTitle, value === opt.value && stepStyles.roleTitleActive]}>
@@ -207,7 +203,7 @@ function StepRole({ value, onChange }: StepRoleProps) {
               <Text style={stepStyles.roleDesc}>{opt.description}</Text>
             </View>
             {value === opt.value && (
-              <MaterialCommunityIcons name="check-circle" size={20} color={C.violet} />
+              <Text style={stepStyles.checkIcon}>✓</Text>
             )}
           </View>
         </SelectionCard>
@@ -321,29 +317,29 @@ function StepAuthority({ value, onChange }: StepAuthorityProps) {
         >
           <View style={stepStyles.authRow}>
             <View style={[stepStyles.iconCircle, value === opt.value && stepStyles.iconCircleActive]}>
-              <MaterialCommunityIcons
-                name={opt.icon as any}
-                size={22}
-                color={value === opt.value ? C.white : C.textMuted}
-              />
+              <Text style={stepStyles.iconEmoji}>{opt.emoji}</Text>
             </View>
             <View style={stepStyles.authText}>
               <View style={stepStyles.authTitleRow}>
                 <Text style={[stepStyles.roleTitle, value === opt.value && stepStyles.roleTitleActive]}>
                   {opt.label}
                 </Text>
-                {opt.badge && <View style={stepStyles.badge}><Text style={stepStyles.badgeText}>{opt.badge}</Text></View>}
+                {opt.badge && (
+                  <View style={stepStyles.badge}>
+                    <Text style={stepStyles.badgeText}>{opt.badge}</Text>
+                  </View>
+                )}
               </View>
               <Text style={stepStyles.roleDesc}>{opt.description}</Text>
               {opt.warning && (
                 <View style={stepStyles.warningRow}>
-                  <MaterialCommunityIcons name="alert-circle-outline" size={12} color={C.warning} />
+                  <Text style={stepStyles.warningIcon}>⚠</Text>
                   <Text style={stepStyles.warningText}>{opt.warning}</Text>
                 </View>
               )}
             </View>
             {value === opt.value && (
-              <MaterialCommunityIcons name="check-circle" size={20} color={C.violet} />
+              <Text style={stepStyles.checkIcon}>✓</Text>
             )}
           </View>
         </SelectionCard>
@@ -396,7 +392,7 @@ function CompletionScreen({
       <View style={completionStyles.glowWrapper}>
         <Animated.View style={[completionStyles.glow, { opacity: glowOpacity }]} />
         <View style={completionStyles.robotCircle}>
-          <MaterialCommunityIcons name="robot" size={64} color={C.white} />
+          <Text style={completionStyles.robotEmoji}>🤖</Text>
         </View>
       </View>
 
@@ -405,15 +401,15 @@ function CompletionScreen({
 
       <View style={completionStyles.chips}>
         <View style={completionStyles.chip}>
-          <MaterialCommunityIcons name="microphone-outline" size={14} color={C.violet} />
+          <Text style={completionStyles.chipEmoji}>🎙</Text>
           <Text style={completionStyles.chipText}>{toneLabel}</Text>
         </View>
         <View style={completionStyles.chip}>
-          <MaterialCommunityIcons name="shield-lock-outline" size={14} color={C.violet} />
+          <Text style={completionStyles.chipEmoji}>🔒</Text>
           <Text style={completionStyles.chipText}>{authorityLabel}</Text>
         </View>
         <View style={completionStyles.chip}>
-          <MaterialCommunityIcons name="bullseye-arrow" size={14} color={C.violet} />
+          <Text style={completionStyles.chipEmoji}>🎯</Text>
           <Text style={completionStyles.chipText}>{offerSnippet}</Text>
         </View>
       </View>
@@ -428,7 +424,7 @@ function CompletionScreen({
           <ActivityIndicator color={C.white} size="small" />
         ) : (
           <>
-            <MaterialCommunityIcons name="play-circle" size={22} color={C.white} />
+            <Text style={completionStyles.startBtnEmoji}>▶</Text>
             <Text style={completionStyles.startBtnText}>Start Working</Text>
           </>
         )}
@@ -464,6 +460,7 @@ const completionStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  robotEmoji: { fontSize: 48 },
   heading: {
     fontSize: 28,
     fontWeight: '700',
@@ -495,6 +492,7 @@ const completionStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.violet,
   },
+  chipEmoji: { fontSize: 13 },
   chipText: {
     fontSize: 13,
     color: C.textPrimary,
@@ -511,6 +509,7 @@ const completionStyles = StyleSheet.create({
     minWidth: 220,
   },
   startBtnPressed: { opacity: 0.8 },
+  startBtnEmoji: { fontSize: 18, color: C.white },
   startBtnText: {
     fontSize: 17,
     fontWeight: '700',
@@ -541,6 +540,8 @@ const stepStyles = StyleSheet.create({
     backgroundColor: C.violet,
     borderColor: C.violet,
   },
+  iconEmoji: { fontSize: 20 },
+  checkIcon: { fontSize: 18, color: C.violet, fontWeight: '700' },
   roleText: { flex: 1 },
   roleTitle: {
     fontSize: 15,
@@ -657,6 +658,7 @@ const stepStyles = StyleSheet.create({
     gap: 4,
     marginTop: 4,
   },
+  warningIcon: { fontSize: 11, color: C.warning },
   warningText: {
     fontSize: 11,
     color: C.warning,
@@ -707,12 +709,7 @@ export default function AgentSetupScreen() {
     router.replace({ pathname: '/agent/dashboard' } as any);
   };
 
-  const canGoNext = () => {
-    if (step === 2) return true; // offer is optional
-    return true;
-  };
-
-  const stepMeta = STEP_ICONS[step];
+  const stepMeta = STEP_META[step];
 
   // ── Completion state ──
   if (done) {
@@ -756,7 +753,7 @@ export default function AgentSetupScreen() {
         {/* Step header */}
         <View style={styles.header}>
           <View style={styles.stepIconBg}>
-            <MaterialCommunityIcons name={stepMeta.icon as any} size={48} color={C.violet} />
+            <Text style={styles.stepEmoji}>{stepMeta.emoji}</Text>
           </View>
           <Text style={styles.stepTitle}>{stepMeta.title}</Text>
           <Text style={styles.stepSubtitle}>{stepMeta.subtitle}</Text>
@@ -778,8 +775,7 @@ export default function AgentSetupScreen() {
               style={({ pressed }) => [styles.backBtn, pressed && styles.btnPressed]}
               accessibilityLabel="Go back to previous step"
             >
-              <MaterialCommunityIcons name="arrow-left" size={18} color={C.textMuted} />
-              <Text style={styles.backBtnText}>Back</Text>
+              <Text style={styles.backBtnText}>← Back</Text>
             </Pressable>
           ) : (
             <View />
@@ -787,12 +783,11 @@ export default function AgentSetupScreen() {
 
           {step < TOTAL_STEPS - 1 ? (
             <Pressable
-              onPress={() => canGoNext() && setStep((s) => s + 1)}
+              onPress={() => setStep((s) => s + 1)}
               style={({ pressed }) => [styles.nextBtn, pressed && styles.btnPressed]}
               accessibilityLabel="Continue to next step"
             >
-              <Text style={styles.nextBtnText}>Continue</Text>
-              <MaterialCommunityIcons name="arrow-right" size={18} color={C.white} />
+              <Text style={styles.nextBtnText}>Continue →</Text>
             </Pressable>
           ) : (
             <Pressable
@@ -804,10 +799,7 @@ export default function AgentSetupScreen() {
               {isLoading ? (
                 <ActivityIndicator color={C.white} size="small" />
               ) : (
-                <>
-                  <Text style={styles.nextBtnText}>Hire Agent</Text>
-                  <MaterialCommunityIcons name="check" size={18} color={C.white} />
-                </>
+                <Text style={styles.nextBtnText}>Hire Agent ✓</Text>
               )}
             </Pressable>
           )}
@@ -877,6 +869,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.violetBorder,
   },
+  stepEmoji: { fontSize: 36 },
   stepTitle: {
     fontSize: 28,
     fontWeight: '700',

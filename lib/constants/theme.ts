@@ -1,9 +1,6 @@
-import { MD3LightTheme } from 'react-native-paper';
-
 // ─── Dark-first color palette ─────────────────────────────────────────────────
-// Kept for backward compatibility. New code should import from lib/theme.ts
 
-const colors = {
+export const colors = {
   background: '#080810',
   surface: '#0F0F18',
   surfaceVariant: '#1A1A2E',
@@ -50,11 +47,7 @@ const colors = {
 };
 
 export const theme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    ...colors,
-  },
+  colors,
   roundness: 12,
 };
 

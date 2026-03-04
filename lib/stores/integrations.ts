@@ -6,7 +6,27 @@ import type {
   IntegrationStatus,
   IntegrationConfig,
   CreateIntegrationInput,
+  CRMEvent,
 } from '../types/integration';
+
+// ─── OAuth Config ────────────────────────────────────────────────────────────
+
+const OAUTH_REDIRECT_URI = 'emailsiggy://oauth-callback';
+
+const HUBSPOT_AUTH_URL =
+  'https://app.hubspot.com/oauth/authorize' +
+  '?client_id={{HUBSPOT_CLIENT_ID}}' +
+  '&scope=crm.objects.contacts.write%20crm.objects.contacts.read' +
+  `&redirect_uri=${encodeURIComponent(OAUTH_REDIRECT_URI)}` +
+  '&state=hubspot';
+
+const SALESFORCE_AUTH_URL =
+  'https://login.salesforce.com/services/oauth2/authorize' +
+  '?response_type=code' +
+  '&client_id={{SALESFORCE_CLIENT_ID}}' +
+  `&redirect_uri=${encodeURIComponent(OAUTH_REDIRECT_URI)}` +
+  '&scope=api' +
+  '&state=salesforce';
 
 // ─── Row Types ──────────────────────────────────────────────────────────────
 
@@ -47,6 +67,20 @@ interface IntegrationStore {
   toggleIntegration: (id: string, status: IntegrationStatus) => Promise<void>;
   removeIntegration: (id: string) => Promise<void>;
   testConnection: (id: string) => Promise<boolean>;
+
+  // ── OAuth actions ────────────────────────────────────────────────────────
+  /** Returns the authorization URL to open in the browser for the given provider. */
+  startOAuthFlow: (provider: 'hubspot' | 'salesforce') => string;
+  /**
+   * Exchanges the OAuth authorization code for tokens by calling the
+   * oauth-callback edge function, then reloads integrations.
+   */
+  completeOAuthFlow: (provider: 'hubspot' | 'salesforce', code: string) => Promise<void>;
+  /**
+   * Pushes CRM engagement events to the CRM via the sync-crm-events edge function.
+   * One round-trip per call — batch events before calling when possible.
+   */
+  syncEvents: (integrationId: string, events: CRMEvent[]) => Promise<void>;
 }
 
 export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
@@ -184,5 +218,68 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
       ),
     }));
     return false;
+  },
+
+  // ── OAuth Actions ──────────────────────────────────────────────────────────
+
+  startOAuthFlow: (provider: 'hubspot' | 'salesforce'): string => {
+    // Assumption: client IDs are baked into the template strings above.
+    // In production these would come from a remote config fetch or build-time env.
+    if (provider === 'hubspot') return HUBSPOT_AUTH_URL;
+    return SALESFORCE_AUTH_URL;
+  },
+
+  completeOAuthFlow: async (provider: 'hubspot' | 'salesforce', code: string) => {
+    set({ error: null });
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      set({ error: 'Not authenticated' });
+      return;
+    }
+
+    const { data, error } = await supabase.functions.invoke('oauth-callback', {
+      body: { provider, code, userId: user.id },
+    });
+
+    if (error) {
+      set({ error: error.message });
+      return;
+    }
+
+    if (!data?.success) {
+      set({ error: data?.error ?? 'OAuth flow failed' });
+      return;
+    }
+
+    // Reload so the new integration record (with OAuth tokens) appears in state.
+    await get().loadIntegrations();
+  },
+
+  syncEvents: async (integrationId: string, events: CRMEvent[]) => {
+    set({ error: null });
+
+    const { data, error } = await supabase.functions.invoke('sync-crm-events', {
+      body: { integrationId, events },
+    });
+
+    if (error) {
+      set({ error: error.message });
+      return;
+    }
+
+    if (data?.success) {
+      // Update lastSyncAt in local state so the UI reflects the sync time immediately.
+      set((state) => ({
+        integrations: state.integrations.map((i) =>
+          i.id === integrationId
+            ? { ...i, lastSyncAt: new Date().toISOString() }
+            : i
+        ),
+      }));
+    }
   },
 }));

@@ -1,5 +1,20 @@
 export type BannerStatus = 'active' | 'scheduled' | 'expired' | 'draft' | 'pending_approval';
 
+export interface BannerCopyVariant {
+  headline: string;
+  subtext: string;
+  cta: string;
+}
+
+export type BannerCopyStyle = 'urgency' | 'benefit' | 'social_proof' | 'curiosity';
+
+export const COPY_STYLES: { value: BannerCopyStyle; label: string; description: string }[] = [
+  { value: 'urgency', label: 'Urgency', description: 'Time-sensitive, fear of missing out' },
+  { value: 'benefit', label: 'Benefit', description: 'Emphasize value and outcomes' },
+  { value: 'social_proof', label: 'Social Proof', description: 'Trusted by many, proven results' },
+  { value: 'curiosity', label: 'Curiosity', description: 'Spark intrigue and mystery' },
+];
+
 export type StylePreset = 'professional' | 'creative' | 'minimal' | 'bold' | 'playful';
 
 export type BannerDimension = '600x200' | '600x100' | '600x300';
@@ -23,6 +38,11 @@ export interface BannerRecord {
   status: BannerStatus;
   signatureId: string | null;
   createdAt: string;
+  // AI-generated copy fields (added in migration 20260304000004_banner_copy)
+  copyHeadline: string | null;
+  copySubtext: string | null;
+  copyCta: string | null;
+  copyVariants: BannerCopyVariant[] | null;
 }
 
 export interface GenerateOptions {

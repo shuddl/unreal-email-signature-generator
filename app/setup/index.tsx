@@ -117,6 +117,13 @@ export default function SetupScreen() {
               />
             )}
 
+            {/* When enrichment fails, offer a clear path forward without re-trying */}
+            {error ? (
+              <View style={styles.skipWrap}>
+                <Button label="CONTINUE ANYWAY" mode="secondary" onPress={handleSkip} />
+              </View>
+            ) : null}
+
             <View style={styles.skipWrap}>
               <Button label="SKIP — SET UP MANUALLY" mode="ghost" onPress={handleSkip} />
             </View>

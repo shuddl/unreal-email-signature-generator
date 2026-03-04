@@ -12,10 +12,6 @@
 //     If none is marked as control, the oldest variant is treated as control.
 //   - Click counts from useLinkTrackingStore are used as both clicks and
 //     impressions (CTR proxy) because impression data is not separately tracked.
-//   - All signature IDs for the current user are loaded from useSignatureVariantsStore
-//     by fetching all variants (loadVariants called with a synthetic "all" query via
-//     a dedicated loadAllVariants action). Until that action exists we load the
-//     variants slice from the store and group locally.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -24,23 +20,37 @@ import {
   StyleSheet,
   Alert,
   TouchableOpacity,
-} from 'react-native';
-import {
-  Appbar,
-  ActivityIndicator,
-  Button,
-  Card,
-  Chip,
-  Divider,
   Text,
-} from 'react-native-paper';
+  ActivityIndicator,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { evaluateExperiment, ExperimentResult } from '../../lib/agent/ab-testing';
 import { useSignatureVariantsStore, SignatureVariant } from '../../lib/stores/signature-variants';
 import { useLinkTrackingStore } from '../../lib/stores/link-tracking';
 import { useExperimentResultsStore } from '../../lib/stores/experiment-results';
-import { appTheme } from '../../lib/theme';
 import { spacing, borderRadius } from '../../lib/constants/theme';
+
+// ─── Colors ───────────────────────────────────────────────────────────────────
+
+const C = {
+  bg: '#080810',
+  surface: '#0F0F18',
+  surfaceVariant: '#1A1A2E',
+  card: '#12121E',
+  border: '#2A2A4A',
+  text: '#F0F0FF',
+  textMuted: '#8888AA',
+  textTertiary: '#555577',
+  primary: '#7C3AED',
+  primaryContainer: '#1E0A3C',
+  secondary: '#06B6D4',
+  tertiary: '#10B981',
+  error: '#FF4D6A',
+  warning: '#F59E0B',
+  success: '#10B981',
+  white: '#FFFFFF',
+  onSurface: '#F0F0FF',
+} as const;
 
 // ─── Filter types ─────────────────────────────────────────────────────────────
 
@@ -54,23 +64,16 @@ interface StatusConfig {
 }
 
 function getStatusConfig(result: ExperimentResult | null, hasEnoughData: boolean): StatusConfig {
-  if (!result || !hasEnoughData) {
-    return { label: 'Active', color: appTheme.colors.secondary }; // cyan
-  }
-  if (!result.isSignificant) {
-    return { label: 'Inconclusive', color: appTheme.colors.textSecondary }; // gray
-  }
-  if (result.winner === 'variant') {
-    return { label: 'Variant Wins', color: appTheme.colors.tertiary }; // emerald
-  }
-  return { label: 'Control Wins', color: appTheme.colors.warning }; // amber
+  if (!result || !hasEnoughData) return { label: 'Active', color: C.secondary };
+  if (!result.isSignificant) return { label: 'Inconclusive', color: C.textMuted };
+  if (result.winner === 'variant') return { label: 'Variant Wins', color: C.tertiary };
+  return { label: 'Control Wins', color: C.warning };
 }
 
 // ─── Grouped experiment ───────────────────────────────────────────────────────
 
 interface Experiment {
   signatureId: string;
-  // Human-readable label — we use signatureId substring as fallback
   signatureLabel: string;
   control: SignatureVariant;
   challenger: SignatureVariant;
@@ -90,7 +93,6 @@ function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCard
   const controlClicks = clicks[experiment.control.id]?.count ?? 0;
   const challengerClicks = clicks[experiment.challenger.id]?.count ?? 0;
 
-  // Use clicks as both clicks and impressions (proxy CTR)
   const result = evaluateExperiment({
     controlClicks,
     controlImpressions: Math.max(controlClicks, 1),
@@ -100,107 +102,73 @@ function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCard
 
   const totalClicks = controlClicks + challengerClicks;
   const controlCtrPct = totalClicks > 0 ? ((controlClicks / totalClicks) * 100).toFixed(1) : '0.0';
-  const challengerCtrPct =
-    totalClicks > 0 ? ((challengerClicks / totalClicks) * 100).toFixed(1) : '0.0';
+  const challengerCtrPct = totalClicks > 0 ? ((challengerClicks / totalClicks) * 100).toFixed(1) : '0.0';
 
   const upliftPct = result.uplift;
   const upliftSign = upliftPct >= 0 ? '+' : '';
-  const upliftColor = upliftPct >= 0 ? appTheme.colors.success : appTheme.colors.error;
+  const upliftColor = upliftPct >= 0 ? C.success : C.error;
 
   const statusCfg = getStatusConfig(result, result.hasSufficientSample);
   const isDecidable = result.isSignificant && result.hasSufficientSample;
 
   return (
-    <Card mode="outlined" style={styles.card}>
-      <Card.Content>
-        {/* ── Header ── */}
-        <View style={styles.cardHeader}>
-          <Text variant="titleSmall" style={styles.cardTitle} numberOfLines={1}>
-            {experiment.signatureLabel} — A/B Test
-          </Text>
-          <Chip
-            compact
-            style={[styles.statusChip, { backgroundColor: `${statusCfg.color}22` }]}
-            textStyle={{ color: statusCfg.color, fontSize: 10, fontWeight: '700' }}
-          >
-            {statusCfg.label}
-          </Chip>
+    <View style={styles.card}>
+      {/* Header */}
+      <View style={styles.cardHeader}>
+        <Text style={styles.cardTitle} numberOfLines={1}>
+          {experiment.signatureLabel} — A/B Test
+        </Text>
+        <View style={[styles.statusChip, { backgroundColor: `${statusCfg.color}22` }]}>
+          <Text style={[styles.statusChipText, { color: statusCfg.color }]}>{statusCfg.label}</Text>
         </View>
+      </View>
 
-        {/* ── Two-column comparison ── */}
-        <View style={styles.comparisonRow}>
-          {/* Control */}
-          <View style={styles.variantCol}>
-            <Text variant="labelSmall" style={styles.variantLabel}>
-              Control
-            </Text>
-            <Text variant="bodyMedium" style={styles.variantName} numberOfLines={1}>
-              {experiment.control.name}
-            </Text>
-            <Text variant="bodySmall" style={styles.variantStat}>
-              {controlClicks} clicks
-            </Text>
-            <Text variant="bodySmall" style={styles.variantStat}>
-              {controlCtrPct}% share
-            </Text>
-          </View>
-
-          <View style={styles.comparisonDivider} />
-
-          {/* Challenger */}
-          <View style={styles.variantCol}>
-            <Text variant="labelSmall" style={styles.variantLabel}>
-              Variant
-            </Text>
-            <Text variant="bodyMedium" style={styles.variantName} numberOfLines={1}>
-              {experiment.challenger.name}
-            </Text>
-            <Text variant="bodySmall" style={styles.variantStat}>
-              {challengerClicks} clicks
-            </Text>
-            <Text variant="bodySmall" style={styles.variantStat}>
-              {challengerCtrPct}% share
-            </Text>
-          </View>
+      {/* Two-column comparison */}
+      <View style={styles.comparisonRow}>
+        <View style={styles.variantCol}>
+          <Text style={styles.variantLabel}>Control</Text>
+          <Text style={styles.variantName} numberOfLines={1}>{experiment.control.name}</Text>
+          <Text style={styles.variantStat}>{controlClicks} clicks</Text>
+          <Text style={styles.variantStat}>{controlCtrPct}% share</Text>
         </View>
+        <View style={styles.comparisonDivider} />
+        <View style={styles.variantCol}>
+          <Text style={styles.variantLabel}>Variant</Text>
+          <Text style={styles.variantName} numberOfLines={1}>{experiment.challenger.name}</Text>
+          <Text style={styles.variantStat}>{challengerClicks} clicks</Text>
+          <Text style={styles.variantStat}>{challengerCtrPct}% share</Text>
+        </View>
+      </View>
 
-        {/* ── Uplift chip ── */}
-        <View style={styles.upliftRow}>
-          <Chip
-            compact
-            style={[styles.upliftChip, { backgroundColor: `${upliftColor}22` }]}
-            textStyle={{ color: upliftColor, fontSize: 11, fontWeight: '600' }}
-          >
+      {/* Uplift chip */}
+      <View style={styles.upliftRow}>
+        <View style={[styles.upliftChip, { backgroundColor: `${upliftColor}22` }]}>
+          <Text style={[styles.upliftChipText, { color: upliftColor }]}>
             {upliftSign}{upliftPct.toFixed(1)}% uplift
-          </Chip>
+          </Text>
         </View>
+      </View>
 
-        {/* ── Actions ── */}
-        <View style={styles.cardActions}>
-          <Button
-            compact
-            mode="outlined"
-            icon="flask-outline"
-            onPress={() => onEvaluate(experiment)}
-            style={styles.actionBtn}
+      {/* Actions */}
+      <View style={styles.cardActions}>
+        <TouchableOpacity
+          style={styles.actionBtnOutline}
+          onPress={() => onEvaluate(experiment)}
+          accessibilityLabel="Evaluate experiment"
+        >
+          <Text style={styles.actionBtnText}>Evaluate Now</Text>
+        </TouchableOpacity>
+        {isDecidable && (
+          <TouchableOpacity
+            style={styles.actionBtnFilled}
+            onPress={() => onPickWinner(experiment)}
+            accessibilityLabel="Pick winner"
           >
-            Evaluate Now
-          </Button>
-
-          {isDecidable && (
-            <Button
-              compact
-              mode="contained"
-              icon="trophy-outline"
-              onPress={() => onPickWinner(experiment)}
-              style={styles.actionBtn}
-            >
-              Pick Winner
-            </Button>
-          )}
-        </View>
-      </Card.Content>
-    </Card>
+            <Text style={[styles.actionBtnText, { color: C.white }]}>Pick Winner</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -215,44 +183,25 @@ export default function ExperimentResultsScreen() {
   const [filter, setFilter] = useState<FilterTab>('all');
   const [promoting, setPromoting] = useState(false);
 
-  // Load all variants once — store currently scopes to one signature at a time.
-  // We load variants for a wildcard signatureId here. Until a loadAllVariants
-  // action is available, we rely on whatever is already in the store from other screens.
-  // Assumption: campaign-console or signature-lab already populated the store; if not,
-  // this screen will show empty state and the user can navigate to those first.
   useEffect(() => {
-    // Attempt to load variants — loadVariants requires a signatureId so we
-    // skip auto-fetch here; variants in store from other screens are sufficient.
-    // loadClicksForVariant is called per variant below when experiments are derived.
+    // loadVariants requires a signatureId — rely on store state populated by other screens
   }, []);
 
-  // Group variants by signatureId to form experiments
   const experiments = useMemo<Experiment[]>(() => {
     const bySignature: Record<string, SignatureVariant[]> = {};
-
     for (const v of variants) {
-      if (!bySignature[v.signatureId]) {
-        bySignature[v.signatureId] = [];
-      }
+      if (!bySignature[v.signatureId]) bySignature[v.signatureId] = [];
       bySignature[v.signatureId].push(v);
     }
-
     const result: Experiment[] = [];
-
     for (const [signatureId, sigVariants] of Object.entries(bySignature)) {
       const active = sigVariants.filter((v) => v.isActive);
       if (active.length < 2) continue;
-
-      // Find control — prefer isControl flag; fallback to oldest by createdAt
       const control =
         active.find((v) => v.isControl) ??
-        [...active].sort(
-          (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        )[0];
-
+        [...active].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0];
       const challenger = active.find((v) => v.id !== control.id);
       if (!challenger) continue;
-
       result.push({
         signatureId,
         signatureLabel: `Sig ${signatureId.slice(0, 6).toUpperCase()}`,
@@ -260,11 +209,9 @@ export default function ExperimentResultsScreen() {
         challenger,
       });
     }
-
     return result;
   }, [variants]);
 
-  // Pre-fetch click data for all variants in experiments
   useEffect(() => {
     for (const exp of experiments) {
       loadClicksForVariant(exp.control.id);
@@ -273,12 +220,10 @@ export default function ExperimentResultsScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [experiments.length]);
 
-  // Filter experiments by status
   const { clicks } = useLinkTrackingStore();
 
   const filteredExperiments = useMemo(() => {
     if (filter === 'all') return experiments;
-
     return experiments.filter((exp) => {
       const controlClicks = clicks[exp.control.id]?.count ?? 0;
       const challengerClicks = clicks[exp.challenger.id]?.count ?? 0;
@@ -288,15 +233,12 @@ export default function ExperimentResultsScreen() {
         variantClicks: challengerClicks,
         variantImpressions: Math.max(challengerClicks, 1),
       });
-
       const isCompleted = result.isSignificant && result.hasSufficientSample;
       if (filter === 'completed') return isCompleted;
       if (filter === 'active') return !isCompleted;
       return true;
     });
   }, [experiments, filter, clicks]);
-
-  // ─── Handlers ───────────────────────────────────────────────────────────
 
   const handleEvaluate = useCallback(
     (exp: Experiment) => {
@@ -308,7 +250,6 @@ export default function ExperimentResultsScreen() {
         variantClicks: challengerClicks,
         variantImpressions: Math.max(challengerClicks, 1),
       });
-
       const upliftSign = result.uplift >= 0 ? '+' : '';
       Alert.alert(
         'Experiment Evaluation',
@@ -333,10 +274,8 @@ export default function ExperimentResultsScreen() {
         variantClicks: challengerClicks,
         variantImpressions: Math.max(challengerClicks, 1),
       });
-
       const winner = result.winner === 'variant' ? exp.challenger : exp.control;
       const upliftSign = result.uplift >= 0 ? '+' : '';
-
       Alert.alert(
         'Pick Winner',
         `${winner.name} has ${upliftSign}${result.uplift.toFixed(1)}% ${
@@ -349,22 +288,16 @@ export default function ExperimentResultsScreen() {
             onPress: async () => {
               setPromoting(true);
               try {
-                const allVariantIds = [exp.control.id, exp.challenger.id];
-                await promoteWinner(
-                  exp.signatureId,
-                  winner.id,
-                  allVariantIds,
-                  {
-                    experimentType: 'signature',
-                    controlVariantId: exp.control.id,
-                    controlCtr: result.controlCtr,
-                    variantCtr: result.variantCtr,
-                    uplift: result.uplift,
-                    isSignificant: result.isSignificant,
-                    sampleSize: controlClicks + challengerClicks,
-                    evaluatedAt: new Date().toISOString(),
-                  }
-                );
+                await promoteWinner(exp.signatureId, winner.id, [exp.control.id, exp.challenger.id], {
+                  experimentType: 'signature',
+                  controlVariantId: exp.control.id,
+                  controlCtr: result.controlCtr,
+                  variantCtr: result.variantCtr,
+                  uplift: result.uplift,
+                  isSignificant: result.isSignificant,
+                  sampleSize: controlClicks + challengerClicks,
+                  evaluatedAt: new Date().toISOString(),
+                });
               } finally {
                 setPromoting(false);
               }
@@ -376,24 +309,24 @@ export default function ExperimentResultsScreen() {
     [clicks, promoteWinner]
   );
 
-  // ─── Loading ─────────────────────────────────────────────────────────────
-
   if (variantsLoading && variants.length === 0) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={appTheme.colors.primary} />
+        <ActivityIndicator size="large" color={C.primary} />
       </View>
     );
   }
 
-  // ─── Render ──────────────────────────────────────────────────────────────
-
   return (
     <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Experiments" />
-      </Appbar.Header>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+          <Text style={styles.backText}>{'<'} Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Experiments</Text>
+        <View style={styles.backBtn} />
+      </View>
 
       {/* Filter chips */}
       <View style={styles.filterRow}>
@@ -403,32 +336,22 @@ export default function ExperimentResultsScreen() {
             onPress={() => setFilter(tab)}
             accessibilityRole="button"
             accessibilityLabel={`Filter by ${tab}`}
-            style={[
-              styles.filterChip,
-              filter === tab && styles.filterChipActive,
-            ]}
+            style={[styles.filterChip, filter === tab && styles.filterChipActive]}
           >
-            <Text
-              style={[
-                styles.filterChipText,
-                filter === tab && styles.filterChipTextActive,
-              ]}
-            >
+            <Text style={[styles.filterChipText, filter === tab && styles.filterChipTextActive]}>
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
 
-      <Divider />
+      <View style={styles.divider} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {filteredExperiments.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text variant="bodyMedium" style={styles.emptyText}>
-              No experiments found.
-            </Text>
-            <Text variant="bodySmall" style={styles.emptyHint}>
+            <Text style={styles.emptyText}>No experiments found.</Text>
+            <Text style={styles.emptyHint}>
               Create two or more active variants for a signature to start an experiment.
             </Text>
           </View>
@@ -446,7 +369,7 @@ export default function ExperimentResultsScreen() {
 
       {promoting && (
         <View style={styles.promotingOverlay}>
-          <ActivityIndicator color={appTheme.colors.primary} />
+          <ActivityIndicator color={C.primary} />
           <Text style={styles.promotingText}>Promoting winner…</Text>
         </View>
       )}
@@ -457,135 +380,99 @@ export default function ExperimentResultsScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: appTheme.colors.background },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
+  container: { flex: 1, backgroundColor: C.bg },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: C.bg },
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: appTheme.colors.background,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+    backgroundColor: C.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
   },
-
-  // Filter bar
+  backBtn: { width: 60 },
+  backText: { color: C.primary, fontSize: 15 },
+  headerTitle: { fontSize: 17, fontWeight: '600', color: C.text },
   filterRow: {
     flexDirection: 'row',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: appTheme.colors.surface,
+    backgroundColor: C.surface,
   },
   filterChip: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.full,
-    backgroundColor: appTheme.colors.surfaceVariant,
+    backgroundColor: C.surfaceVariant,
   },
-  filterChipActive: {
-    backgroundColor: appTheme.colors.primaryContainer,
-  },
-  filterChipText: {
-    fontSize: 13,
-    color: appTheme.colors.textSecondary,
-    fontWeight: '500',
-  },
-  filterChipTextActive: {
-    color: appTheme.colors.primary,
-    fontWeight: '700',
-  },
-
-  // Scroll
-  scrollContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.xxl,
-    gap: spacing.sm,
-  },
-
-  // Cards
+  filterChipActive: { backgroundColor: C.primaryContainer },
+  filterChipText: { fontSize: 13, color: C.textMuted, fontWeight: '500' },
+  filterChipTextActive: { color: C.primary, fontWeight: '700' },
+  divider: { height: 1, backgroundColor: C.border },
+  scrollContent: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
   card: {
+    backgroundColor: C.card,
     borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: C.border,
+    padding: spacing.md,
     marginBottom: spacing.sm,
+    gap: spacing.sm,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
     gap: spacing.xs,
   },
-  cardTitle: {
-    flex: 1,
-    fontWeight: '700',
-    color: appTheme.colors.onSurface,
-  },
+  cardTitle: { flex: 1, fontWeight: '700', color: C.onSurface, fontSize: 14 },
   statusChip: {
-    alignSelf: 'flex-start',
+    borderRadius: borderRadius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
-
-  // Two-column comparison
-  comparisonRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  variantCol: {
-    flex: 1,
-    gap: 2,
-  },
+  statusChipText: { fontSize: 10, fontWeight: '700' },
+  comparisonRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  variantCol: { flex: 1, gap: 2 },
   variantLabel: {
-    color: appTheme.colors.textTertiary,
+    color: C.textTertiary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     fontSize: 10,
     marginBottom: 2,
   },
-  variantName: {
-    fontWeight: '600',
-    color: appTheme.colors.onSurface,
-  },
-  variantStat: {
-    color: appTheme.colors.textSecondary,
-  },
-  comparisonDivider: {
-    width: 1,
-    alignSelf: 'stretch',
-    backgroundColor: appTheme.colors.border,
-  },
-
-  // Uplift
-  upliftRow: {
-    marginBottom: spacing.sm,
-  },
+  variantName: { fontWeight: '600', color: C.onSurface, fontSize: 13 },
+  variantStat: { color: C.textMuted, fontSize: 12 },
+  comparisonDivider: { width: 1, alignSelf: 'stretch', backgroundColor: C.border },
+  upliftRow: { flexDirection: 'row' },
   upliftChip: {
-    alignSelf: 'flex-start',
+    borderRadius: borderRadius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
-
-  // Actions
-  cardActions: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    flexWrap: 'wrap',
-  },
-  actionBtn: {
+  upliftChipText: { fontSize: 11, fontWeight: '600' },
+  cardActions: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
+  actionBtnOutline: {
+    borderWidth: 1,
+    borderColor: C.border,
     borderRadius: borderRadius.sm,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
   },
-
-  // Empty state
-  emptyState: {
-    paddingTop: spacing.xxl,
-    alignItems: 'center',
-    gap: spacing.sm,
+  actionBtnFilled: {
+    backgroundColor: C.primary,
+    borderRadius: borderRadius.sm,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
   },
-  emptyText: {
-    color: appTheme.colors.onSurface,
-    fontWeight: '600',
-  },
-  emptyHint: {
-    color: appTheme.colors.textTertiary,
-    textAlign: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-
-  // Promoting overlay
+  actionBtnText: { fontSize: 13, fontWeight: '600', color: C.text },
+  emptyState: { paddingTop: spacing.xxl, alignItems: 'center', gap: spacing.sm },
+  emptyText: { color: C.onSurface, fontWeight: '600', fontSize: 15 },
+  emptyHint: { color: C.textTertiary, textAlign: 'center', paddingHorizontal: spacing.lg, fontSize: 13 },
   promotingOverlay: {
     position: 'absolute',
     bottom: spacing.xl,
@@ -595,13 +482,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: appTheme.colors.surfaceVariant,
+    backgroundColor: C.surfaceVariant,
     paddingVertical: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: appTheme.colors.border,
+    borderTopColor: C.border,
   },
-  promotingText: {
-    color: appTheme.colors.onSurface,
-    fontSize: 14,
-  },
+  promotingText: { color: C.onSurface, fontSize: 14 },
 });
