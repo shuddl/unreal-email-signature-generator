@@ -1,11 +1,20 @@
 import { useState } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
-import { Button, Text, TextInput, HelperText } from 'react-native-paper';
-import { Link } from 'expo-router';
+import {
+  View,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
-import { spacing, theme as appTheme } from '../../lib/constants/theme';
+import { Text, Button, Input, Divider } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function ForgotPasswordScreen() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -14,92 +23,132 @@ export default function ForgotPasswordScreen() {
   async function handleReset() {
     setLoading(true);
     setError('');
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
-    if (error) {
-      setError(error.message);
+    const { error: authError } = await supabase.auth.resetPasswordForEmail(email);
+    if (authError) {
+      setError(authError.message);
     } else {
       setSent(true);
     }
     setLoading(false);
   }
 
-  if (sent) {
-    return (
-      <View style={[styles.container, styles.content]}>
-        <Text variant="headlineSmall" style={styles.title}>
-          Check your email
-        </Text>
-        <Text variant="bodyLarge" style={styles.subtitle}>
-          We sent a password reset link to {email}
-        </Text>
-        <Link href="/(auth)/login" asChild>
-          <Button mode="contained" style={styles.button}>
-            Back to Sign In
-          </Button>
-        </Link>
-      </View>
-    );
-  }
-
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <View style={styles.content}>
-        <Text variant="headlineLarge" style={styles.title}>
-          Reset Password
-        </Text>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.kav}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* TOP SECTION */}
+          <View style={styles.top}>
+            <Text
+              style={{
+                fontFamily: 'Syne_800ExtraBold',
+                fontSize: 56,
+                letterSpacing: -2,
+                color: colors.fg,
+                lineHeight: 60,
+              }}
+            >
+              RESET.
+            </Text>
+            <Text variant="caption" color={colors.fgSecondary} style={styles.tagline}>
+              ENTER YOUR EMAIL
+            </Text>
+          </View>
 
-        <TextInput
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          mode="outlined"
-          style={styles.input}
-        />
+          {/* MIDDLE SECTION — form */}
+          <View style={styles.middle}>
+            <Input
+              label="EMAIL"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+              editable={!sent}
+            />
 
-        {error ? <HelperText type="error">{error}</HelperText> : null}
+            {sent ? (
+              <Text variant="body" style={styles.sentMessage}>
+                CHECK YOUR INBOX. WE'VE SENT A RESET LINK.
+              </Text>
+            ) : null}
 
-        <Button mode="contained" onPress={handleReset} loading={loading} style={styles.button}>
-          Send Reset Link
-        </Button>
+            {error ? (
+              <Text variant="caption" style={styles.errorText}>
+                {error}
+              </Text>
+            ) : null}
+          </View>
 
-        <Link href="/(auth)/login" asChild>
-          <Button mode="text">Back to Sign In</Button>
-        </Link>
-      </View>
-    </KeyboardAvoidingView>
+          {/* BOTTOM SECTION */}
+          <View style={styles.bottom}>
+            {!sent && (
+              <>
+                {loading ? (
+                  <ActivityIndicator color={colors.fg} style={styles.loader} />
+                ) : (
+                  <Button label="SEND RESET LINK" mode="primary" onPress={handleReset} />
+                )}
+                <View style={styles.dividerRow}>
+                  <Divider />
+                </View>
+              </>
+            )}
+
+            <Button
+              label="BACK TO SIGN IN"
+              mode="ghost"
+              onPress={() => router.replace('/(auth)/login')}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: appTheme.colors.background,
+    backgroundColor: colors.bg,
   },
-  content: {
+  kav: {
     flex: 1,
-    justifyContent: 'center',
-    padding: spacing.lg,
   },
-  title: {
-    color: appTheme.colors.onBackground,
-    textAlign: 'center',
-    fontWeight: 'bold',
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
   },
-  subtitle: {
-    color: appTheme.colors.textTertiary,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
+  top: {
+    paddingTop: spacing.xl,
   },
-  input: {
-    marginBottom: spacing.sm,
+  tagline: {
+    marginTop: spacing.xs,
   },
-  button: {
-    marginTop: spacing.md,
-    borderRadius: 8,
+  middle: {
+    marginVertical: spacing.xl,
+  },
+  sentMessage: {
+    color: colors.coral,
+    marginTop: spacing.lg,
+  },
+  errorText: {
+    color: colors.coral,
+    marginTop: spacing.sm,
+  },
+  bottom: {},
+  loader: {
+    marginBottom: spacing.md,
+  },
+  dividerRow: {
+    marginVertical: spacing.md,
   },
 });

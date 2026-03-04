@@ -1,29 +1,31 @@
 import { useCallback, useEffect } from 'react';
-import { View, FlatList, StyleSheet, Alert } from 'react-native';
-import { Text, Card, IconButton, Appbar, ActivityIndicator, Snackbar } from 'react-native-paper';
-import { useRouter } from 'expo-router';
+import { View, FlatList, Pressable, StyleSheet, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNotificationStore } from '../../lib/stores/notifications';
 import type { NotificationRecord } from '../../lib/types/notification';
-import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
+import { ScreenHeader, Text, Divider, EmptyState } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
+import { useRouter } from 'expo-router';
 
-const TYPE_ICONS: Record<string, string> = {
-  low_ctr: 'trending-down',
-  high_performer: 'trending-up',
-  ab_winner: 'trophy-outline',
-  stale_signature: 'clock-alert-outline',
-  dead_link: 'link-off',
-  weekly_report: 'chart-bar',
-  seasonal_banner: 'weather-sunny',
-  system: 'information-outline',
-};
+function formatTime(iso: string): string {
+  const date = new Date(iso);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  if (diffMins < 1) return 'JUST NOW';
+  if (diffMins < 60) return `${diffMins}M AGO`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}H AGO`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) return `${diffDays}D AGO`;
+  return date.toLocaleDateString().toUpperCase();
+}
 
 export default function NotificationsScreen() {
   const router = useRouter();
   const {
     notifications,
-    unreadCount,
     isLoading,
-    error,
     loadNotifications,
     markRead,
     markAllRead,
@@ -46,125 +48,123 @@ export default function NotificationsScreen() {
     [markRead, router]
   );
 
-  const handleDelete = useCallback(
-    (id: string, title: string) => {
-      Alert.alert('Delete Notification', `Remove "${title}"?`, [
+  const handleLongPress = useCallback(
+    (item: NotificationRecord) => {
+      Alert.alert('Delete Notification', `Remove this notification?`, [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => deleteNotification(id) },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => deleteNotification(item.id),
+        },
       ]);
     },
     [deleteNotification]
   );
 
+  const handleClearAll = useCallback(() => {
+    Alert.alert('Clear All', 'Mark all notifications as read?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Clear', onPress: markAllRead },
+    ]);
+  }, [markAllRead]);
+
   const renderItem = useCallback(
     ({ item }: { item: NotificationRecord }) => (
-      <Card
-        style={[styles.card, !item.isRead && styles.unreadCard]}
-        mode="outlined"
-        onPress={() => handlePress(item)}
-        onLongPress={() => handleDelete(item.id, item.title)}
-      >
-        <Card.Content style={styles.cardContent}>
-          <View style={styles.cardRow}>
-            <IconButton
-              icon={TYPE_ICONS[item.type] ?? 'bell-outline'}
-              size={20}
-              style={styles.typeIcon}
-            />
-            <View style={styles.textArea}>
-              <Text variant="titleSmall" style={!item.isRead ? styles.unreadTitle : undefined}>
-                {item.title}
+      <View>
+        <Pressable
+          onPress={() => handlePress(item)}
+          onLongPress={() => handleLongPress(item)}
+          style={({ pressed }) => [
+            styles.row,
+            !item.isRead && styles.rowUnread,
+            pressed && styles.rowPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={item.title}
+          accessibilityState={{ selected: !item.isRead }}
+        >
+          {/* 2px coral left border for unread — applied via borderLeftWidth on the row */}
+          <View style={styles.rowInner}>
+            <Text variant="body" color={colors.fg} style={!item.isRead ? styles.boldTitle : undefined}>
+              {item.title}
+            </Text>
+            {item.body ? (
+              <Text variant="body" color={colors.fgSecondary} numberOfLines={2}>
+                {item.body}
               </Text>
-              {item.body && (
-                <Text variant="bodySmall" style={styles.body} numberOfLines={2}>
-                  {item.body}
-                </Text>
-              )}
-              <Text variant="labelSmall" style={styles.time}>
-                {formatTime(item.createdAt)}
-              </Text>
-            </View>
-            {!item.isRead && <View style={styles.unreadDot} />}
+            ) : null}
+            <Text variant="caption" color={colors.fgSecondary} style={styles.timestamp}>
+              {formatTime(item.createdAt)}
+            </Text>
           </View>
-        </Card.Content>
-      </Card>
+        </Pressable>
+        <Divider />
+      </View>
     ),
-    [handlePress, handleDelete]
+    [handlePress, handleLongPress]
   );
 
-  if (isLoading && notifications.length === 0) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Notifications" />
-        {unreadCount > 0 && <Appbar.Action icon="email-check-outline" onPress={markAllRead} />}
-      </Appbar.Header>
-
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <FlatList
         data={notifications}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
-        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <>
+            <ScreenHeader
+              title="NOTIFICATIONS"
+              action={{ label: 'CLEAR ALL', onPress: handleClearAll }}
+            />
+            <Divider />
+          </>
+        }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text variant="bodyLarge">No notifications</Text>
-            <Text variant="bodySmall" style={styles.emptyHint}>
-              Automation alerts will appear here
-            </Text>
-          </View>
+          isLoading ? null : (
+            <EmptyState message={'ALL\nCLEAR.'} />
+          )
+        }
+        contentContainerStyle={
+          notifications.length === 0 ? styles.listContentEmpty : styles.listContent
         }
       />
-
-      <Snackbar visible={!!error} onDismiss={() => {}} duration={4000}>
-        {error}
-      </Snackbar>
-    </View>
+    </SafeAreaView>
   );
 }
 
-function formatTime(iso: string): string {
-  const date = new Date(iso);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString();
-}
-
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { padding: spacing.md, paddingBottom: spacing.xxl },
-  card: { marginBottom: spacing.sm, borderRadius: borderRadius.md },
-  unreadCard: { borderLeftWidth: 3, borderLeftColor: appTheme.colors.accent },
-  cardContent: { paddingVertical: spacing.xs },
-  cardRow: { flexDirection: 'row', alignItems: 'center' },
-  typeIcon: { margin: 0 },
-  textArea: { flex: 1, marginLeft: spacing.xs },
-  unreadTitle: { fontWeight: '700' },
-  body: { color: appTheme.colors.textSecondary, marginTop: 2 },
-  time: { color: appTheme.colors.textTertiary, marginTop: spacing.xs },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: appTheme.colors.accent,
-    marginLeft: spacing.sm,
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.bg,
   },
-  empty: { alignItems: 'center', paddingTop: spacing.xxl },
-  emptyHint: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
+  listContent: {
+    paddingBottom: spacing.xxl,
+  },
+  listContentEmpty: {
+    flexGrow: 1,
+    paddingBottom: spacing.xxl,
+  },
+  row: {
+    backgroundColor: colors.bg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderLeftWidth: 2,
+    borderLeftColor: 'transparent',
+  },
+  rowUnread: {
+    borderLeftColor: colors.coral,
+  },
+  rowPressed: {
+    backgroundColor: colors.surface,
+  },
+  rowInner: {
+    gap: spacing.xs,
+  },
+  boldTitle: {
+    fontFamily: 'SpaceGrotesk_500Medium',
+  },
+  timestamp: {
+    textAlign: 'right',
+  },
 });

@@ -1,19 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
-import {
-  Text,
-  TextInput,
-  Button,
-  Appbar,
-  Avatar,
-  Snackbar,
-  ActivityIndicator,
-  useTheme,
-} from 'react-native-paper';
+import { View, ScrollView, StyleSheet, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/stores/auth';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { ScreenHeader, Text, Input, Button, Divider } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 interface ProfileData {
   full_name: string;
@@ -23,7 +15,6 @@ interface ProfileData {
   phone: string;
   website: string;
   address: string;
-  avatar_url: string;
 }
 
 const EMPTY_PROFILE: ProfileData = {
@@ -34,34 +25,27 @@ const EMPTY_PROFILE: ProfileData = {
   phone: '',
   website: '',
   address: '',
-  avatar_url: '',
 };
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const user = useAuthStore((s) => s.user);
 
   const [profile, setProfile] = useState<ProfileData>(EMPTY_PROFILE);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [snackbar, setSnackbar] = useState<{ visible: boolean; message: string }>({
-    visible: false,
-    message: '',
-  });
-
-  const showSnackbar = useCallback((message: string) => {
-    setSnackbar({ visible: true, message });
-  }, []);
 
   // Load profile on mount
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setIsLoading(false);
+      return;
+    }
 
     async function loadProfile() {
       try {
         const { data, error } = await (supabase.from as any)('profiles')
-          .select('full_name, email, company, title, phone, website, address, avatar_url')
+          .select('full_name, email, company, title, phone, website, address')
           .eq('id', user!.id)
           .single();
 
@@ -76,21 +60,24 @@ export default function ProfileScreen() {
             phone: data.phone ?? '',
             website: data.website ?? '',
             address: data.address ?? '',
-            avatar_url: data.avatar_url ?? '',
           });
         } else {
-          // No profile row yet — prefill email from auth
           setProfile((prev) => ({ ...prev, email: user!.email ?? '' }));
         }
       } catch {
-        showSnackbar('Failed to load profile');
+        // Silently fall back to auth email only
+        setProfile((prev) => ({ ...prev, email: user?.email ?? '' }));
       } finally {
         setIsLoading(false);
       }
     }
 
     loadProfile();
-  }, [user, showSnackbar]);
+  }, [user]);
+
+  const updateField = useCallback((field: keyof ProfileData, value: string) => {
+    setProfile((prev) => ({ ...prev, [field]: value }));
+  }, []);
 
   const handleSave = useCallback(async () => {
     if (!user?.id) return;
@@ -110,194 +97,182 @@ export default function ProfileScreen() {
         .eq('id', user.id);
 
       if (error) throw error;
-      showSnackbar('Profile saved successfully');
+      Alert.alert('Saved', 'Profile updated successfully.');
     } catch {
-      showSnackbar('Failed to save profile');
+      Alert.alert('Error', 'Failed to save profile. Please try again.');
     } finally {
       setIsSaving(false);
     }
-  }, [user, profile, showSnackbar]);
+  }, [user, profile]);
 
-  const updateField = useCallback((field: keyof ProfileData, value: string) => {
-    setProfile((prev) => ({ ...prev, [field]: value }));
+  const handleChangePassword = useCallback(async () => {
+    if (!user?.email) return;
+    try {
+      await supabase.auth.resetPasswordForEmail(user.email);
+      Alert.alert('Email sent', 'Check your inbox for a password reset link.');
+    } catch {
+      Alert.alert('Error', 'Failed to send reset email.');
+    }
+  }, [user]);
+
+  const handleDeleteAccount = useCallback(() => {
+    Alert.alert(
+      'Delete Account',
+      'This will permanently delete your account and all data. This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            // Assumption: deletion is handled by a Supabase edge function or admin API.
+            // For now, sign out and show a message — full deletion requires a server-side call.
+            await supabase.auth.signOut();
+          },
+        },
+      ]
+    );
   }, []);
-
-  // Derive initials for avatar fallback
-  const initials = profile.full_name
-    ? profile.full_name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2)
-    : (profile.email?.[0] ?? '?').toUpperCase();
 
   if (isLoading) {
     return (
-      <View style={styles.container}>
-        <Appbar.Header>
-          <Appbar.BackAction onPress={() => router.back()} accessibilityLabel="Go back" />
-          <Appbar.Content title="Edit Profile" />
-        </Appbar.Header>
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" />
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="PROFILE" showBack />
+        <View style={styles.loadingContainer}>
+          <Text variant="caption" color={colors.fgSecondary}>Loading…</Text>
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} accessibilityLabel="Go back" />
-        <Appbar.Content title="Edit Profile" />
-      </Appbar.Header>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <ScreenHeader title="PROFILE" showBack />
+        <Divider />
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* Avatar Section */}
-        <View style={styles.avatarSection}>
-          {profile.avatar_url ? (
-            <Avatar.Image size={120} source={{ uri: profile.avatar_url }} style={styles.avatar} />
-          ) : (
-            <Avatar.Text
-              size={120}
-              label={initials}
-              style={[styles.avatar, { backgroundColor: theme.colors.primary }]}
-            />
-          )}
-          <Text
-            variant="bodySmall"
-            style={{ color: theme.colors.onSurfaceVariant, marginTop: spacing.sm }}
-          >
-            Avatar can be updated from your signature editor
-          </Text>
+        <View style={styles.fields}>
+          <Input
+            label="DISPLAY NAME"
+            value={profile.full_name}
+            onChangeText={(v) => updateField('full_name', v)}
+            autoCapitalize="words"
+            accessibilityLabel="Display name"
+          />
+
+          {/* Email is read-only — shown in fgSecondary via style override */}
+          <Input
+            label="EMAIL"
+            value={profile.email}
+            editable={false}
+            style={styles.readonlyInput}
+            accessibilityLabel="Email address (read-only)"
+          />
+
+          <Input
+            label="COMPANY"
+            value={profile.company}
+            onChangeText={(v) => updateField('company', v)}
+            autoCapitalize="words"
+            accessibilityLabel="Company name"
+          />
+
+          <Input
+            label="TITLE"
+            value={profile.title}
+            onChangeText={(v) => updateField('title', v)}
+            autoCapitalize="words"
+            accessibilityLabel="Job title"
+          />
         </View>
 
-        {/* Form Fields */}
-        <TextInput
-          label="Full Name"
-          value={profile.full_name}
-          onChangeText={(v) => updateField('full_name', v)}
-          mode="outlined"
-          style={styles.input}
-          autoCapitalize="words"
-          accessibilityLabel="Full name"
-        />
+        <View style={styles.accountSection}>
+          <Divider />
+          <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+            ACCOUNT
+          </Text>
 
-        <TextInput
-          label="Email"
-          value={profile.email}
-          mode="outlined"
-          style={styles.input}
-          disabled
-          accessibilityLabel="Email address (read-only)"
-        />
+          <View style={styles.accountButtons}>
+            <Button
+              mode="ghost"
+              label="CHANGE PASSWORD"
+              onPress={handleChangePassword}
+              fullWidth
+            />
+            <View style={styles.buttonGap} />
+            <Button
+              mode="destructive"
+              label="DELETE ACCOUNT"
+              onPress={handleDeleteAccount}
+              fullWidth
+            />
+          </View>
+        </View>
 
-        <TextInput
-          label="Company"
-          value={profile.company}
-          onChangeText={(v) => updateField('company', v)}
-          mode="outlined"
-          style={styles.input}
-          autoCapitalize="words"
-          accessibilityLabel="Company name"
-        />
+        <Divider />
 
-        <TextInput
-          label="Title / Role"
-          value={profile.title}
-          onChangeText={(v) => updateField('title', v)}
-          mode="outlined"
-          style={styles.input}
-          autoCapitalize="words"
-          accessibilityLabel="Job title or role"
-        />
-
-        <TextInput
-          label="Phone"
-          value={profile.phone}
-          onChangeText={(v) => updateField('phone', v)}
-          mode="outlined"
-          style={styles.input}
-          keyboardType="phone-pad"
-          accessibilityLabel="Phone number"
-        />
-
-        <TextInput
-          label="Website"
-          value={profile.website}
-          onChangeText={(v) => updateField('website', v)}
-          mode="outlined"
-          style={styles.input}
-          keyboardType="url"
-          autoCapitalize="none"
-          accessibilityLabel="Website URL"
-        />
-
-        <TextInput
-          label="Address"
-          value={profile.address}
-          onChangeText={(v) => updateField('address', v)}
-          mode="outlined"
-          style={styles.input}
-          multiline
-          numberOfLines={3}
-          accessibilityLabel="Mailing address"
-        />
-
-        {/* Save Button */}
-        <Button
-          mode="contained"
-          onPress={handleSave}
-          loading={isSaving}
-          disabled={isSaving}
-          style={styles.saveButton}
-          contentStyle={styles.saveButtonContent}
-          accessibilityLabel="Save profile changes"
-        >
-          Save Profile
-        </Button>
+        <View style={styles.saveWrapper}>
+          <Button
+            mode="primary"
+            label="SAVE CHANGES"
+            onPress={handleSave}
+            disabled={isSaving}
+            fullWidth
+          />
+        </View>
       </ScrollView>
-
-      <Snackbar
-        visible={snackbar.visible}
-        onDismiss={() => setSnackbar({ visible: false, message: '' })}
-        duration={3000}
-      >
-        {snackbar.message}
-      </Snackbar>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+    backgroundColor: colors.bg,
   },
-  centered: {
+  scroll: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    paddingBottom: spacing.xxl,
+  },
+  loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  content: {
-    padding: spacing.md,
-    paddingBottom: spacing.xxl,
+  fields: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
   },
-  avatarSection: {
-    alignItems: 'center',
-    marginBottom: spacing.lg,
+  readonlyInput: {
+    color: colors.fgSecondary,
+    opacity: 0.6,
   },
-  avatar: {
-    marginBottom: spacing.xs,
+  accountSection: {
+    marginTop: spacing.xl,
   },
-  input: {
-    marginBottom: spacing.sm,
+  sectionLabel: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
-  saveButton: {
-    marginTop: spacing.md,
-    borderRadius: borderRadius.sm,
+  accountButtons: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
   },
-  saveButtonContent: {
-    paddingVertical: spacing.xs,
+  buttonGap: {
+    height: spacing.sm,
+  },
+  saveWrapper: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
 });

@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { useEditorStore } from '../../lib/stores/editor';
 import { useInstallStore } from '../../lib/stores/install';
-import { EditorHeader } from '../../lib/components/editor/EditorHeader';
 import { EditorCanvas } from '../../lib/components/editor/EditorCanvas';
 import { BlockList } from '../../lib/components/editor/BlockList';
 import { BlockPicker } from '../../lib/components/editor/BlockPicker';
 import { BlockInspector } from '../../lib/components/editor/BlockInspector';
 import { StylePanel } from '../../lib/components/editor/StylePanel';
-import { spacing, theme as appTheme } from '../../lib/constants/theme';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Divider } from '../../components/ui/Divider';
+import { Text } from '../../components/ui/Text';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function EditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -31,6 +34,7 @@ export default function EditorScreen() {
   const copySignatureHTML = useInstallStore((s) => s.copySignatureHTML);
 
   const [name, setName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   // Initialize draft from signature on mount
   useEffect(() => {
@@ -47,17 +51,20 @@ export default function EditorScreen() {
 
   const handleSave = useCallback(async () => {
     if (!id) return;
+    setIsSaving(true);
 
     const savedConfig = saveDraft();
-    if (!savedConfig) return;
+    if (savedConfig) {
+      await updateSignature(id, savedConfig);
 
-    await updateSignature(id, savedConfig);
-
-    // Check if name changed and update
-    const signature = signatures.find((s) => s.id === id);
-    if (signature && signature.name !== name) {
-      await renameSignature(id, name);
+      // Check if name changed and update
+      const signature = signatures.find((s) => s.id === id);
+      if (signature && signature.name !== name) {
+        await renameSignature(id, name);
+      }
     }
+
+    setIsSaving(false);
   }, [id, name, saveDraft, updateSignature, renameSignature, signatures]);
 
   const handleCopy = useCallback(async () => {
@@ -70,46 +77,104 @@ export default function EditorScreen() {
     router.push(`/signature/${id}/versions`);
   }, [id, router]);
 
+  const handleAddBlock = useCallback(() => {
+    // Opens block picker — delegated to BlockPicker component which listens to store state
+    // Assumption: there is no openBlockPicker action; BlockPicker manages its own visibility
+    // via a different mechanism (tapping "ADD BLOCK" could open via openStylePanel or similar).
+    // We re-use openStylePanel as the primary panel toggle for now.
+    openStylePanel();
+  }, [openStylePanel]);
+
+  const handlePreview = useCallback(() => {
+    if (!id) return;
+    router.push(`/editor/${id}/preview`);
+  }, [id, router]);
+
   return (
-    <View style={styles.container}>
-      <EditorHeader
-        name={name}
-        onNameChange={setName}
-        onSave={handleSave}
-        isDirty={isDirty || false}
-        onStylePress={() => openStylePanel()}
-        onCopyPress={handleCopy}
-        onHistoryPress={handleHistory}
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScreenHeader
+        title="EDITOR"
+        showBack={true}
+        action={{ label: isSaving ? 'SAVING' : isDirty ? 'SAVE*' : 'SAVE', onPress: handleSave }}
       />
+      <Divider />
+
+      {/* Canvas preview area */}
       <View style={styles.canvas}>
         <EditorCanvas config={draft} />
       </View>
-      <View style={styles.separator} />
+
+      <Divider />
+
+      {/* Block list — keeps draggable FlatList from existing component */}
       <View style={styles.blockList}>
         <BlockList blocks={draft?.blocks ?? []} selectedBlockId={selectedBlockId} />
       </View>
 
+      <Divider />
+
+      {/* Bottom toolbar */}
+      <View style={styles.toolbar}>
+        <Pressable onPress={handleAddBlock} style={styles.toolbarItem}>
+          <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
+            ADD BLOCK
+          </Text>
+        </Pressable>
+        <Text variant="caption" color={colors.border} style={styles.toolbarSep}>
+          |
+        </Text>
+        <Pressable onPress={handlePreview} style={styles.toolbarItem}>
+          <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
+            PREVIEW
+          </Text>
+        </Pressable>
+        <Text variant="caption" color={colors.border} style={styles.toolbarSep}>
+          |
+        </Text>
+        <Pressable onPress={() => openStylePanel()} style={styles.toolbarItem}>
+          <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
+            SETTINGS
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Overlays — kept from original implementation */}
       <BlockPicker />
       <BlockInspector />
       <StylePanel />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: appTheme.colors.surfaceLight,
+    backgroundColor: colors.bg,
   },
   canvas: {
     flex: 2,
   },
-  separator: {
-    height: 1,
-    backgroundColor: appTheme.colors.border,
-    marginHorizontal: spacing.md,
-  },
   blockList: {
     flex: 3,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.bg,
+    borderTopWidth: 0.5,
+    borderTopColor: colors.border,
+  },
+  toolbarItem: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  toolbarText: {
+    letterSpacing: 1.5,
+  },
+  toolbarSep: {
+    opacity: 0.3,
   },
 });

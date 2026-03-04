@@ -2,75 +2,31 @@ import { useEffect, useCallback } from 'react';
 import {
   View,
   FlatList,
-  ScrollView,
   StyleSheet,
   ActivityIndicator,
-  Dimensions,
+  ScrollView,
+  Pressable,
 } from 'react-native';
-import { Card, Chip, Text, Button, useTheme } from 'react-native-paper';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTemplateStore } from '../../../lib/stores/templates';
-import { spacing, borderRadius } from '../../../lib/constants/theme';
+import { Text, Card, Divider, EmptyState, ScreenHeader } from '../../../components/ui';
+import { colors, spacing } from '../../../lib/constants/design';
 import type { Template, TemplateCategory } from '../../../lib/types/template';
 
 const CATEGORIES: Array<{ label: string; value: TemplateCategory | null }> = [
-  { label: 'All', value: null },
-  { label: 'Professional', value: 'professional' },
-  { label: 'Creative', value: 'creative' },
-  { label: 'Minimal', value: 'minimal' },
-  { label: 'Bold', value: 'bold' },
+  { label: 'ALL', value: null },
+  { label: 'PROFESSIONAL', value: 'professional' },
+  { label: 'CREATIVE', value: 'creative' },
+  { label: 'MINIMAL', value: 'minimal' },
+  { label: 'BOLD', value: 'bold' },
 ];
-
-const COLUMN_GAP = spacing.md;
-const SCREEN_PADDING = spacing.md;
-const NUM_COLUMNS = 2;
-const cardWidth = (Dimensions.get('window').width - SCREEN_PADDING * 2 - COLUMN_GAP) / NUM_COLUMNS;
-
-function ColorSwatch({ color }: { color: string }) {
-  return <View style={[styles.swatch, { backgroundColor: color }]} />;
-}
-
-function TemplateCard({ template, onPress }: { template: Template; onPress: () => void }) {
-  const theme = useTheme();
-  const { primaryColor, secondaryColor, linkColor } = template.config.styles;
-
-  return (
-    <Card style={[styles.card, { width: cardWidth }]} onPress={onPress}>
-      <Card.Content style={styles.cardContent}>
-        <View style={styles.cardHeader}>
-          <Text variant="titleSmall" numberOfLines={1} style={styles.cardTitle}>
-            {template.name}
-          </Text>
-          {template.isPremium && (
-            <MaterialCommunityIcons name="lock" size={16} color={theme.colors.tertiary} />
-          )}
-        </View>
-
-        <Text
-          variant="labelSmall"
-          style={[styles.categoryLabel, { color: theme.colors.onSurfaceVariant }]}
-        >
-          {template.category.charAt(0).toUpperCase() + template.category.slice(1)}
-        </Text>
-
-        <View style={styles.colorStrip}>
-          <ColorSwatch color={primaryColor} />
-          <ColorSwatch color={secondaryColor} />
-          <ColorSwatch color={linkColor} />
-        </View>
-      </Card.Content>
-    </Card>
-  );
-}
 
 export default function TemplateGalleryScreen() {
   const router = useRouter();
-  const theme = useTheme();
 
   const templates = useTemplateStore((s) => s.templates);
   const isLoading = useTemplateStore((s) => s.isLoading);
-  const error = useTemplateStore((s) => s.error);
   const selectedCategory = useTemplateStore((s) => s.selectedCategory);
   const loadTemplates = useTemplateStore((s) => s.loadTemplates);
   const filteredTemplates = useTemplateStore((s) => s.filteredTemplates);
@@ -90,145 +46,132 @@ export default function TemplateGalleryScreen() {
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: Template; index: number }) => (
-      <View style={[styles.cardWrapper, index % 2 === 0 ? styles.cardLeft : styles.cardRight]}>
-        <TemplateCard template={item} onPress={() => handleTemplatePress(item.id)} />
-      </View>
+    ({ item }: { item: Template }) => (
+      <Pressable
+        onPress={() => handleTemplatePress(item.id)}
+        accessibilityLabel={`Template ${item.name}, category ${item.category}`}
+        accessibilityRole="button"
+      >
+        <Card padding={spacing.md}>
+          {/* Category label in coral above name */}
+          <Text variant="caption" color={colors.coral} style={styles.categoryLabel}>
+            {item.category.toUpperCase()}
+            {item.isPremium ? ' · PREMIUM' : ''}
+          </Text>
+          <Text variant="title" color={colors.fg}>
+            {item.name}
+          </Text>
+          {/* Layout as brief description substitute */}
+          <Text variant="body" color={colors.fgSecondary} style={styles.description}>
+            {item.config.layout.charAt(0).toUpperCase() + item.config.layout.slice(1)} layout
+            {' · '}
+            {item.config.blocks.filter((b) => b.enabled).length}{' '}
+            {item.config.blocks.filter((b) => b.enabled).length === 1 ? 'block' : 'blocks'}
+          </Text>
+        </Card>
+      </Pressable>
     ),
     [handleTemplatePress]
   );
 
   if (isLoading && templates.length === 0) {
     return (
-      <View style={[styles.centered, { backgroundColor: theme.colors.background }]}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
-    );
-  }
-
-  if (error && templates.length === 0) {
-    return (
-      <View style={[styles.centered, { backgroundColor: theme.colors.background }]}>
-        <Text variant="bodyLarge" style={[styles.errorText, { color: theme.colors.error }]}>
-          {error}
-        </Text>
-        <Button mode="contained" onPress={loadTemplates} style={styles.retryButton}>
-          Retry
-        </Button>
-      </View>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="TEMPLATES" />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.fg} />
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScreenHeader title="TEMPLATES" />
+
+      {/* Category filter bar */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterBar}
         style={styles.filterBarContainer}
+        contentContainerStyle={styles.filterBar}
       >
-        {CATEGORIES.map((cat) => (
-          <Chip
-            key={cat.label}
-            selected={selectedCategory === cat.value}
-            onPress={() => setCategory(cat.value)}
-            style={styles.filterChip}
-            mode="outlined"
-          >
-            {cat.label}
-          </Chip>
-        ))}
+        {CATEGORIES.map((cat) => {
+          const active = selectedCategory === cat.value;
+          return (
+            <Pressable
+              key={cat.label}
+              onPress={() => setCategory(cat.value)}
+              style={[styles.filterChip, active && styles.filterChipActive]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Text
+                variant="caption"
+                color={active ? colors.white : colors.fgSecondary}
+              >
+                {cat.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
+      <Divider />
+
       {displayedTemplates.length === 0 ? (
-        <View style={styles.centered}>
-          <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
-            No templates found
-          </Text>
-        </View>
+        <EmptyState message={'NO TEMPLATES\nFOUND.'} />
       ) : (
         <FlatList
           data={displayedTemplates}
           renderItem={renderItem}
           keyExtractor={(item) => item.id}
-          numColumns={NUM_COLUMNS}
-          contentContainerStyle={styles.grid}
+          ItemSeparatorComponent={Divider}
+          contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+    backgroundColor: colors.bg,
   },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: spacing.lg,
   },
   filterBarContainer: {
     flexGrow: 0,
+    backgroundColor: colors.bg,
   },
   filterBar: {
-    paddingHorizontal: SCREEN_PADDING,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     gap: spacing.sm,
   },
   filterChip: {
-    marginRight: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
   },
-  grid: {
-    paddingHorizontal: SCREEN_PADDING,
+  filterChipActive: {
+    backgroundColor: colors.fg,
+    borderColor: colors.fg,
+  },
+  list: {
     paddingBottom: spacing.xl,
   },
-  cardWrapper: {
-    marginBottom: COLUMN_GAP,
-  },
-  cardLeft: {
-    paddingRight: COLUMN_GAP / 2,
-  },
-  cardRight: {
-    paddingLeft: COLUMN_GAP / 2,
-  },
-  card: {
-    borderRadius: borderRadius.md,
-  },
-  cardContent: {
-    paddingVertical: spacing.sm,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  categoryLabel: {
     marginBottom: spacing.xs,
   },
-  cardTitle: {
-    flex: 1,
-    fontWeight: '600',
-    marginRight: spacing.xs,
-  },
-  categoryLabel: {
-    marginBottom: spacing.sm,
-    textTransform: 'capitalize',
-  },
-  colorStrip: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  swatch: {
-    width: 20,
-    height: 20,
-    borderRadius: borderRadius.sm,
-  },
-  errorText: {
-    marginBottom: spacing.md,
-    textAlign: 'center',
-  },
-  retryButton: {
-    marginTop: spacing.sm,
+  description: {
+    marginTop: spacing.xs,
   },
 });

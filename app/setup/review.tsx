@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
-import { View, ScrollView, StyleSheet, Image } from 'react-native';
-import { Text, Button, Card } from 'react-native-paper';
+import { View, ScrollView, Image, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Redirect } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { buildSignatureFromEnrichment } from '../../lib/enrichment/build-signature';
-import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
+import { Text, Button, ScreenHeader, ListItem, Divider } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function EnrichmentReviewScreen() {
   const router = useRouter();
@@ -14,10 +15,8 @@ export default function EnrichmentReviewScreen() {
 
   const handleCreateSignature = useCallback(async () => {
     if (!result) return;
-
     const config = buildSignatureFromEnrichment(result);
     const sigName = result.company.name ? `${result.company.name} Signature` : 'My Signature';
-
     const id = await createSignature(sigName);
     await updateSignature(id, config);
     router.replace(`/editor/${id}`);
@@ -34,152 +33,162 @@ export default function EnrichmentReviewScreen() {
   const { company, individual } = result;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text variant="headlineSmall" style={styles.title}>
-        Here&apos;s what we found
-      </Text>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScreenHeader title="REVIEW" showBack />
 
-      {/* Company Info */}
-      <Card style={styles.card}>
-        <Card.Title title="Company" />
-        <Card.Content>
-          {company.logoUrl && (
-            <Image source={{ uri: company.logoUrl }} style={styles.logo} resizeMode="contain" />
-          )}
-          {company.name && <Text variant="titleMedium">{company.name}</Text>}
-          {company.description && (
-            <Text variant="bodyMedium" style={styles.description}>
-              {company.description}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Company logo */}
+        {company.logoUrl ? (
+          <View style={styles.logoWrap}>
+            <Image
+              source={{ uri: company.logoUrl }}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="Company logo"
+            />
+          </View>
+        ) : null}
+
+        {/* Company section */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          COMPANY
+        </Text>
+        <Divider />
+
+        {company.name ? (
+          <ListItem title="NAME" rightText={company.name} showArrow={false} />
+        ) : null}
+        {company.website ? (
+          <ListItem title="WEBSITE" rightText={company.website} showArrow={false} />
+        ) : null}
+        {company.phone ? (
+          <ListItem title="PHONE" rightText={company.phone} showArrow={false} />
+        ) : null}
+        {company.description ? (
+          <ListItem title="TAGLINE" rightText={company.description} showArrow={false} />
+        ) : null}
+
+        {/* Social links section */}
+        {company.socialLinks.length > 0 ? (
+          <>
+            <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+              SOCIAL LINKS
             </Text>
-          )}
-          <Text variant="bodySmall" style={styles.website}>
-            {company.website}
-          </Text>
-        </Card.Content>
-      </Card>
-
-      {/* Social Links */}
-      {company.socialLinks.length > 0 && (
-        <Card style={styles.card}>
-          <Card.Title title="Social Links" />
-          <Card.Content>
+            <Divider />
             {company.socialLinks.map((link) => (
-              <View key={`${link.platform}-${link.url}`} style={styles.socialRow}>
-                <Text variant="bodyMedium" style={styles.platform}>
-                  {link.platform}
-                </Text>
-                <Text variant="bodySmall" style={styles.url} numberOfLines={1}>
-                  {link.url}
-                </Text>
-              </View>
+              <ListItem
+                key={`${link.platform}-${link.url}`}
+                title={link.platform.toUpperCase()}
+                rightText={link.url}
+                showArrow={false}
+              />
             ))}
-          </Card.Content>
-        </Card>
-      )}
+          </>
+        ) : null}
 
-      {/* Personal */}
-      <Card style={styles.card}>
-        <Card.Title title="Personal" />
-        <Card.Content>
-          {individual.headshotUrl && (
-            <Image source={{ uri: individual.headshotUrl }} style={styles.headshot} />
-          )}
-          <Text variant="bodyMedium">{individual.email}</Text>
-          {company.phone && <Text variant="bodyMedium">{company.phone}</Text>}
-        </Card.Content>
-      </Card>
+        {/* Personal section */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          PERSONAL
+        </Text>
+        <Divider />
 
-      {/* Brand Colors */}
-      {company.brandColors.primary && (
-        <Card style={styles.card}>
-          <Card.Title title="Brand Colors" />
-          <Card.Content style={styles.colorsRow}>
-            <View style={[styles.colorSwatch, { backgroundColor: company.brandColors.primary }]} />
-            <Text variant="bodyMedium">{company.brandColors.primary}</Text>
-          </Card.Content>
-        </Card>
-      )}
+        {individual.headshotUrl ? (
+          <View style={styles.headshotWrap}>
+            <Image
+              source={{ uri: individual.headshotUrl }}
+              style={styles.headshot}
+              resizeMode="cover"
+              accessibilityLabel="Profile photo"
+            />
+          </View>
+        ) : null}
+        <ListItem title="EMAIL" rightText={individual.email} showArrow={false} />
 
-      <Button mode="contained" onPress={handleCreateSignature} style={styles.createButton}>
-        Create My Signature
-      </Button>
-      <Button mode="text" onPress={handleSkip} style={styles.skipButton}>
-        Edit Manually Instead
-      </Button>
-    </ScrollView>
+        {/* Brand colors section */}
+        {company.brandColors.primary ? (
+          <>
+            <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+              BRAND COLOR
+            </Text>
+            <Divider />
+            <View style={styles.colorRow}>
+              <View
+                style={[styles.colorSwatch, { backgroundColor: company.brandColors.primary }]}
+              />
+              <Text variant="body" color={colors.fg}>
+                {company.brandColors.primary}
+              </Text>
+            </View>
+          </>
+        ) : null}
+
+        {/* Actions */}
+        <View style={styles.actions}>
+          <Button label="CONFIRM SETUP" mode="primary" onPress={handleCreateSignature} />
+          <View style={styles.skipWrap}>
+            <Button label="EDIT MANUALLY INSTEAD" mode="ghost" onPress={handleSkip} />
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: appTheme.colors.surface,
+    backgroundColor: colors.bg,
   },
-  content: {
-    padding: spacing.lg,
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
     paddingBottom: spacing.xxl,
   },
-  title: {
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-    marginTop: spacing.xl,
-  },
-  card: {
-    marginBottom: spacing.md,
-    borderRadius: borderRadius.md,
+  logoWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
   },
   logo: {
     width: 80,
     height: 80,
-    marginBottom: spacing.sm,
-    borderRadius: borderRadius.sm,
   },
-  description: {
-    color: appTheme.colors.textSecondary,
-    marginTop: spacing.xs,
+  sectionLabel: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
   },
-  website: {
-    color: appTheme.colors.textTertiary,
-    marginTop: spacing.xs,
-  },
-  socialRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-  },
-  platform: {
-    width: 80,
-    fontWeight: '600',
-    textTransform: 'capitalize',
-  },
-  url: {
-    flex: 1,
-    color: appTheme.colors.textSecondary,
+  headshotWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
   headshot: {
     width: 64,
     height: 64,
-    borderRadius: 32,
-    marginBottom: spacing.sm,
   },
-  colorsRow: {
+  colorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   colorSwatch: {
     width: 32,
     height: 32,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: appTheme.colors.border,
+    borderWidth: 0.5,
+    borderColor: colors.border,
   },
-  createButton: {
-    marginTop: spacing.lg,
-    borderRadius: borderRadius.sm,
-    paddingVertical: spacing.xs,
+  actions: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    gap: spacing.sm,
   },
-  skipButton: {
-    marginTop: spacing.sm,
-  },
+  skipWrap: {},
 });

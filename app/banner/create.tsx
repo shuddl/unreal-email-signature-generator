@@ -1,17 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
-import { View, ScrollView, Image, Pressable, StyleSheet } from 'react-native';
-import {
-  Text,
-  TextInput,
-  Button,
-  Chip,
-  Appbar,
-  ActivityIndicator,
-  HelperText,
-  Snackbar,
-  useTheme,
-  IconButton,
-} from 'react-native-paper';
+import { View, ScrollView, Image, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useBannerStore } from '../../lib/stores/banners';
 import {
@@ -21,13 +10,20 @@ import {
   type BannerDimension,
   type BannerRecord,
 } from '../../lib/types/banner';
-import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Divider } from '../../components/ui/Divider';
+import { Input } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
+import { Text } from '../../components/ui/Text';
+import { Card } from '../../components/ui/Card';
+import { colors, spacing } from '../../lib/constants/design';
 
 type Phase = 'form' | 'preview';
 
+const PROMPT_MAX_LENGTH = 500;
+
 export default function BannerCreateScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const { isGenerating, generateBannerOptions, selectBannerOption, clearPreviewOptions } =
     useBannerStore();
 
@@ -40,8 +36,6 @@ export default function BannerCreateScreen() {
   const [options, setOptions] = useState<BannerRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [generatedCount, setGeneratedCount] = useState(0);
-
-  const PROMPT_MAX_LENGTH = 500;
 
   // Clean up draft banners on unmount if user leaves without selecting
   useEffect(() => {
@@ -91,118 +85,121 @@ export default function BannerCreateScreen() {
     setPhase('form');
   }, [clearPreviewOptions]);
 
-  // ── Form Phase ──────────────────────────────────────────────────────────────
+  // ── Form Phase ───────────────────────────────────────────────────────────────
 
   if (phase === 'form') {
     return (
-      <View style={styles.container}>
-        <Appbar.Header>
-          <Appbar.BackAction onPress={() => router.back()} />
-          <Appbar.Content title="Create Banner" />
-        </Appbar.Header>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <ScreenHeader title="NEW BANNER" showBack={true} />
+        <Divider />
 
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text variant="titleMedium" style={styles.sectionTitle}>
-            Describe your banner
-          </Text>
-          <TextInput
-            mode="outlined"
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Input
+            label="Describe your banner"
             placeholder="e.g., Summer sale 50% off all products"
             value={prompt}
             onChangeText={setPrompt}
             maxLength={PROMPT_MAX_LENGTH}
             multiline
             numberOfLines={3}
-            style={styles.input}
           />
-          <HelperText type="info" style={styles.charCounter}>
+          <Text variant="caption" color={colors.fgSecondary} style={styles.charCounter}>
             {prompt.length}/{PROMPT_MAX_LENGTH}
-          </HelperText>
+          </Text>
 
-          <Text variant="titleMedium" style={styles.sectionTitle}>
-            Style
+          <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+            STYLE
           </Text>
           <View style={styles.chipRow}>
             {STYLE_PRESETS.map((preset) => (
-              <Chip
+              <Pressable
                 key={preset.value}
-                selected={stylePreset === preset.value}
                 onPress={() => setStylePreset(preset.value)}
-                style={styles.chip}
+                style={[
+                  styles.chip,
+                  stylePreset === preset.value && styles.chipSelected,
+                ]}
               >
-                {preset.label}
-              </Chip>
+                <Text
+                  variant="caption"
+                  color={stylePreset === preset.value ? colors.bg : colors.fg}
+                >
+                  {preset.label.toUpperCase()}
+                </Text>
+              </Pressable>
             ))}
           </View>
 
-          <Text variant="titleMedium" style={styles.sectionTitle}>
-            Size
+          <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+            SIZE
           </Text>
           <View style={styles.chipRow}>
             {BANNER_DIMENSIONS.map((dim) => (
-              <Chip
+              <Pressable
                 key={dim.value}
-                selected={dimensions === dim.value}
                 onPress={() => setDimensions(dim.value)}
-                style={styles.chip}
+                style={[
+                  styles.chip,
+                  dimensions === dim.value && styles.chipSelected,
+                ]}
               >
-                {dim.label}
-              </Chip>
+                <Text
+                  variant="caption"
+                  color={dimensions === dim.value ? colors.bg : colors.fg}
+                >
+                  {dim.label.toUpperCase()}
+                </Text>
+              </Pressable>
             ))}
           </View>
 
-          <Text variant="titleMedium" style={styles.sectionTitle}>
-            Link URL (optional)
-          </Text>
-          <TextInput
-            mode="outlined"
+          <Input
+            label="Link URL (optional)"
             placeholder="https://example.com"
             value={linkUrl}
             onChangeText={setLinkUrl}
             keyboardType="url"
             autoCapitalize="none"
-            style={styles.input}
           />
 
-          <Button
-            mode="contained"
-            onPress={handleGenerate}
-            disabled={!prompt.trim() || isGenerating}
-            style={styles.generateBtn}
-            contentStyle={styles.generateBtnContent}
-          >
-            {isGenerating ? 'Generating 4 Options...' : 'Generate 4 Options'}
-          </Button>
+          {error && (
+            <Text variant="caption" color={colors.coral} style={styles.errorText}>
+              {error}
+            </Text>
+          )}
 
           {isGenerating && (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="small" />
-              <Text variant="bodySmall" style={styles.loadingText}>
-                Generating 4 creative options... This may take 15-30 seconds.
+            <View style={styles.loadingRow}>
+              <ActivityIndicator size="small" color={colors.fg} />
+              <Text variant="caption" color={colors.fgSecondary}>
+                GENERATING 4 OPTIONS... THIS MAY TAKE 15–30 SECONDS.
               </Text>
             </View>
           )}
-        </ScrollView>
 
-        <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
-          {error}
-        </Snackbar>
-      </View>
+          <View style={styles.buttonWrap}>
+            <Button
+              label={isGenerating ? 'GENERATING...' : 'GENERATE 4 OPTIONS'}
+              onPress={handleGenerate}
+              mode="primary"
+              disabled={!prompt.trim() || isGenerating}
+            />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     );
   }
 
-  // ── Preview Phase (4-option grid) ───────────────────────────────────────────
+  // ── Preview Phase (4-option grid) ────────────────────────────────────────────
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={handleBackToForm} />
-        <Appbar.Content title="Pick Your Banner" />
-      </Appbar.Header>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScreenHeader title="PICK BANNER" showBack={true} action={{ label: 'BACK', onPress: handleBackToForm }} />
+      <Divider />
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="bodyMedium" style={styles.previewSubtitle}>
-          {generatedCount} options generated. Tap to select your favorite.
+        <Text variant="caption" color={colors.fgSecondary} style={styles.previewSubtitle}>
+          {generatedCount} OPTIONS GENERATED. TAP TO SELECT.
         </Text>
 
         <View style={styles.optionsGrid}>
@@ -213,19 +210,19 @@ export default function BannerCreateScreen() {
               disabled={!!selectedId}
               style={[
                 styles.optionCard,
-                selectedId === option.id && {
-                  borderColor: theme.colors.primary,
-                  borderWidth: 3,
-                },
+                selectedId === option.id && styles.optionCardSelected,
               ]}
+              accessibilityRole="button"
+              accessibilityLabel={`Option ${index + 1}`}
             >
-              <View style={styles.optionLabel}>
-                <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
-                  Option {index + 1}
+              <View style={styles.optionLabelRow}>
+                <Text
+                  variant="caption"
+                  color={selectedId === option.id ? colors.coral : colors.fgSecondary}
+                >
+                  OPTION {index + 1}
+                  {selectedId === option.id ? ' — SELECTED' : ''}
                 </Text>
-                {selectedId === option.id && (
-                  <IconButton icon="check-circle" size={20} iconColor={theme.colors.primary} />
-                )}
               </View>
               <Image
                 source={{ uri: option.imageUrl }}
@@ -237,68 +234,97 @@ export default function BannerCreateScreen() {
         </View>
 
         {selectedId && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" />
-            <Text variant="bodySmall" style={styles.loadingText}>
-              Saving your selection...
+          <View style={styles.loadingRow}>
+            <ActivityIndicator size="small" color={colors.fg} />
+            <Text variant="caption" color={colors.fgSecondary}>
+              SAVING YOUR SELECTION...
             </Text>
           </View>
         )}
 
-        <Button
-          mode="outlined"
-          onPress={handleBackToForm}
-          disabled={!!selectedId}
-          style={styles.regenerateBtn}
-        >
-          Regenerate Options
-        </Button>
-      </ScrollView>
+        {error && (
+          <Text variant="caption" color={colors.coral} style={styles.errorText}>
+            {error}
+          </Text>
+        )}
 
-      <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
-        {error}
-      </Snackbar>
-    </View>
+        <View style={styles.buttonWrap}>
+          <Button
+            label="REGENERATE OPTIONS"
+            onPress={handleBackToForm}
+            mode="ghost"
+            disabled={!!selectedId}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  sectionTitle: { marginTop: spacing.md, marginBottom: spacing.sm },
-  input: { marginBottom: 0 },
-  charCounter: { textAlign: 'right', marginBottom: spacing.sm },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { marginBottom: spacing.xs },
-  generateBtn: { marginTop: spacing.lg, borderRadius: borderRadius.md },
-  generateBtnContent: { paddingVertical: spacing.xs },
-  loadingContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    padding: spacing.lg,
+    gap: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  charCounter: {
+    textAlign: 'right',
+  },
+  sectionLabel: {
+    letterSpacing: 1.5,
+  },
+  chipRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  loadingText: { color: appTheme.colors.textSecondary },
-  previewSubtitle: { marginBottom: spacing.md, color: appTheme.colors.textSecondary },
-  optionsGrid: { gap: spacing.md },
-  optionCard: {
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: appTheme.colors.border,
-    overflow: 'hidden',
-    backgroundColor: appTheme.colors.surface,
+  chip: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 0.5,
+    borderColor: colors.border,
   },
-  optionLabel: {
+  chipSelected: {
+    backgroundColor: colors.fg,
+    borderColor: colors.fg,
+  },
+  loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  errorText: {
+    color: colors.coral,
+  },
+  buttonWrap: {
+    paddingTop: spacing.sm,
+  },
+  previewSubtitle: {
+    letterSpacing: 1.2,
+  },
+  optionsGrid: {
+    gap: spacing.md,
+  },
+  optionCard: {
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+  },
+  optionCardSelected: {
+    borderColor: colors.coral,
+    borderWidth: 1,
+  },
+  optionLabelRow: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
   },
   optionImage: {
     width: '100%',
     height: 160,
   },
-  regenerateBtn: { marginTop: spacing.lg },
 });

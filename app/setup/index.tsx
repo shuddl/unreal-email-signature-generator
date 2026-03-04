@@ -1,12 +1,21 @@
 import { useState, useCallback } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
-import { Text, TextInput, Button, ActivityIndicator, useTheme } from 'react-native-paper';
+import {
+  View,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
-import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
+import { Text, Button, Input } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
+
+const TOTAL_STEPS = 2;
 
 export default function SetupScreen() {
-  const theme = useTheme();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const { isLoading, error, enrich } = useEnrichmentStore();
@@ -25,105 +34,149 @@ export default function SetupScreen() {
     router.replace('/(tabs)/signatures');
   }, [router]);
 
+  // Step 1 of 2 — enter work email
+  const currentStep = 1;
+  const progress = currentStep / TOTAL_STEPS;
+
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <View style={styles.content}>
-        <Text variant="headlineMedium" style={styles.title}>
-          Let&apos;s build your signature
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      {/* Progress bar */}
+      <View style={styles.progressTrack}>
+        <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+      </View>
+
+      {/* Step counter */}
+      <View style={styles.counterRow}>
+        <Text variant="caption" color={colors.fgSecondary}>
+          {currentStep} / {TOTAL_STEPS}
         </Text>
-        <Text
-          variant="bodyLarge"
-          style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
+      </View>
+
+      <KeyboardAvoidingView
+        style={styles.kav}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          Enter your work email and we&apos;ll auto-populate your signature with your company&apos;s
-          info.
-        </Text>
-
-        <TextInput
-          label="Work Email"
-          value={email}
-          onChangeText={setEmail}
-          mode="outlined"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          style={styles.input}
-          disabled={isLoading}
-        />
-
-        {error && (
-          <Text variant="bodySmall" style={[styles.error, { color: theme.colors.error }]}>
-            {error}
-          </Text>
-        )}
-
-        {isLoading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" />
-            <Text variant="bodyMedium" style={styles.loadingText}>
-              Looking up your company...
+          {/* Title */}
+          <View style={styles.titleSection}>
+            <Text
+              style={{
+                fontFamily: 'Syne_700Bold',
+                fontSize: 28,
+                lineHeight: 32,
+                letterSpacing: -0.5,
+                color: colors.fg,
+                marginBottom: spacing.sm,
+              }}
+            >
+              BUILD YOUR SIGNATURE
+            </Text>
+            <Text variant="body" color={colors.fgSecondary}>
+              Enter your work email and we'll auto-populate your signature with your company's info.
             </Text>
           </View>
-        ) : (
-          <Button
-            mode="contained"
-            onPress={handleEnrich}
-            disabled={!isValidEmail}
-            style={styles.button}
-          >
-            Let&apos;s Go
-          </Button>
-        )}
 
-        <Button mode="text" onPress={handleSkip} style={styles.skipButton}>
-          Skip — I&apos;ll set up manually
-        </Button>
-      </View>
-    </KeyboardAvoidingView>
+          {/* Form */}
+          <View style={styles.form}>
+            <Input
+              label="WORK EMAIL"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              editable={!isLoading}
+            />
+
+            {error ? (
+              <Text variant="caption" style={styles.errorText}>
+                Couldn&apos;t look up your company info. You can set it up manually.
+              </Text>
+            ) : null}
+          </View>
+
+          {/* Footer */}
+          <View style={styles.footer}>
+            {isLoading ? (
+              <View style={styles.loadingRow}>
+                <ActivityIndicator color={colors.fg} />
+                <Text variant="caption" color={colors.fgSecondary} style={styles.loadingText}>
+                  LOOKING UP YOUR COMPANY...
+                </Text>
+              </View>
+            ) : (
+              <Button
+                label="NEXT"
+                mode="primary"
+                onPress={handleEnrich}
+                disabled={!isValidEmail}
+              />
+            )}
+
+            <View style={styles.skipWrap}>
+              <Button label="SKIP — SET UP MANUALLY" mode="ghost" onPress={handleSkip} />
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: appTheme.colors.surface,
+    backgroundColor: colors.bg,
   },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
+  progressTrack: {
+    height: 1.5,
+    width: '100%',
+    backgroundColor: colors.border,
+  },
+  progressFill: {
+    height: 1.5,
+    backgroundColor: colors.coral,
+  },
+  counterRow: {
+    alignItems: 'flex-end',
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
-  title: {
-    textAlign: 'center',
-    marginBottom: spacing.sm,
+  kav: {
+    flex: 1,
   },
-  subtitle: {
-    textAlign: 'center',
+  scroll: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.lg,
+  },
+  titleSection: {
     marginBottom: spacing.xl,
   },
-  input: {
-    marginBottom: spacing.md,
-    backgroundColor: appTheme.colors.surface,
+  form: {
+    gap: spacing.md,
   },
-  error: {
-    marginBottom: spacing.sm,
+  errorText: {
+    color: colors.coral,
   },
-  loadingContainer: {
+  footer: {
+    marginTop: spacing.xl,
+    gap: spacing.sm,
+  },
+  loadingRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.lg,
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
   },
   loadingText: {
-    marginTop: spacing.sm,
-    color: appTheme.colors.textSecondary,
+    marginLeft: spacing.xs,
   },
-  button: {
-    borderRadius: borderRadius.sm,
-    paddingVertical: spacing.xs,
-  },
-  skipButton: {
-    marginTop: spacing.md,
-  },
+  skipWrap: {},
 });

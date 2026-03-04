@@ -1,6 +1,5 @@
 import { Redirect, Stack } from 'expo-router';
 import { useAuthStore } from '../../lib/stores/auth';
-import { theme as appTheme } from '../../lib/constants/theme';
 
 export default function AuthLayout() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -9,12 +8,5 @@ export default function AuthLayout() {
     return <Redirect href="/(tabs)/signatures" />;
   }
 
-  return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: appTheme.colors.background },
-      }}
-    />
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

@@ -1,52 +1,45 @@
 import { useState } from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
-import { Text, Button, useTheme } from 'react-native-paper';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { View, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { spacing, borderRadius } from '../../lib/constants/theme';
-
-const { width } = Dimensions.get('window');
+import { Text, Button } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 interface OnboardingStep {
   title: string;
   description: string;
-  icon: string;
 }
 
 const STEPS: OnboardingStep[] = [
   {
-    title: 'Create Your Signature',
+    title: 'CREATE YOUR SIGNATURE',
     description:
       'Choose from professional templates and customize every detail — name, title, socials, headshot, and more.',
-    icon: 'pencil-outline',
   },
   {
-    title: 'Add Smart Banners',
+    title: 'ADD SMART BANNERS',
     description:
       'Promote events, offers, and content with AI-generated banners that rotate and A/B test automatically.',
-    icon: 'palette-outline',
   },
   {
-    title: 'Track Performance',
+    title: 'TRACK PERFORMANCE',
     description:
       'See who opens your emails, which links get clicked, and how your signature drives engagement.',
-    icon: 'chart-bar',
   },
   {
-    title: 'Install Everywhere',
+    title: 'INSTALL EVERYWHERE',
     description:
       'One-tap install to Gmail, Outlook, Apple Mail, and more. Share with your entire team in seconds.',
-    icon: 'rocket-launch-outline',
   },
 ];
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
   const [step, setStep] = useState(0);
 
   const current = STEPS[step];
   const isLast = step === STEPS.length - 1;
+  const progress = (step + 1) / STEPS.length;
 
   function handleNext() {
     if (isLast) {
@@ -61,101 +54,88 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.skipRow}>
-        {!isLast && (
-          <Button onPress={handleSkip} compact accessibilityLabel="Skip onboarding">
-            Skip
-          </Button>
-        )}
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      {/* Progress bar */}
+      <View style={styles.progressTrack}>
+        <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
       </View>
 
+      {/* Step counter */}
+      <View style={styles.counterRow}>
+        <Text variant="caption" color={colors.fgSecondary}>
+          {step + 1} / {STEPS.length}
+        </Text>
+      </View>
+
+      {/* Main content */}
       <View
         style={styles.content}
         accessibilityLabel={`Step ${step + 1} of ${STEPS.length}: ${current.title}`}
       >
-        <MaterialCommunityIcons
-          name={current.icon as keyof typeof MaterialCommunityIcons.glyphMap}
-          size={48}
-          color={colors.primary}
-          accessibilityElementsHidden
-          style={styles.icon}
-        />
-        <Text variant="headlineMedium" style={[styles.title, { color: colors.onBackground }]}>
+        <Text
+          style={{
+            fontFamily: 'Syne_700Bold',
+            fontSize: 28,
+            lineHeight: 32,
+            letterSpacing: -0.5,
+            color: colors.fg,
+            marginBottom: spacing.md,
+          }}
+        >
           {current.title}
         </Text>
-        <Text variant="bodyLarge" style={[styles.description, { color: colors.onSurfaceVariant }]}>
+        <Text variant="body" color={colors.fgSecondary}>
           {current.description}
         </Text>
       </View>
 
+      {/* Footer */}
       <View style={styles.footer}>
-        <View style={styles.dots}>
-          {STEPS.map((_, i) => (
-            <View
-              key={i}
-              style={[
-                styles.dot,
-                {
-                  backgroundColor: i === step ? colors.primary : colors.outline,
-                },
-              ]}
-            />
-          ))}
-        </View>
-
-        <Button mode="contained" onPress={handleNext} style={styles.nextBtn}>
-          {isLast ? 'Get Started' : 'Next'}
-        </Button>
+        <Button
+          label={isLast ? 'GET STARTED' : 'CONTINUE'}
+          mode="primary"
+          onPress={handleNext}
+        />
+        {!isLast && (
+          <View style={styles.skipWrap}>
+            <Button label="SKIP" mode="ghost" onPress={handleSkip} />
+          </View>
+        )}
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xl,
+    backgroundColor: colors.bg,
   },
-  skipRow: {
+  progressTrack: {
+    height: 1.5,
+    width: '100%',
+    backgroundColor: colors.border,
+  },
+  progressFill: {
+    height: 1.5,
+    backgroundColor: colors.coral,
+  },
+  counterRow: {
     alignItems: 'flex-end',
-    minHeight: 40,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-  },
-  icon: {
-    marginBottom: spacing.lg,
-  },
-  title: {
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  description: {
-    textAlign: 'center',
-    lineHeight: 24,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xxl,
   },
   footer: {
-    alignItems: 'center',
-    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    gap: spacing.sm,
   },
-  dots: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  nextBtn: {
-    width: width - spacing.lg * 2,
-    borderRadius: borderRadius.sm,
+  skipWrap: {
+    marginTop: spacing.xs,
   },
 });

@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Alert } from 'react-native';
-import { Text, Card, FAB, Chip, ActivityIndicator, useTheme } from 'react-native-paper';
+import { View, FlatList, Alert, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useBannerStore } from '../../../lib/stores/banners';
-import { spacing, borderRadius } from '../../../lib/constants/theme';
+import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { Divider } from '../../../components/ui/Divider';
+import { Card } from '../../../components/ui/Card';
+import { Text } from '../../../components/ui/Text';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { colors, spacing } from '../../../lib/constants/design';
 import type { BannerRecord } from '../../../lib/types/banner';
 
 export default function BannersScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const { banners, isLoading, error, loadBanners, deleteBanner } = useBannerStore();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -46,121 +50,110 @@ export default function BannersScreen() {
   const renderItem = useCallback(
     ({ item }: { item: BannerRecord }) => (
       <Card
-        style={styles.card}
         onPress={() => handlePress(item.id)}
         onLongPress={() => handleDelete(item.id, item.prompt)}
-        mode="outlined"
+        padding={spacing.md}
+        style={styles.bannerCard}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={item.prompt}
       >
-        <Card.Cover source={{ uri: item.imageUrl }} style={styles.cover} />
-        <Card.Content style={styles.cardContent}>
-          <Text variant="bodyMedium" numberOfLines={1} style={styles.prompt}>
-            {item.prompt}
-          </Text>
-          <View style={styles.metaRow}>
-            <View style={styles.chipGroup}>
-              <Chip compact textStyle={styles.chipText}>
-                {item.dimensions}
-              </Chip>
-              {item.abVariant && (
-                <Chip compact icon="ab-testing" textStyle={styles.chipText}>
-                  {item.abVariant}
-                </Chip>
-              )}
-            </View>
-            <Text variant="bodySmall" style={{ color: theme.colors.secondary }}>
-              {item.impressions} views · {item.clicks} clicks
-            </Text>
-          </View>
-        </Card.Content>
+        <Text variant="title" numberOfLines={1}>
+          {item.prompt}
+        </Text>
+        <Text variant="caption" color={colors.fgSecondary} style={styles.dimText}>
+          {item.dimensions.replace('x', ' × ')}
+        </Text>
+        <Text variant="caption" color={colors.fgSecondary} style={styles.statsText}>
+          {item.impressions} VIEWS · {item.clicks} CLICKS
+        </Text>
       </Card>
     ),
-    [handlePress, handleDelete, theme]
+    [handlePress, handleDelete]
   );
+
+  const renderSeparator = useCallback(() => <Divider />, []);
 
   if (isLoading && banners.length === 0) {
     return (
-      <View style={styles.centered} testID="banners-loading">
-        <ActivityIndicator size="large" />
-      </View>
+      <SafeAreaView style={styles.container} edges={['top']} testID="banners-loading">
+        <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
+        <Divider />
+        <View style={styles.centered}>
+          <Text variant="caption" color={colors.fgSecondary}>
+            LOADING...
+          </Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   if (error && banners.length === 0) {
     return (
-      <View style={styles.centered}>
-        <Text variant="bodyLarge" style={{ color: theme.colors.error }}>
-          {error}
-        </Text>
-      </View>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
+        <Divider />
+        <View style={styles.centered}>
+          <Text variant="body" color={colors.coral}>
+            {error}
+          </Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   if (!isLoading && banners.length === 0) {
     return (
-      <View style={styles.centered}>
-        <Text variant="headlineSmall" style={styles.emptyTitle}>
-          No Banners Yet
-        </Text>
-        <Text variant="bodyMedium" style={{ color: theme.colors.secondary }}>
-          Create your first AI-generated banner.
-        </Text>
-        <FAB
-          icon="plus"
-          style={[styles.fab, { backgroundColor: theme.colors.primary }]}
-          onPress={handleCreate}
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
+        <Divider />
+        <EmptyState
+          message="NO BANNERS."
+          actionLabel="CREATE BANNER"
+          onAction={handleCreate}
         />
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
+      <Divider />
       <FlatList
         data={banners}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        ItemSeparatorComponent={renderSeparator}
         contentContainerStyle={styles.list}
         refreshing={refreshing}
         onRefresh={handleRefresh}
       />
-      <FAB
-        icon="plus"
-        style={[styles.fab, { backgroundColor: theme.colors.primary }]}
-        onPress={handleCreate}
-      />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.lg,
   },
-  emptyTitle: { marginBottom: spacing.sm },
-  list: { padding: spacing.md, paddingBottom: 80 },
-  card: { marginBottom: spacing.md, borderRadius: borderRadius.md },
-  cover: {
-    height: 120,
-    borderTopLeftRadius: borderRadius.md,
-    borderTopRightRadius: borderRadius.md,
+  list: {
+    paddingBottom: spacing.xxl,
   },
-  cardContent: { paddingTop: spacing.sm },
-  prompt: { fontWeight: '500', marginBottom: spacing.xs },
-  metaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  bannerCard: {
+    gap: spacing.xs,
   },
-  chipGroup: { flexDirection: 'row', gap: spacing.xs },
-  chipText: { fontSize: 11 },
-  fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: spacing.lg,
-    borderRadius: borderRadius.full,
+  dimText: {
+    marginTop: spacing.xs,
+  },
+  statsText: {
+    marginTop: spacing.xs,
   },
 });

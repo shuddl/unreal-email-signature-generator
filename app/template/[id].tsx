@@ -1,35 +1,17 @@
 import { useEffect, useState, useMemo } from 'react';
 import { View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
-import { Appbar, Button, Chip, Text, useTheme } from 'react-native-paper';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { WebView } from 'react-native-webview';
 import { useTemplateStore } from '../../lib/stores/templates';
 import { usePlanStore } from '../../lib/stores/plan';
 import { generateSignatureHTML } from '../../lib/html-generator';
 import { UpgradePrompt } from '../../lib/components/UpgradePrompt';
-import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
-
-function ColorSwatch({ color, size = 24 }: { color: string; size?: number }) {
-  return (
-    <View
-      style={[
-        styles.swatch,
-        {
-          backgroundColor: color,
-          width: size,
-          height: size,
-          borderRadius: size / 4,
-        },
-      ]}
-    />
-  );
-}
+import { Text, Card, Button, Divider, ScreenHeader } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function TemplatePreviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const theme = useTheme();
 
   const templates = useTemplateStore((s) => s.templates);
   const loadTemplates = useTemplateStore((s) => s.loadTemplates);
@@ -52,10 +34,11 @@ export default function TemplatePreviewScreen() {
     }
   }, [loadPlan, loadTemplates, templates.length]);
 
-  const previewHtml = useMemo(() => {
+  // Generate a plain-text HTML preview snippet (first 200 chars of raw HTML)
+  const htmlSnippet = useMemo(() => {
     if (!template) return '';
     const result = generateSignatureHTML(template.config);
-    return `<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:16px;font-family:sans-serif;}</style></head><body>${result.html}</body></html>`;
+    return result.html.slice(0, 200).trim();
   }, [template]);
 
   const handleUseTemplate = async () => {
@@ -82,114 +65,115 @@ export default function TemplatePreviewScreen() {
     router.back();
   };
 
+  // Loading / not found states
   if (!template) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-        <Appbar.Header>
-          <Appbar.BackAction onPress={() => router.back()} />
-          <Appbar.Content title={templatesLoading ? 'Loading...' : 'Template Not Found'} />
-        </Appbar.Header>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader
+          title={templatesLoading ? 'LOADING...' : 'NOT FOUND'}
+          showBack
+        />
         <View style={styles.centered}>
           {templatesLoading ? (
-            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <ActivityIndicator size="large" color={colors.fg} />
           ) : (
-            <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+            <Text variant="body" color={colors.fgSecondary}>
               This template could not be found.
             </Text>
           )}
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
-  const { primaryColor, secondaryColor, linkColor } = template.config.styles;
   const blockCount = template.config.blocks.filter((b) => b.enabled).length;
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title={template.name} />
-      </Appbar.Header>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScreenHeader title={template.name.toUpperCase()} showBack />
 
-      <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
-        {/* Preview */}
-        <View style={[styles.previewContainer, { backgroundColor: theme.colors.surface }]}>
-          <WebView
-            source={{ html: previewHtml }}
-            style={styles.webview}
-            scrollEnabled={false}
-            nestedScrollEnabled={false}
-          />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollInner}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Category + premium label */}
+        <View style={styles.metaRow}>
+          <Text variant="caption" color={colors.coral}>
+            {template.category.toUpperCase()}
+            {template.isPremium ? ' · PREMIUM' : ''}
+          </Text>
         </View>
 
-        {/* Info Section */}
-        <View style={styles.infoSection}>
-          <View style={styles.chipRow}>
-            <Chip icon="view-grid" compact>
-              {template.config.layout.charAt(0).toUpperCase() + template.config.layout.slice(1)}
-            </Chip>
-            <Chip icon="puzzle" compact>
-              {blockCount} {blockCount === 1 ? 'block' : 'blocks'}
-            </Chip>
-            {template.isPremium && (
-              <Chip
-                icon={() => (
-                  <MaterialCommunityIcons name="lock" size={16} color={theme.colors.tertiary} />
-                )}
-                compact
-              >
-                Premium
-              </Chip>
-            )}
-          </View>
+        <Divider />
 
-          <Text
-            variant="labelMedium"
-            style={[styles.paletteLabel, { color: theme.colors.onSurfaceVariant }]}
-          >
-            Color Palette
+        {/* HTML preview card */}
+        <View style={styles.section}>
+          <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+            HTML PREVIEW
           </Text>
-          <View style={styles.paletteRow}>
-            <View style={styles.paletteItem}>
-              <ColorSwatch color={primaryColor} />
-              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                Primary
-              </Text>
-            </View>
-            <View style={styles.paletteItem}>
-              <ColorSwatch color={secondaryColor} />
-              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                Secondary
-              </Text>
-            </View>
-            <View style={styles.paletteItem}>
-              <ColorSwatch color={linkColor} />
-              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                Link
-              </Text>
-            </View>
+          <Card padding={spacing.md}>
+            <Text variant="mono" color={colors.fgSecondary} numberOfLines={8}>
+              {htmlSnippet}
+              {htmlSnippet.length >= 200 ? '…' : ''}
+            </Text>
+          </Card>
+        </View>
+
+        <Divider />
+
+        {/* Template details */}
+        <View style={styles.section}>
+          <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+            DETAILS
+          </Text>
+          <View style={styles.detailRow}>
+            <Text variant="caption" color={colors.fgSecondary}>
+              LAYOUT
+            </Text>
+            <Text variant="title" color={colors.fg}>
+              {template.config.layout.toUpperCase()}
+            </Text>
           </View>
+          <Divider />
+          <View style={styles.detailRow}>
+            <Text variant="caption" color={colors.fgSecondary}>
+              BLOCKS
+            </Text>
+            <Text variant="title" color={colors.fg}>
+              {blockCount}
+            </Text>
+          </View>
+          {template.industry && (
+            <>
+              <Divider />
+              <View style={styles.detailRow}>
+                <Text variant="caption" color={colors.fgSecondary}>
+                  INDUSTRY
+                </Text>
+                <Text variant="title" color={colors.fg}>
+                  {template.industry.toUpperCase()}
+                </Text>
+              </View>
+            </>
+          )}
         </View>
       </ScrollView>
 
-      {/* Action Button */}
-      <View style={[styles.actionBar, { backgroundColor: theme.colors.surface }]}>
+      {/* Action bar */}
+      <View style={styles.actionBar}>
         {error && (
-          <Text variant="bodySmall" style={[styles.errorText, { color: theme.colors.error }]}>
-            {error}
+          <Text variant="caption" color={colors.coral} style={styles.errorText}>
+            {error.toUpperCase()}
           </Text>
         )}
         <Button
-          mode="contained"
+          label="USE TEMPLATE"
           onPress={handleUseTemplate}
-          loading={applying || planLoading}
+          mode="primary"
+          fullWidth
           disabled={applying || planLoading}
-          style={styles.actionButton}
-          icon="check"
-        >
-          Use This Template
-        </Button>
+        />
       </View>
 
       <UpgradePrompt
@@ -198,13 +182,14 @@ export default function TemplatePreviewScreen() {
         onDismiss={() => setUpgradeVisible(false)}
         onBrowseFree={handleBrowseFree}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+    backgroundColor: colors.bg,
   },
   centered: {
     flex: 1,
@@ -212,58 +197,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: spacing.lg,
   },
-  scrollContent: {
+  scroll: {
     flex: 1,
   },
   scrollInner: {
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.xl,
   },
-  previewContainer: {
-    margin: spacing.md,
-    borderRadius: borderRadius.md,
-    overflow: 'hidden',
-    minHeight: 300,
+  metaRow: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  webview: {
-    minHeight: 300,
+  section: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
-  infoSection: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  paletteLabel: {
+  sectionLabel: {
     marginBottom: spacing.sm,
   },
-  paletteRow: {
+  detailRow: {
     flexDirection: 'row',
-    gap: spacing.lg,
-  },
-  paletteItem: {
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: spacing.xs,
+    paddingVertical: spacing.sm,
   },
-  swatch: {
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
+  actionBar: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.lg,
+    borderTopWidth: 0.5,
+    borderTopColor: colors.border,
+    backgroundColor: colors.bg,
+    gap: spacing.sm,
   },
   errorText: {
     textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  actionBar: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingBottom: spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: appTheme.colors.border,
-  },
-  actionButton: {
-    borderRadius: borderRadius.md,
   },
 });

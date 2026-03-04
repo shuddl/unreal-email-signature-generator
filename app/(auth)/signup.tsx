@@ -1,31 +1,44 @@
 import { useState } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
-import { Button, Text, TextInput, HelperText, useTheme } from 'react-native-paper';
-import { Link } from 'expo-router';
+import {
+  View,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
-import { spacing } from '../../lib/constants/theme';
+import { Text, Button, Input, Divider } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function SignupScreen() {
-  const { colors } = useTheme();
+  const router = useRouter();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
-  async function handleSignup() {
-    setLoading(true);
+  async function handleCreateAccount() {
     setError('');
-    const { error } = await supabase.auth.signUp({
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+    setLoading(true);
+    const { error: authError } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: { full_name: fullName },
       },
     });
-    if (error) {
-      setError(error.message);
+    if (authError) {
+      setError(authError.message);
     } else {
       setSuccess(true);
     }
@@ -34,93 +47,160 @@ export default function SignupScreen() {
 
   if (success) {
     return (
-      <View style={[styles.container, styles.content, { backgroundColor: colors.background }]}>
-        <Text variant="headlineSmall" style={[styles.title, { color: colors.onBackground }]}>
-          Check your email
-        </Text>
-        <Text variant="bodyLarge" style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
-          We sent a confirmation link to {email}
-        </Text>
-        <Link href="/(auth)/login" asChild>
-          <Button mode="contained" style={styles.button}>
-            Back to Sign In
-          </Button>
-        </Link>
-      </View>
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <View style={styles.successContainer}>
+          <Text
+            style={{
+              fontFamily: 'Syne_800ExtraBold',
+              fontSize: 72,
+              letterSpacing: -3,
+              color: colors.fg,
+              lineHeight: 72,
+            }}
+          >
+            DONE.
+          </Text>
+          <Text variant="caption" color={colors.fgSecondary} style={{ marginTop: spacing.xs }}>
+            CHECK YOUR INBOX TO CONFIRM
+          </Text>
+          <Text variant="body" style={{ marginTop: spacing.xl, color: colors.fgSecondary }}>
+            We sent a confirmation link to {email}
+          </Text>
+          <View style={{ marginTop: spacing.xl }}>
+            <Button
+              label="BACK TO SIGN IN"
+              mode="primary"
+              onPress={() => router.replace('/(auth)/login')}
+            />
+          </View>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={[styles.container, { backgroundColor: colors.background }]}
-    >
-      <View style={styles.content}>
-        <Text variant="headlineLarge" style={[styles.title, { color: colors.onBackground }]}>
-          Create Account
-        </Text>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.kav}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* TOP SECTION */}
+          <View style={styles.top}>
+            <Text
+              style={{
+                fontFamily: 'Syne_800ExtraBold',
+                fontSize: 72,
+                letterSpacing: -3,
+                color: colors.fg,
+                lineHeight: 72,
+              }}
+            >
+              SIGGY.
+            </Text>
+            <Text variant="caption" color={colors.fgSecondary} style={{ marginTop: spacing.xs }}>
+              CREATE YOUR ACCOUNT
+            </Text>
+          </View>
 
-        <TextInput
-          label="Full Name"
-          value={fullName}
-          onChangeText={setFullName}
-          mode="outlined"
-          style={styles.input}
-        />
-        <TextInput
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          mode="outlined"
-          style={styles.input}
-        />
-        <TextInput
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          mode="outlined"
-          style={styles.input}
-        />
+          {/* MIDDLE SECTION — form */}
+          <View style={styles.middle}>
+            <Input
+              label="FULL NAME"
+              value={fullName}
+              onChangeText={setFullName}
+              autoComplete="name"
+            />
+            <View style={styles.fieldGap} />
+            <Input
+              label="EMAIL"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+            />
+            <View style={styles.fieldGap} />
+            <Input
+              label="PASSWORD"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="new-password"
+            />
+            <View style={styles.fieldGap} />
+            <Input
+              label="CONFIRM PASSWORD"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry
+              autoComplete="new-password"
+            />
+            {error ? (
+              <Text variant="caption" style={{ color: colors.coral, marginTop: spacing.sm }}>
+                {error}
+              </Text>
+            ) : null}
+          </View>
 
-        {error ? <HelperText type="error">{error}</HelperText> : null}
+          {/* BOTTOM SECTION */}
+          <View style={styles.bottom}>
+            {loading ? (
+              <ActivityIndicator color={colors.fg} style={{ marginBottom: spacing.md }} />
+            ) : (
+              <Button label="CREATE ACCOUNT" mode="primary" onPress={handleCreateAccount} />
+            )}
 
-        <Button mode="contained" onPress={handleSignup} loading={loading} style={styles.button}>
-          Create Account
-        </Button>
+            <View style={styles.dividerRow}>
+              <Divider />
+            </View>
 
-        <Link href="/(auth)/login" asChild>
-          <Button mode="text">Already have an account? Sign In</Button>
-        </Link>
-      </View>
-    </KeyboardAvoidingView>
+            <Button
+              label="ALREADY HAVE AN ACCOUNT"
+              mode="ghost"
+              onPress={() => router.push('/(auth)/login')}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  kav: {
     flex: 1,
   },
-  content: {
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+  },
+  successContainer: {
     flex: 1,
-    justifyContent: 'center',
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xxl,
   },
-  title: {
-    textAlign: 'center',
-    fontWeight: 'bold',
+  top: {
+    paddingTop: spacing.xl,
   },
-  subtitle: {
-    textAlign: 'center',
-    marginBottom: spacing.xl,
+  middle: {
+    marginVertical: spacing.xl,
   },
-  input: {
-    marginBottom: spacing.sm,
+  fieldGap: {
+    height: spacing.md,
   },
-  button: {
-    marginTop: spacing.md,
-    borderRadius: 8,
+  bottom: {},
+  dividerRow: {
+    marginVertical: spacing.md,
   },
 });
