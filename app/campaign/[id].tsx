@@ -13,7 +13,7 @@ import {
 } from 'react-native-paper';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCampaignStore } from '../../lib/stores/campaigns';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 import type { CampaignStatus } from '../../lib/types/campaign';
 
 export default function CampaignDetailScreen() {
@@ -197,12 +197,12 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  desc: { color: '#64748B', marginTop: spacing.xs },
+  desc: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.md },
   divider: { marginVertical: spacing.md },
   sectionTitle: { marginBottom: spacing.sm },
   schedCard: { borderRadius: borderRadius.md },
-  tz: { marginTop: spacing.sm, color: '#64748B' },
+  tz: { marginTop: spacing.sm, color: appTheme.colors.textSecondary },
   actions: { gap: spacing.sm },
   actionBtn: { borderRadius: borderRadius.md },
 });

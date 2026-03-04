@@ -3,7 +3,7 @@ import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { Button, Text, TextInput, HelperText } from 'react-native-paper';
 import { Link } from 'expo-router';
 import { supabase } from '../../lib/supabase';
-import { spacing } from '../../lib/constants/theme';
+import { spacing, theme as appTheme } from '../../lib/constants/theme';
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
@@ -78,7 +78,7 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A1628',
+    backgroundColor: appTheme.colors.background,
   },
   content: {
     flex: 1,
@@ -86,12 +86,12 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   title: {
-    color: '#FFFFFF',
+    color: appTheme.colors.onBackground,
     textAlign: 'center',
     fontWeight: 'bold',
   },
   subtitle: {
-    color: '#94A3B8',
+    color: appTheme.colors.textTertiary,
     textAlign: 'center',
     marginBottom: spacing.xl,
   },

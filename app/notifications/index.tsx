@@ -4,7 +4,7 @@ import { Text, Card, IconButton, Appbar, ActivityIndicator, Snackbar } from 'rea
 import { useRouter } from 'expo-router';
 import { useNotificationStore } from '../../lib/stores/notifications';
 import type { NotificationRecord } from '../../lib/types/notification';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 const TYPE_ICONS: Record<string, string> = {
   low_ctr: 'trending-down',
@@ -150,21 +150,21 @@ const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   list: { padding: spacing.md, paddingBottom: spacing.xxl },
   card: { marginBottom: spacing.sm, borderRadius: borderRadius.md },
-  unreadCard: { borderLeftWidth: 3, borderLeftColor: '#6C63FF' },
+  unreadCard: { borderLeftWidth: 3, borderLeftColor: appTheme.colors.accent },
   cardContent: { paddingVertical: spacing.xs },
   cardRow: { flexDirection: 'row', alignItems: 'center' },
   typeIcon: { margin: 0 },
   textArea: { flex: 1, marginLeft: spacing.xs },
   unreadTitle: { fontWeight: '700' },
-  body: { color: '#64748B', marginTop: 2 },
-  time: { color: '#94A3B8', marginTop: spacing.xs },
+  body: { color: appTheme.colors.textSecondary, marginTop: 2 },
+  time: { color: appTheme.colors.textTertiary, marginTop: spacing.xs },
   unreadDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#6C63FF',
+    backgroundColor: appTheme.colors.accent,
     marginLeft: spacing.sm,
   },
   empty: { alignItems: 'center', paddingTop: spacing.xxl },
-  emptyHint: { color: '#64748B', marginTop: spacing.xs },
+  emptyHint: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
 });

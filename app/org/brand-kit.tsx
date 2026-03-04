@@ -13,7 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import type { BrandKit } from '../../lib/types/organization';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 const BLOCK_OPTIONS = [
   'identity',
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
   sectionTitle: { marginTop: spacing.md, marginBottom: spacing.xs },
-  hint: { color: '#64748B', marginBottom: spacing.sm },
+  hint: { color: appTheme.colors.textSecondary, marginBottom: spacing.sm },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { marginBottom: spacing.xs },
   input: { marginBottom: 0 },

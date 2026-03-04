@@ -14,7 +14,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import { ORG_ROLE_LABELS, type OrgMemberRecord } from '../../lib/types/organization';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 export default function OrgCommandCenterScreen() {
   const router = useRouter();
@@ -125,16 +125,20 @@ export default function OrgCommandCenterScreen() {
                   value={`${compliance.adoptionRate}%`}
                   color={
                     compliance.adoptionRate >= 80
-                      ? '#22C55E'
+                      ? appTheme.colors.success
                       : compliance.adoptionRate >= 50
-                        ? '#F59E0B'
-                        : '#EF4444'
+                        ? appTheme.colors.warning
+                        : appTheme.colors.error
                   }
                 />
                 <StatCard
                   label="Missing"
                   value={compliance.missingSignatures.toString()}
-                  color={compliance.missingSignatures > 0 ? '#EF4444' : '#22C55E'}
+                  color={
+                    compliance.missingSignatures > 0
+                      ? appTheme.colors.error
+                      : appTheme.colors.success
+                  }
                 />
               </View>
             )}
@@ -218,18 +222,18 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: appTheme.colors.surfaceLight,
     borderRadius: borderRadius.md,
     padding: spacing.md,
     alignItems: 'center',
   },
   statValue: { fontSize: 28, fontWeight: '700' },
-  statLabel: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  statLabel: { fontSize: 12, color: appTheme.colors.textSecondary, marginTop: 2 },
   section: { marginBottom: spacing.md },
   sectionTitle: { marginBottom: spacing.sm },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   deptChip: { marginBottom: spacing.xs },
-  brandStatus: { color: '#64748B', marginBottom: spacing.sm },
+  brandStatus: { color: appTheme.colors.textSecondary, marginBottom: spacing.sm },
   brandBtn: { alignSelf: 'flex-start', borderRadius: borderRadius.sm },
   divider: { marginVertical: spacing.md },
   memberCard: { marginBottom: spacing.sm, borderRadius: borderRadius.md },
@@ -240,8 +244,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   memberInfo: { flex: 1 },
-  email: { color: '#64748B', marginTop: 2 },
+  email: { color: appTheme.colors.textSecondary, marginTop: 2 },
   roleChip: { marginLeft: spacing.sm },
   empty: { alignItems: 'center', paddingTop: spacing.xxl },
-  emptyHint: { color: '#64748B', marginTop: spacing.xs },
+  emptyHint: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
 });

@@ -5,7 +5,7 @@ import { useRouter, Redirect } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { buildSignatureFromEnrichment } from '../../lib/enrichment/build-signature';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 export default function EnrichmentReviewScreen() {
   const router = useRouter();
@@ -113,7 +113,7 @@ export default function EnrichmentReviewScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: appTheme.colors.surface,
   },
   content: {
     padding: spacing.lg,
@@ -135,11 +135,11 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   description: {
-    color: '#64748B',
+    color: appTheme.colors.textSecondary,
     marginTop: spacing.xs,
   },
   website: {
-    color: '#94A3B8',
+    color: appTheme.colors.textTertiary,
     marginTop: spacing.xs,
   },
   socialRow: {
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   url: {
     flex: 1,
-    color: '#64748B',
+    color: appTheme.colors.textSecondary,
   },
   headshot: {
     width: 64,
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: appTheme.colors.border,
   },
   createButton: {
     marginTop: spacing.lg,

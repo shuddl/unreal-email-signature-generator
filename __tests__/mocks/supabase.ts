@@ -16,14 +16,28 @@ export function createQueryMock(response: MockResponse) {
 
   // Chainable filter/modifier methods
   [
-    'eq', 'neq', 'gt', 'lt', 'gte', 'lte', 'in', 'is', 'like', 'ilike',
-    'order', 'limit', 'range', 'single', 'maybeSingle', 'throwOnError',
+    'eq',
+    'neq',
+    'gt',
+    'lt',
+    'gte',
+    'lte',
+    'in',
+    'is',
+    'like',
+    'ilike',
+    'order',
+    'limit',
+    'range',
+    'single',
+    'maybeSingle',
+    'throwOnError',
   ].forEach((method) => {
     chain[method] = jest.fn().mockReturnValue(chain);
   });
 
   // Make chain thenable (awaitable)
-  chain.then = (resolve: any) => resolve(response);
+  (chain as any).then = (resolve: any) => resolve(response);
 
   return chain;
 }

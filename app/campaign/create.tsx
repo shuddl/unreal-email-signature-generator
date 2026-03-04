@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { Text, TextInput, Button, Chip, Appbar, Snackbar, useTheme } from 'react-native-paper';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../lib/stores/campaigns';
 import {
@@ -10,7 +11,7 @@ import {
   type ScheduleType,
   type ScheduleRules,
 } from '../../lib/types/campaign';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 export default function CampaignCreateScreen() {
   const router = useRouter();
@@ -21,8 +22,10 @@ export default function CampaignCreateScreen() {
   const [description, setDescription] = useState('');
   const [contentType, setContentType] = useState<ContentType>('banner');
   const [scheduleType, setScheduleType] = useState<ScheduleType>('one_time');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState<Date>(new Date());
+  const [endDate, setEndDate] = useState<Date>(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000));
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showEndPicker, setShowEndPicker] = useState(false);
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5]); // Mon-Fri
   const [error, setError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -33,27 +36,44 @@ export default function CampaignCreateScreen() {
     setDaysOfWeek((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
   }, []);
 
+  const formatDate = (date: Date): string =>
+    date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
+  const onStartDateChange = useCallback((_event: DateTimePickerEvent, date?: Date) => {
+    if (date) setStartDate(date);
+  }, []);
+
+  const onEndDateChange = useCallback((_event: DateTimePickerEvent, date?: Date) => {
+    if (date) setEndDate(date);
+  }, []);
+
   const buildScheduleRules = (): ScheduleRules => {
     switch (scheduleType) {
       case 'one_time':
         return {
           type: 'one_time',
-          startDate: startDate || new Date().toISOString(),
-          endDate: endDate || new Date(Date.now() + 7 * 86400000).toISOString(),
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
         };
       case 'recurring':
         return {
           type: 'recurring',
           daysOfWeek,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
         };
       case 'rotating':
         return {
           type: 'rotating',
           interval: 'weekly',
           items: [],
-          startDate: startDate || undefined,
+          startDate: startDate.toISOString(),
         };
     }
   };
@@ -158,32 +178,56 @@ export default function CampaignCreateScreen() {
           {SCHEDULE_TYPES.find((s) => s.value === scheduleType)?.description}
         </Text>
 
-        {/* Date inputs for one-time and recurring */}
+        {/* Date pickers for one-time and recurring */}
         {(scheduleType === 'one_time' || scheduleType === 'recurring') && (
           <>
             <Text variant="titleMedium" style={styles.sectionTitle}>
-              Start Date (ISO)
+              Start Date
             </Text>
-            <TextInput
-              mode="outlined"
-              placeholder="2026-03-15T00:00:00Z"
-              value={startDate}
-              onChangeText={setStartDate}
-              autoCapitalize="none"
-              style={styles.input}
-            />
+            <Pressable
+              onPress={() => setShowStartPicker((v) => !v)}
+              style={[styles.dateField, { borderColor: theme.colors.outline }]}
+            >
+              <Text variant="bodyLarge" style={{ color: theme.colors.onSurface }}>
+                {formatDate(startDate)}
+              </Text>
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                {showStartPicker ? 'Tap to close' : 'Tap to change'}
+              </Text>
+            </Pressable>
+            {showStartPicker && (
+              <DateTimePicker
+                value={startDate}
+                mode="datetime"
+                display="spinner"
+                onChange={onStartDateChange}
+                minimumDate={new Date()}
+              />
+            )}
 
             <Text variant="titleMedium" style={styles.sectionTitle}>
-              End Date (ISO)
+              End Date
             </Text>
-            <TextInput
-              mode="outlined"
-              placeholder="2026-03-31T23:59:59Z"
-              value={endDate}
-              onChangeText={setEndDate}
-              autoCapitalize="none"
-              style={styles.input}
-            />
+            <Pressable
+              onPress={() => setShowEndPicker((v) => !v)}
+              style={[styles.dateField, { borderColor: theme.colors.outline }]}
+            >
+              <Text variant="bodyLarge" style={{ color: theme.colors.onSurface }}>
+                {formatDate(endDate)}
+              </Text>
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                {showEndPicker ? 'Tap to close' : 'Tap to change'}
+              </Text>
+            </Pressable>
+            {showEndPicker && (
+              <DateTimePicker
+                value={endDate}
+                mode="datetime"
+                display="spinner"
+                onChange={onEndDateChange}
+                minimumDate={startDate}
+              />
+            )}
           </>
         )}
 
@@ -232,9 +276,18 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
   sectionTitle: { marginTop: spacing.md, marginBottom: spacing.sm },
   input: { marginBottom: 0 },
+  dateField: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { marginBottom: spacing.xs },
-  scheduleHint: { color: '#64748B', marginTop: spacing.xs },
+  scheduleHint: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
   createBtn: { marginTop: spacing.lg, borderRadius: borderRadius.md },
   createBtnContent: { paddingVertical: spacing.xs },
 });

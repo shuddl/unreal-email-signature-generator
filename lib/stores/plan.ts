@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import type { UserPlan } from '../types/template';
+import Purchases from 'react-native-purchases';
+import { isRevenueCatConfigured, planFromEntitlements } from '../services/revenuecat';
 
 const VALID_PLANS: UserPlan[] = ['free', 'pro', 'business', 'enterprise'];
 
@@ -72,7 +74,9 @@ interface PlanStore {
   plan: UserPlan;
   isLoading: boolean;
   error: string | null;
+  setPlan: (plan: UserPlan) => void;
   loadPlan: () => Promise<void>;
+  syncWithRevenueCat: () => Promise<void>;
   canAccessPremium: () => boolean;
   getLimits: () => TierLimits;
   canUseFeature: (feature: keyof TierLimits) => boolean;
@@ -82,6 +86,10 @@ export const usePlanStore = create<PlanStore>((set, get) => ({
   plan: 'free',
   isLoading: false,
   error: null,
+
+  setPlan: (plan: UserPlan) => {
+    set({ plan });
+  },
 
   loadPlan: async () => {
     set({ isLoading: true, error: null });
@@ -108,6 +116,20 @@ export const usePlanStore = create<PlanStore>((set, get) => ({
     const rawPlan = data?.plan ?? 'free';
     const plan = VALID_PLANS.includes(rawPlan as UserPlan) ? (rawPlan as UserPlan) : 'free';
     set({ plan, isLoading: false });
+  },
+
+  syncWithRevenueCat: async () => {
+    if (!isRevenueCatConfigured()) return;
+
+    set({ isLoading: true, error: null });
+    try {
+      const customerInfo = await Purchases.getCustomerInfo();
+      const plan = planFromEntitlements(customerInfo);
+      set({ plan, isLoading: false });
+    } catch (e: any) {
+      console.error('[PlanStore] syncWithRevenueCat failed:', e);
+      set({ isLoading: false, error: e?.message ?? 'Failed to sync purchases' });
+    }
   },
 
   canAccessPremium: () => {

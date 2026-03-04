@@ -21,7 +21,7 @@ import {
   type BannerDimension,
   type BannerRecord,
 } from '../../lib/types/banner';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 type Phase = 'form' | 'preview';
 
@@ -279,15 +279,15 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     gap: spacing.sm,
   },
-  loadingText: { color: '#64748B' },
-  previewSubtitle: { marginBottom: spacing.md, color: '#64748B' },
+  loadingText: { color: appTheme.colors.textSecondary },
+  previewSubtitle: { marginBottom: spacing.md, color: appTheme.colors.textSecondary },
   optionsGrid: { gap: spacing.md },
   optionCard: {
     borderRadius: borderRadius.md,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: appTheme.colors.border,
     overflow: 'hidden',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: appTheme.colors.surface,
   },
   optionLabel: {
     flexDirection: 'row',

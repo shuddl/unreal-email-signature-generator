@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
-import { Button, Text, TextInput, HelperText } from 'react-native-paper';
+import { Button, Text, TextInput, HelperText, useTheme } from 'react-native-paper';
 import { Link } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../../lib/supabase';
 import { spacing } from '../../lib/constants/theme';
 
 export default function LoginScreen() {
+  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -50,13 +51,13 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
     >
       <View style={styles.content}>
-        <Text variant="headlineLarge" style={styles.title}>
+        <Text variant="headlineLarge" style={[styles.title, { color: colors.onBackground }]}>
           Email Siggy
         </Text>
-        <Text variant="bodyLarge" style={styles.subtitle}>
+        <Text variant="bodyLarge" style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
           Signatures that sell.
         </Text>
 
@@ -108,7 +109,6 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A1628',
   },
   content: {
     flex: 1,
@@ -116,12 +116,10 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   title: {
-    color: '#FFFFFF',
     textAlign: 'center',
     fontWeight: 'bold',
   },
   subtitle: {
-    color: '#94A3B8',
     textAlign: 'center',
     marginBottom: spacing.xl,
   },

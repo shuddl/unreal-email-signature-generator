@@ -14,7 +14,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useAutomationStore } from '../../lib/stores/automations';
 import { AUTOMATION_RULES, type AutomationRuleRecord } from '../../lib/types/automation';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 export default function AutomationsScreen() {
   const router = useRouter();
@@ -164,12 +164,12 @@ const styles = StyleSheet.create({
   cardContent: { paddingVertical: spacing.sm },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitleArea: { flex: 1, marginRight: spacing.md },
-  description: { color: '#64748B', marginTop: 2 },
-  triggered: { color: '#94A3B8', marginTop: spacing.xs },
+  description: { color: appTheme.colors.textSecondary, marginTop: 2 },
+  triggered: { color: appTheme.colors.textTertiary, marginTop: spacing.xs },
   addSection: { marginBottom: spacing.lg },
   addTitle: { marginBottom: spacing.sm },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { marginBottom: spacing.xs },
   empty: { alignItems: 'center', paddingTop: spacing.xxl },
-  emptyHint: { color: '#64748B', marginTop: spacing.xs },
+  emptyHint: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
 });

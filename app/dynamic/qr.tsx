@@ -17,7 +17,7 @@ import {
   type QrType,
   type QrErrorCorrection,
 } from '../../lib/types/dynamic-block';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 const PLACEHOLDER_MAP: Record<QrType, string> = {
   url: 'Enter URL',
@@ -191,5 +191,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     gap: spacing.sm,
   },
-  loadingText: { color: '#64748B' },
+  loadingText: { color: appTheme.colors.textSecondary },
 });

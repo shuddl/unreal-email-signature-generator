@@ -7,6 +7,22 @@ jest.mock('../../lib/supabase', () => ({
   },
 }));
 
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    getCustomerInfo: jest.fn(),
+    getOfferings: jest.fn(),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn(),
+  },
+}));
+
+jest.mock('../../lib/services/revenuecat', () => ({
+  isRevenueCatConfigured: jest.fn().mockReturnValue(false),
+  planFromEntitlements: jest.fn().mockReturnValue('free'),
+}));
+
 describe('Plan store', () => {
   beforeEach(() => {
     usePlanStore.setState({ plan: 'free', isLoading: false, error: null });

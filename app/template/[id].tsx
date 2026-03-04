@@ -8,7 +8,7 @@ import { useTemplateStore } from '../../lib/stores/templates';
 import { usePlanStore } from '../../lib/stores/plan';
 import { generateSignatureHTML } from '../../lib/html-generator';
 import { UpgradePrompt } from '../../lib/components/UpgradePrompt';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 function ColorSwatch({ color, size = 24 }: { color: string; size?: number }) {
   return (
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingBottom: spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: appTheme.colors.border,
   },
   actionButton: {
     borderRadius: borderRadius.md,

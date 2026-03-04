@@ -61,9 +61,7 @@ test('high open rate pushes win bullet', () => {
     openRate: 0.45,
     pendingTasks: 0,
   });
-  const winBullet = brief.bullets.find(
-    (b) => b.text === 'Open rate above 30% — strong engagement'
-  );
+  const winBullet = brief.bullets.find((b) => b.text === 'Open rate above 30% — strong engagement');
   expect(winBullet).toBeDefined();
   expect(winBullet?.type).toBe('win');
 });

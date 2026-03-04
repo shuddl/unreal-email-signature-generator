@@ -10,12 +10,7 @@ export type AgentTaskType =
   | 'experiment'
   | 'recommendation';
 
-export type AgentTaskStatus =
-  | 'pending'
-  | 'approved'
-  | 'rejected'
-  | 'completed'
-  | 'in_progress';
+export type AgentTaskStatus = 'pending' | 'approved' | 'rejected' | 'completed' | 'in_progress';
 
 export interface AgentTask {
   id: string;
@@ -51,7 +46,9 @@ interface AgentTasksStore {
   loadTasks: () => Promise<void>;
   approveTask: (id: string) => Promise<void>;
   rejectTask: (id: string) => Promise<void>;
-  createTask: (input: Pick<AgentTask, 'type' | 'title' | 'description' | 'priority' | 'payload'>) => Promise<void>;
+  createTask: (
+    input: Pick<AgentTask, 'type' | 'title' | 'description' | 'priority' | 'payload'>
+  ) => Promise<void>;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

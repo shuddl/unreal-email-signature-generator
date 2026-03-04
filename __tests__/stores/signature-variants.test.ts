@@ -99,27 +99,31 @@ describe('signature-variants store', () => {
   describe('toggleVariant', () => {
     it('updates isActive in local state', async () => {
       useSignatureVariantsStore.setState({
-        variants: [{
-          id: 'variant-1',
-          userId: 'user-123',
-          signatureId: 'sig-1',
-          name: 'Outbound v1',
-          variantType: 'outbound',
-          html: '<p>Hello</p>',
-          ctaType: 'book_call',
-          ctaLabel: 'Book a Call',
-          ctaDestinationUrl: 'https://cal.com/test',
-          trackingSlug: 'abc123',
-          isActive: true,
-          isControl: true,
-          weight: 50,
-          createdAt: '2026-03-03T00:00:00Z',
-        }],
+        variants: [
+          {
+            id: 'variant-1',
+            userId: 'user-123',
+            signatureId: 'sig-1',
+            name: 'Outbound v1',
+            variantType: 'outbound',
+            html: '<p>Hello</p>',
+            ctaType: 'book_call',
+            ctaLabel: 'Book a Call',
+            ctaDestinationUrl: 'https://cal.com/test',
+            trackingSlug: 'abc123',
+            isActive: true,
+            isControl: true,
+            weight: 50,
+            createdAt: '2026-03-03T00:00:00Z',
+          },
+        ],
       });
 
       await useSignatureVariantsStore.getState().toggleVariant('variant-1', false);
 
-      const variant = useSignatureVariantsStore.getState().variants.find((v) => v.id === 'variant-1');
+      const variant = useSignatureVariantsStore
+        .getState()
+        .variants.find((v) => v.id === 'variant-1');
       expect(variant!.isActive).toBe(false);
     });
   });
@@ -127,22 +131,24 @@ describe('signature-variants store', () => {
   describe('deleteVariant', () => {
     it('removes variant from local state', async () => {
       useSignatureVariantsStore.setState({
-        variants: [{
-          id: 'variant-1',
-          userId: 'user-123',
-          signatureId: 'sig-1',
-          name: 'Outbound v1',
-          variantType: 'outbound',
-          html: '<p>Hello</p>',
-          ctaType: null,
-          ctaLabel: null,
-          ctaDestinationUrl: null,
-          trackingSlug: null,
-          isActive: true,
-          isControl: false,
-          weight: 50,
-          createdAt: '2026-03-03T00:00:00Z',
-        }],
+        variants: [
+          {
+            id: 'variant-1',
+            userId: 'user-123',
+            signatureId: 'sig-1',
+            name: 'Outbound v1',
+            variantType: 'outbound',
+            html: '<p>Hello</p>',
+            ctaType: null,
+            ctaLabel: null,
+            ctaDestinationUrl: null,
+            trackingSlug: null,
+            isActive: true,
+            isControl: false,
+            weight: 50,
+            createdAt: '2026-03-03T00:00:00Z',
+          },
+        ],
       });
 
       await useSignatureVariantsStore.getState().deleteVariant('variant-1');

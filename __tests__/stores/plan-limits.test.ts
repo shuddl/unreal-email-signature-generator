@@ -4,6 +4,22 @@ jest.mock('../../lib/supabase', () => ({
   supabase: { auth: { getUser: jest.fn() }, from: jest.fn() },
 }));
 
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    getCustomerInfo: jest.fn(),
+    getOfferings: jest.fn(),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn(),
+  },
+}));
+
+jest.mock('../../lib/services/revenuecat', () => ({
+  isRevenueCatConfigured: jest.fn().mockReturnValue(false),
+  planFromEntitlements: jest.fn().mockReturnValue('free'),
+}));
+
 beforeEach(() => {
   usePlanStore.setState({ plan: 'free', isLoading: false, error: null });
 });

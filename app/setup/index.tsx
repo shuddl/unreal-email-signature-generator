@@ -3,7 +3,7 @@ import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { Text, TextInput, Button, ActivityIndicator, useTheme } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 export default function SetupScreen() {
   const theme = useTheme();
@@ -89,7 +89,7 @@ export default function SetupScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: appTheme.colors.surface,
   },
   content: {
     flex: 1,
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   },
   input: {
     marginBottom: spacing.md,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: appTheme.colors.surface,
   },
   error: {
     marginBottom: spacing.sm,
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: spacing.sm,
-    color: '#64748B',
+    color: appTheme.colors.textSecondary,
   },
   button: {
     borderRadius: borderRadius.sm,

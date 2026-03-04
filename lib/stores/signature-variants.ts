@@ -138,18 +138,14 @@ export const useSignatureVariantsStore = create<SignatureVariantsStore>((set, ge
     }
 
     set((state) => ({
-      variants: state.variants.map((v) =>
-        v.id === id ? { ...v, isActive } : v
-      ),
+      variants: state.variants.map((v) => (v.id === id ? { ...v, isActive } : v)),
     }));
   },
 
   deleteVariant: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('signature_variants')
-      .delete()
-      .eq('id', id);
+    const { error } = await (supabase.from as any)('signature_variants').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });

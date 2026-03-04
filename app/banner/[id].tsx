@@ -14,7 +14,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useBannerStore } from '../../lib/stores/banners';
 import { useSignatureStore } from '../../lib/stores/signatures';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 export default function BannerDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
   },
   abSide: { alignItems: 'center', gap: spacing.xs },
-  abVs: { color: '#94A3B8', marginHorizontal: spacing.sm },
-  abHelp: { color: '#64748B', marginBottom: spacing.sm },
+  abVs: { color: appTheme.colors.textTertiary, marginHorizontal: spacing.sm },
+  abHelp: { color: appTheme.colors.textSecondary, marginBottom: spacing.sm },
   resolveBtn: { borderRadius: borderRadius.md },
 });

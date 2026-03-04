@@ -78,18 +78,20 @@ describe('agent-tasks store', () => {
   describe('approveTask', () => {
     it('updates task status to approved in local state', async () => {
       useAgentTasksStore.setState({
-        tasks: [{
-          id: 'task-1',
-          userId: 'user-123',
-          type: 'brief',
-          title: 'Review daily brief',
-          description: null,
-          status: 'pending',
-          priority: 5,
-          payload: {},
-          createdAt: '2026-03-03T00:00:00Z',
-          updatedAt: '2026-03-03T00:00:00Z',
-        }],
+        tasks: [
+          {
+            id: 'task-1',
+            userId: 'user-123',
+            type: 'brief',
+            title: 'Review daily brief',
+            description: null,
+            status: 'pending',
+            priority: 5,
+            payload: {},
+            createdAt: '2026-03-03T00:00:00Z',
+            updatedAt: '2026-03-03T00:00:00Z',
+          },
+        ],
         pendingCount: 1,
       });
 
@@ -104,18 +106,20 @@ describe('agent-tasks store', () => {
   describe('rejectTask', () => {
     it('updates task status to rejected in local state', async () => {
       useAgentTasksStore.setState({
-        tasks: [{
-          id: 'task-2',
-          userId: 'user-123',
-          type: 'recommendation',
-          title: 'Try new CTA',
-          description: null,
-          status: 'pending',
-          priority: 3,
-          payload: {},
-          createdAt: '2026-03-03T00:00:00Z',
-          updatedAt: '2026-03-03T00:00:00Z',
-        }],
+        tasks: [
+          {
+            id: 'task-2',
+            userId: 'user-123',
+            type: 'recommendation',
+            title: 'Try new CTA',
+            description: null,
+            status: 'pending',
+            priority: 3,
+            payload: {},
+            createdAt: '2026-03-03T00:00:00Z',
+            updatedAt: '2026-03-03T00:00:00Z',
+          },
+        ],
         pendingCount: 1,
       });
 

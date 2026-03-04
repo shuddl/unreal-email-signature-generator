@@ -11,7 +11,7 @@ import {
 } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../../lib/stores/campaigns';
-import { spacing, borderRadius } from '../../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../../lib/constants/theme';
 import type { CampaignRecord, CampaignStatus } from '../../../lib/types/campaign';
 
 type FilterTab = 'active' | 'scheduled' | 'completed';
@@ -68,15 +68,15 @@ export default function CampaignsScreen() {
   const statusColor = (status: CampaignStatus) => {
     switch (status) {
       case 'active':
-        return '#16A34A';
+        return appTheme.colors.successDark;
       case 'scheduled':
-        return '#2563EB';
+        return appTheme.colors.primary;
       case 'completed':
-        return '#64748B';
+        return appTheme.colors.textSecondary;
       case 'paused':
-        return '#F59E0B';
+        return appTheme.colors.warning;
       default:
-        return '#94A3B8';
+        return appTheme.colors.textTertiary;
     }
   };
 
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   tabBar: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   list: { padding: spacing.md, paddingBottom: 80 },
   card: { marginBottom: spacing.md, borderRadius: borderRadius.md },
-  desc: { color: '#64748B', marginTop: 2 },
+  desc: { color: appTheme.colors.textSecondary, marginTop: 2 },
   metaRow: {
     flexDirection: 'row',
     gap: spacing.xs,

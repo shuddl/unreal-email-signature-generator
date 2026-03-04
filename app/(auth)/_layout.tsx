@@ -1,5 +1,6 @@
 import { Redirect, Stack } from 'expo-router';
 import { useAuthStore } from '../../lib/stores/auth';
+import { theme as appTheme } from '../../lib/constants/theme';
 
 export default function AuthLayout() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -12,7 +13,7 @@ export default function AuthLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#0A1628' },
+        contentStyle: { backgroundColor: appTheme.colors.background },
       }}
     />
   );

@@ -24,21 +24,42 @@ export function generateDailyBrief(data: {
 
   // Click delta bullet
   if (delta > 0) {
-    bullets.push({ type: 'win', text: `Signature clicks up ${delta} vs yesterday`, metric: 'clicks', delta });
+    bullets.push({
+      type: 'win',
+      text: `Signature clicks up ${delta} vs yesterday`,
+      metric: 'clicks',
+      delta,
+    });
   } else if (delta < 0) {
-    bullets.push({ type: 'loss', text: `Signature clicks down ${Math.abs(delta)} vs yesterday`, metric: 'clicks', delta });
+    bullets.push({
+      type: 'loss',
+      text: `Signature clicks down ${Math.abs(delta)} vs yesterday`,
+      metric: 'clicks',
+      delta,
+    });
   }
 
   // Zero clicks setup prompt
   if (data.clicksLast24h === 0 && data.clicksPrev24h === 0) {
-    bullets.push({ type: 'action', text: 'Set up your first tracked signature CTA to start measuring clicks' });
+    bullets.push({
+      type: 'action',
+      text: 'Set up your first tracked signature CTA to start measuring clicks',
+    });
   }
 
   // Open rate bullets
   if (data.openRate !== null && data.openRate > 0.3) {
-    bullets.push({ type: 'win', text: 'Open rate above 30% — strong engagement', metric: 'openRate' });
+    bullets.push({
+      type: 'win',
+      text: 'Open rate above 30% — strong engagement',
+      metric: 'openRate',
+    });
   } else if (data.openRate !== null && data.openRate < 0.1) {
-    bullets.push({ type: 'loss', text: 'Open rate under 10% — consider updating subject lines', metric: 'openRate' });
+    bullets.push({
+      type: 'loss',
+      text: 'Open rate under 10% — consider updating subject lines',
+      metric: 'openRate',
+    });
   }
 
   // Top variant bullet
@@ -60,6 +81,6 @@ export function generateDailyBrief(data: {
     generatedAt: new Date().toISOString(),
     bullets: bullets.slice(0, 5),
     topSignatureVariant: data.topVariantName,
-    recommendedAction: bullets.find(b => b.type === 'action')?.text ?? null,
+    recommendedAction: bullets.find((b) => b.type === 'action')?.text ?? null,
   };
 }

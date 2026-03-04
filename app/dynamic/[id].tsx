@@ -5,7 +5,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { DYNAMIC_BLOCK_TYPES } from '../../lib/types/dynamic-block';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 export default function DynamicBlockDetailScreen() {
   const router = useRouter();
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   editButton: { marginTop: spacing.md, borderRadius: borderRadius.md },
   deleteButton: {
     marginTop: spacing.sm,
-    borderColor: '#EF4444',
+    borderColor: appTheme.colors.error,
     borderRadius: borderRadius.md,
   },
 });

@@ -10,7 +10,7 @@ import { BlockList } from '../../lib/components/editor/BlockList';
 import { BlockPicker } from '../../lib/components/editor/BlockPicker';
 import { BlockInspector } from '../../lib/components/editor/BlockInspector';
 import { StylePanel } from '../../lib/components/editor/StylePanel';
-import { spacing } from '../../lib/constants/theme';
+import { spacing, theme as appTheme } from '../../lib/constants/theme';
 
 export default function EditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -99,14 +99,14 @@ export default function EditorScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: appTheme.colors.surfaceLight,
   },
   canvas: {
     flex: 2,
   },
   separator: {
     height: 1,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: appTheme.colors.border,
     marginHorizontal: spacing.md,
   },
   blockList: {

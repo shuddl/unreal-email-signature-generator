@@ -3,7 +3,7 @@ import { View, ScrollView, StyleSheet } from 'react-native';
 import { Text, TextInput, Button, Appbar, ActivityIndicator, Snackbar } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 export default function CountdownScreen() {
   const router = useRouter();
@@ -164,5 +164,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     gap: spacing.sm,
   },
-  loadingText: { color: '#64748B' },
+  loadingText: { color: appTheme.colors.textSecondary },
 });

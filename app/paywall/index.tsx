@@ -1,9 +1,25 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
-import { Text, Card, Button, Chip, Appbar, Snackbar, Divider, useTheme } from 'react-native-paper';
+import {
+  Text,
+  Card,
+  Button,
+  Chip,
+  Appbar,
+  Snackbar,
+  Divider,
+  Banner,
+  useTheme,
+} from 'react-native-paper';
 import { useRouter } from 'expo-router';
+import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { usePlanStore } from '../../lib/stores/plan';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import {
+  initRevenueCat,
+  isRevenueCatConfigured,
+  getOfferings,
+} from '../../lib/services/revenuecat';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 interface PlanTier {
   id: 'free' | 'pro' | 'business' | 'enterprise';
@@ -12,9 +28,10 @@ interface PlanTier {
   period: string;
   features: string[];
   highlighted?: boolean;
+  rcPackage?: PurchasesPackage;
 }
 
-const PLANS: PlanTier[] = [
+const BASE_PLANS: PlanTier[] = [
   {
     id: 'free',
     name: 'Free',
@@ -80,51 +97,186 @@ const PLANS: PlanTier[] = [
   },
 ];
 
+/** Map a RevenueCat package identifier to a plan tier id. */
+const RC_IDENTIFIER_TO_PLAN: Record<string, PlanTier['id']> = {
+  pro: 'pro',
+  business: 'business',
+  enterprise: 'enterprise',
+};
+
 export default function PaywallScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const { plan: currentPlan } = usePlanStore();
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { plan: currentPlan, setPlan, syncWithRevenueCat } = usePlanStore();
 
-  const handleSelectPlan = useCallback(
-    async (planId: string) => {
-      if (planId === currentPlan) return;
-      if (planId === 'enterprise') {
-        // Would open a contact form or URL
+  const [plans, setPlans] = useState<PlanTier[]>(BASE_PLANS);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [snackbar, setSnackbar] = useState<{ message: string; type: 'success' | 'error' } | null>(
+    null
+  );
+  const [purchasesAvailable, setPurchasesAvailable] = useState<boolean | null>(null);
+
+  // ---- Initialise RevenueCat and fetch offerings on mount ----
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadOfferings() {
+      const ready = await initRevenueCat();
+      if (cancelled) return;
+
+      if (!ready) {
+        setPurchasesAvailable(false);
         return;
       }
 
+      setPurchasesAvailable(true);
+
+      // Sync local plan with RevenueCat entitlements
+      await syncWithRevenueCat();
+
+      const offerings = await getOfferings();
+      if (cancelled || !offerings?.current) return;
+
+      const packages = offerings.current.availablePackages;
+
+      // Merge RevenueCat packages into the base plan definitions
+      const merged = BASE_PLANS.map((tier) => {
+        const pkg = packages.find((p) => {
+          const id = p.identifier?.replace('$rc_', '').toLowerCase();
+          return RC_IDENTIFIER_TO_PLAN[id ?? ''] === tier.id;
+        });
+
+        if (pkg) {
+          return {
+            ...tier,
+            price: pkg.product.priceString,
+            rcPackage: pkg,
+          };
+        }
+        return tier;
+      });
+
+      if (!cancelled) setPlans(merged);
+    }
+
+    loadOfferings();
+    return () => {
+      cancelled = true;
+    };
+  }, [syncWithRevenueCat]);
+
+  // ---- Handle plan selection ----
+  const handleSelectPlan = useCallback(
+    async (planId: string) => {
+      if (planId === currentPlan) return;
+
+      // Enterprise: would open a contact form or URL
+      if (planId === 'enterprise') return;
+
       setIsProcessing(true);
-      setError(null);
+      setSnackbar(null);
 
       try {
-        // In production, this would call RevenueCat
-        // For now, simulate the flow
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        router.back();
+        // Free plan: no purchase needed
+        if (planId === 'free') {
+          setPlan('free');
+          setSnackbar({ message: 'Switched to Free plan', type: 'success' });
+          setTimeout(() => router.back(), 600);
+          return;
+        }
+
+        // Paid plans require RevenueCat
+        if (!isRevenueCatConfigured()) {
+          setSnackbar({
+            message: 'In-app purchases not available in development mode.',
+            type: 'error',
+          });
+          return;
+        }
+
+        // Find the matching package
+        const tier = plans.find((p) => p.id === planId);
+        if (!tier?.rcPackage) {
+          setSnackbar({
+            message: 'This plan is not available for purchase right now.',
+            type: 'error',
+          });
+          return;
+        }
+
+        // Trigger Apple IAP sheet via RevenueCat
+        const { customerInfo } = await Purchases.purchasePackage(tier.rcPackage);
+
+        // Determine the new plan from active entitlements
+        const entitlements = customerInfo.entitlements.active;
+        let newPlan: 'free' | 'pro' | 'business' | 'enterprise' = 'free';
+        if ('enterprise' in entitlements) newPlan = 'enterprise';
+        else if ('business' in entitlements) newPlan = 'business';
+        else if ('pro' in entitlements) newPlan = 'pro';
+
+        setPlan(newPlan);
+        setSnackbar({
+          message: `Successfully upgraded to ${tier.name}!`,
+          type: 'success',
+        });
+        setTimeout(() => router.back(), 600);
       } catch (err: any) {
-        setError(err.message ?? 'Failed to process subscription');
+        // RevenueCat wraps user cancellation in an error with userCancelled flag
+        const isCancelled = err?.userCancelled === true;
+        if (!isCancelled) {
+          setSnackbar({
+            message: err?.message ?? 'Failed to process subscription',
+            type: 'error',
+          });
+        }
       } finally {
         setIsProcessing(false);
       }
     },
-    [currentPlan, router]
+    [currentPlan, plans, router, setPlan]
   );
+
+  // ---- Handle restore purchases ----
+  const handleRestore = useCallback(async () => {
+    if (!isRevenueCatConfigured()) return;
+
+    setIsProcessing(true);
+    try {
+      await syncWithRevenueCat();
+      setSnackbar({ message: 'Purchases restored', type: 'success' });
+    } catch {
+      setSnackbar({ message: 'Failed to restore purchases', type: 'error' });
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [syncWithRevenueCat]);
 
   return (
     <View style={styles.container}>
       <Appbar.Header>
         <Appbar.BackAction onPress={() => router.back()} accessibilityLabel="Go back" />
         <Appbar.Content title="Choose Your Plan" />
+        {purchasesAvailable && (
+          <Appbar.Action
+            icon="restore"
+            onPress={handleRestore}
+            accessibilityLabel="Restore purchases"
+          />
+        )}
       </Appbar.Header>
+
+      {purchasesAvailable === false && (
+        <Banner visible icon="information-outline" actions={[]}>
+          In-app purchases not available in development mode.
+        </Banner>
+      )}
 
       <ScrollView contentContainerStyle={styles.content}>
         <Text variant="bodyMedium" style={styles.subtitle}>
           Unlock premium features to supercharge your email signatures
         </Text>
 
-        {PLANS.map((tier) => (
+        {plans.map((tier) => (
           <Card
             key={tier.id}
             style={[
@@ -197,8 +349,8 @@ export default function PaywallScreen() {
         </Text>
       </ScrollView>
 
-      <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
-        {error}
+      <Snackbar visible={!!snackbar} onDismiss={() => setSnackbar(null)} duration={4000}>
+        {snackbar?.message ?? ''}
       </Snackbar>
     </View>
   );
@@ -207,7 +359,7 @@ export default function PaywallScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  subtitle: { color: '#64748B', marginBottom: spacing.lg, textAlign: 'center' },
+  subtitle: { color: appTheme.colors.textSecondary, marginBottom: spacing.lg, textAlign: 'center' },
   planCard: { marginBottom: spacing.md, borderRadius: borderRadius.md },
   planHeader: {
     flexDirection: 'row',
@@ -216,12 +368,12 @@ const styles = StyleSheet.create({
   },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   price: { fontWeight: '700' },
-  period: { color: '#64748B' },
-  currentChip: { backgroundColor: '#E0F2FE' },
-  popularChip: { backgroundColor: '#6C63FF' },
-  popularText: { color: '#FFFFFF' },
+  period: { color: appTheme.colors.textSecondary },
+  currentChip: { backgroundColor: appTheme.colors.accentLight },
+  popularChip: { backgroundColor: appTheme.colors.accent },
+  popularText: { color: appTheme.colors.onPrimary },
   planDivider: { marginVertical: spacing.sm },
-  feature: { color: '#475569', paddingVertical: 2, paddingLeft: spacing.sm },
+  feature: { color: appTheme.colors.onSurfaceVariant, paddingVertical: 2, paddingLeft: spacing.sm },
   selectBtn: { marginTop: spacing.sm, borderRadius: borderRadius.sm },
-  disclaimer: { color: '#94A3B8', textAlign: 'center', marginTop: spacing.md },
+  disclaimer: { color: appTheme.colors.textTertiary, textAlign: 'center', marginTop: spacing.md },
 });

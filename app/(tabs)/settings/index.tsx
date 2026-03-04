@@ -1,5 +1,5 @@
 import { View, StyleSheet } from 'react-native';
-import { Text, Button, Divider, List } from 'react-native-paper';
+import { Text, Button, Divider, List, useTheme } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../../lib/supabase';
 import { useAuthStore } from '../../../lib/stores/auth';
@@ -9,6 +9,7 @@ import { spacing } from '../../../lib/constants/theme';
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const user = useAuthStore((s) => s.user);
   const unreadCount = useNotificationStore((s) => s.unreadCount);
   const plan = usePlanStore((s) => s.plan);
@@ -18,14 +19,21 @@ export default function SettingsScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Text variant="headlineSmall">Settings</Text>
-      <Text variant="bodyMedium" style={styles.email}>
+      <Text variant="bodyMedium" style={[styles.email, { color: colors.onSurfaceVariant }]}>
         {user?.email}
       </Text>
       <Divider style={styles.divider} />
 
       <List.Section>
+        <List.Item
+          title="Profile"
+          description="Edit your name, company, and contact info"
+          left={(props) => <List.Icon {...props} icon="account-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          onPress={() => router.push('/profile')}
+        />
         <List.Item
           title="Automations"
           description="Configure automation rules and alerts"
@@ -82,7 +90,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   email: {
-    color: '#64748B',
     marginTop: spacing.sm,
   },
   divider: {
