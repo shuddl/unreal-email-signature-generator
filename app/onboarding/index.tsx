@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
 import { Text, Button, useTheme } from 'react-native-paper';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { spacing, borderRadius } from '../../lib/constants/theme';
 
@@ -17,31 +18,31 @@ const STEPS: OnboardingStep[] = [
     title: 'Create Your Signature',
     description:
       'Choose from professional templates and customize every detail — name, title, socials, headshot, and more.',
-    icon: '✏️',
+    icon: 'pencil-outline',
   },
   {
     title: 'Add Smart Banners',
     description:
       'Promote events, offers, and content with AI-generated banners that rotate and A/B test automatically.',
-    icon: '🎨',
+    icon: 'palette-outline',
   },
   {
     title: 'Track Performance',
     description:
       'See who opens your emails, which links get clicked, and how your signature drives engagement.',
-    icon: '📊',
+    icon: 'chart-bar',
   },
   {
     title: 'Install Everywhere',
     description:
       'One-tap install to Gmail, Outlook, Apple Mail, and more. Share with your entire team in seconds.',
-    icon: '🚀',
+    icon: 'rocket-launch-outline',
   },
 ];
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const theme = useTheme();
+  const { colors } = useTheme();
   const [step, setStep] = useState(0);
 
   const current = STEPS[step];
@@ -49,18 +50,18 @@ export default function OnboardingScreen() {
 
   function handleNext() {
     if (isLast) {
-      router.replace('/(tabs)');
+      router.replace('/' as any);
     } else {
       setStep(step + 1);
     }
   }
 
   function handleSkip() {
-    router.replace('/(tabs)');
+    router.replace('/' as any);
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.skipRow}>
         {!isLast && (
           <Button onPress={handleSkip} compact accessibilityLabel="Skip onboarding">
@@ -73,13 +74,17 @@ export default function OnboardingScreen() {
         style={styles.content}
         accessibilityLabel={`Step ${step + 1} of ${STEPS.length}: ${current.title}`}
       >
-        <Text style={styles.icon} accessibilityElementsHidden>
-          {current.icon}
-        </Text>
-        <Text variant="headlineMedium" style={styles.title}>
+        <MaterialCommunityIcons
+          name={current.icon as keyof typeof MaterialCommunityIcons.glyphMap}
+          size={48}
+          color={colors.primary}
+          accessibilityElementsHidden
+          style={styles.icon}
+        />
+        <Text variant="headlineMedium" style={[styles.title, { color: colors.onBackground }]}>
           {current.title}
         </Text>
-        <Text variant="bodyLarge" style={styles.description}>
+        <Text variant="bodyLarge" style={[styles.description, { color: colors.onSurfaceVariant }]}>
           {current.description}
         </Text>
       </View>
@@ -92,7 +97,7 @@ export default function OnboardingScreen() {
               style={[
                 styles.dot,
                 {
-                  backgroundColor: i === step ? theme.colors.primary : '#CBD5E1',
+                  backgroundColor: i === step ? colors.primary : colors.outline,
                 },
               ]}
             />
@@ -125,7 +130,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   icon: {
-    fontSize: 64,
     marginBottom: spacing.lg,
   },
   title: {
@@ -134,7 +138,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   description: {
-    color: '#64748B',
     textAlign: 'center',
     lineHeight: 24,
   },

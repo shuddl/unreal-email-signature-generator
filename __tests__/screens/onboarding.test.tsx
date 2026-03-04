@@ -39,7 +39,7 @@ describe('OnboardingScreen', () => {
   it('navigates to tabs on Skip', () => {
     const { getByText } = render(<OnboardingScreen />);
     fireEvent.press(getByText('Skip'));
-    expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+    expect(mockReplace).toHaveBeenCalledWith('/');
   });
 
   it('navigates to tabs on Get Started', () => {
@@ -48,6 +48,6 @@ describe('OnboardingScreen', () => {
     fireEvent.press(getByText('Next'));
     fireEvent.press(getByText('Next'));
     fireEvent.press(getByText('Get Started'));
-    expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+    expect(mockReplace).toHaveBeenCalledWith('/');
   });
 });

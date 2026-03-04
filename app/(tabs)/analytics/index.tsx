@@ -16,6 +16,7 @@ import * as Print from 'expo-print';
 import { useAnalyticsStore } from '../../../lib/stores/analytics';
 import { useSignatureStore } from '../../../lib/stores/signatures';
 import { spacing, borderRadius } from '../../../lib/constants/theme';
+import { appTheme } from '../../../lib/theme';
 import type { BreakdownItem, LinkSummary, BannerPerformance } from '../../../lib/types/analytics';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -428,7 +429,8 @@ function SummaryCard({
   trend: number | null;
 }) {
   const hasSparkData = sparkData.length >= 2 && sparkData.some((v) => v > 0);
-  const trendColor = trend !== null && trend >= 0 ? '#16A34A' : '#EF4444';
+  const trendColor =
+    trend !== null && trend >= 0 ? appTheme.colors.successDark : appTheme.colors.error;
   const trendPrefix = trend !== null && trend >= 0 ? '+' : '';
 
   return (
@@ -573,7 +575,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   summaryLabel: {
-    color: '#64748B',
+    color: appTheme.colors.textSecondary,
     marginTop: spacing.xs,
   },
   sparkline: {
@@ -598,18 +600,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: appTheme.colors.border,
   },
   listRowText: {
     flex: 1,
     marginRight: spacing.md,
   },
   ctrBadge: {
-    color: '#2563EB',
+    color: appTheme.colors.primary,
     fontWeight: '600',
   },
   subtext: {
-    color: '#64748B',
+    color: appTheme.colors.textSecondary,
     marginTop: spacing.xs,
   },
 });

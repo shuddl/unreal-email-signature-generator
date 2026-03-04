@@ -18,12 +18,12 @@ import {
   type IntegrationRecord,
   type IntegrationProvider,
 } from '../../lib/types/integration';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { spacing, borderRadius, theme as appTheme } from '../../lib/constants/theme';
 
 const STATUS_COLORS: Record<string, string> = {
-  active: '#22C55E',
-  inactive: '#94A3B8',
-  error: '#EF4444',
+  active: appTheme.colors.success,
+  inactive: appTheme.colors.textTertiary,
+  error: appTheme.colors.error,
 };
 
 export default function IntegrationHubScreen() {
@@ -73,7 +73,7 @@ export default function IntegrationHubScreen() {
                 <View
                   style={[
                     styles.statusDot,
-                    { backgroundColor: STATUS_COLORS[item.status] ?? '#94A3B8' },
+                    { backgroundColor: STATUS_COLORS[item.status] ?? appTheme.colors.textTertiary },
                   ]}
                 />
               </View>
@@ -158,7 +158,7 @@ export default function IntegrationHubScreen() {
                               key={m.provider}
                               icon={m.direction === 'push' ? 'arrow-up' : 'arrow-down'}
                               onPress={() =>
-                                router.push(`/integrations/setup?provider=${m.provider}`)
+                                router.push({ pathname: '/integrations/setup', params: { provider: m.provider } } as any)
                               }
                               style={styles.chip}
                             >
@@ -206,15 +206,15 @@ const styles = StyleSheet.create({
   cardInfo: { flex: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  subtitle: { color: '#64748B', marginTop: 2 },
-  syncText: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
-  errorText: { color: '#EF4444', fontSize: 11, marginTop: 2 },
+  subtitle: { color: appTheme.colors.textSecondary, marginTop: 2 },
+  syncText: { color: appTheme.colors.textTertiary, fontSize: 11, marginTop: 2 },
+  errorText: { color: appTheme.colors.error, fontSize: 11, marginTop: 2 },
   cardActions: { flexDirection: 'row' },
   divider: { marginVertical: spacing.md },
   categorySection: { marginBottom: spacing.md },
-  categoryLabel: { color: '#64748B', marginBottom: spacing.xs },
+  categoryLabel: { color: appTheme.colors.textSecondary, marginBottom: spacing.xs },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { marginBottom: spacing.xs },
   empty: { alignItems: 'center', paddingTop: spacing.xxl },
-  emptyHint: { color: '#64748B', marginTop: spacing.xs },
+  emptyHint: { color: appTheme.colors.textSecondary, marginTop: spacing.xs },
 });
