@@ -64,6 +64,7 @@ export default function RootLayout() {
           <Stack.Screen name="agent/brief" options={{ headerShown: true, title: 'Daily Brief' }} />
           <Stack.Screen name="agent/signature-lab" options={{ headerShown: true, title: 'Signature Lab' }} />
           <Stack.Screen name="agent/profile" options={{ headerShown: true, title: 'Agent Profile' }} />
+          <Stack.Screen name="agent/experiment-results" options={{ headerShown: false, title: 'Experiments' }} />
           <Stack.Screen name="index" />
         </Stack>
       </ErrorBoundary>

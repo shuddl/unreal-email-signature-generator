@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View, ScrollView, StyleSheet, Alert } from 'react-native';
+import { evaluateExperiment } from '../../lib/agent/ab-testing';
 import {
   Appbar,
   Button,
@@ -543,22 +544,51 @@ export default function CampaignConsoleScreen() {
 
   const handlePickWinner = useCallback(
     (id: string) => {
-      Alert.alert(
-        'Pick Winner',
-        'This will stop A/B testing and use the winning variant going forward.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Confirm',
-            onPress: async () => {
-              await updateStatus(id, 'active');
-              setSnackbar('Winner selected');
-            },
+      const campaign = campaigns.find((c) => c.id === id);
+      if (!campaign) return;
+
+      const aClicks = getVariantAClicks(campaign);
+      const bClicks = getVariantBClicks(campaign);
+
+      // Evaluate the A/B result using real click data from contentConfig
+      const result = evaluateExperiment({
+        controlClicks: aClicks,
+        controlImpressions: Math.max(aClicks, 1),
+        variantClicks: bClicks,
+        variantImpressions: Math.max(bClicks, 1),
+      });
+
+      const winnerLabel = result.winner === 'variant' ? 'Variant B' : 'Variant A';
+      const upliftSign = result.uplift >= 0 ? '+' : '';
+      const significanceNote = result.isSignificant
+        ? '95% confidence'
+        : 'Not yet significant';
+      const sampleNote = result.hasSufficientSample
+        ? `${aClicks + bClicks} total clicks`
+        : 'Sample too small (< 30 clicks per arm)';
+
+      const body =
+        `Variant A: ${aClicks} clicks\n` +
+        `Variant B: ${bClicks} clicks\n\n` +
+        `Uplift: ${upliftSign}${result.uplift.toFixed(1)}%\n` +
+        `Confidence: ${significanceNote}\n` +
+        `Sample: ${sampleNote}\n\n` +
+        (result.isSignificant && result.hasSufficientSample
+          ? `${winnerLabel} wins — set to 100% traffic?`
+          : 'Insufficient data to pick a winner. Force-select anyway?');
+
+      Alert.alert('Pick Winner', body, [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: result.isSignificant && result.hasSufficientSample ? 'Confirm' : 'Force Select',
+          onPress: async () => {
+            await updateStatus(id, 'active');
+            setSnackbar('Winner selected');
           },
-        ]
-      );
+        },
+      ]);
     },
-    [updateStatus]
+    [campaigns, updateStatus]
   );
 
   const handleLaunch = useCallback(

@@ -109,6 +109,13 @@ export default function AgentDashboardScreen() {
       pathname: '/agent/profile',
       accentColor: '#F59E0B',
     },
+    {
+      title: 'Experiments',
+      description: 'A/B results & winners',
+      icon: 'flask-outline',
+      pathname: '/agent/experiment-results',
+      accentColor: '#A855F7',
+    },
   ];
 
   if (isLoading && !profile) {
