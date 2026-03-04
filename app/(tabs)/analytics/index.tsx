@@ -511,6 +511,9 @@ export default function AnalyticsScreen() {
           </View>
         </View>
 
+        {/* ── AI Insights ───────────────────────────────────────────────── */}
+        <AIInsightsSection />
+
         <Divider />
 
         {/* ── Daily trend chart ──────────────────────────────────────────── */}
