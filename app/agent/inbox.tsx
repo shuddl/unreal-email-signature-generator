@@ -1,45 +1,13 @@
 import { useCallback, useEffect } from 'react';
-import { View, FlatList, StyleSheet } from 'react-native';
-import {
-  Appbar,
-  Card,
-  Text,
-  Button,
-  Chip,
-  ActivityIndicator,
-  Snackbar,
-} from 'react-native-paper';
+import { View, SectionList, StyleSheet } from 'react-native';
+import { Text, ActivityIndicator, Snackbar } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAgentTasksStore } from '../../lib/stores/agent-tasks';
-import type { AgentTask, AgentTaskType } from '../../lib/stores/agent-tasks';
+import type { AgentTask } from '../../lib/stores/agent-tasks';
+import { TaskCard } from '../../lib/components/TaskCard';
+import { appTheme } from '../../lib/theme';
 import { spacing, borderRadius } from '../../lib/constants/theme';
-
-// ─── Task type display config ─────────────────────────────────────────────────
-
-const TYPE_LABELS: Record<AgentTaskType, string> = {
-  signature_update: 'Signature',
-  campaign_draft: 'Campaign',
-  brief: 'Brief',
-  experiment: 'Experiment',
-  recommendation: 'Recommendation',
-};
-
-const TYPE_ICONS: Record<AgentTaskType, string> = {
-  signature_update: 'email-edit-outline',
-  campaign_draft: 'calendar-clock',
-  brief: 'lightning-bolt-outline',
-  experiment: 'test-tube',
-  recommendation: 'lightbulb-outline',
-};
-
-const TYPE_COLORS: Record<AgentTaskType, string> = {
-  signature_update: '#DBEAFE',
-  campaign_draft: '#FEF3C7',
-  brief: '#E0F2FE',
-  experiment: '#F3E8FF',
-  recommendation: '#DCFCE7',
-};
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
@@ -49,6 +17,7 @@ export default function AgentInboxScreen() {
 
   useEffect(() => {
     loadTasks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleApprove = useCallback(
@@ -65,6 +34,18 @@ export default function AgentInboxScreen() {
     [rejectTask]
   );
 
+  // Build sections: pending first, then completed/rejected
+  const pending = tasks.filter((t) => t.status === 'pending');
+  const completed = tasks.filter((t) => t.status !== 'pending');
+
+  const sections: Array<{ title: string; data: AgentTask[] }> = [];
+  if (pending.length > 0) {
+    sections.push({ title: `Pending (${pendingCount})`, data: pending });
+  }
+  if (completed.length > 0) {
+    sections.push({ title: 'Completed', data: completed });
+  }
+
   const renderItem = useCallback(
     ({ item }: { item: AgentTask }) => (
       <TaskCard task={item} onApprove={handleApprove} onReject={handleReject} />
@@ -72,35 +53,49 @@ export default function AgentInboxScreen() {
     [handleApprove, handleReject]
   );
 
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: { title: string } }) => (
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{section.title}</Text>
+        <View style={styles.sectionDivider} />
+      </View>
+    ),
+    []
+  );
+
   if (isLoading && tasks.length === 0) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={appTheme.colors.primary} />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content
-          title="Work Inbox"
-          subtitle={pendingCount > 0 ? `${pendingCount} pending` : 'All caught up'}
-        />
-        <Appbar.Action
-          icon="refresh"
+      {/* Subtitle row */}
+      <View style={styles.subtitleRow}>
+        <Text style={styles.subtitle}>
+          {pendingCount > 0 ? `${pendingCount} task${pendingCount !== 1 ? 's' : ''} awaiting review` : 'All caught up'}
+        </Text>
+        <MaterialCommunityIcons
+          name="refresh"
+          size={20}
+          color={appTheme.colors.onSurfaceVariant}
           onPress={loadTasks}
           accessibilityLabel="Refresh tasks"
         />
-      </Appbar.Header>
+      </View>
 
-      <FlatList
-        data={tasks}
+      <SectionList
+        sections={sections}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
         contentContainerStyle={styles.list}
         ListEmptyComponent={<EmptyState />}
+        stickySectionHeadersEnabled={false}
+        showsVerticalScrollIndicator={false}
       />
 
       <Snackbar visible={!!error} onDismiss={() => {}} duration={4000}>
@@ -110,190 +105,102 @@ export default function AgentInboxScreen() {
   );
 }
 
-// ─── Task card ────────────────────────────────────────────────────────────────
-
-interface TaskCardProps {
-  task: AgentTask;
-  onApprove: (id: string) => void;
-  onReject: (id: string) => void;
-}
-
-function TaskCard({ task, onApprove, onReject }: TaskCardProps) {
-  const isPending = task.status === 'pending';
-  const isApproved = task.status === 'approved';
-  const isRejected = task.status === 'rejected';
-
-  const typeLabel = TYPE_LABELS[task.type] ?? task.type;
-  const typeIcon = TYPE_ICONS[task.type] ?? 'circle-outline';
-  const typeBgColor = TYPE_COLORS[task.type] ?? '#F1F5F9';
-
-  return (
-    <Card
-      mode="outlined"
-      style={[
-        styles.card,
-        isApproved && styles.approvedCard,
-        isRejected && styles.rejectedCard,
-      ]}
-      accessibilityLabel={`Task: ${task.title}, status: ${task.status}`}
-    >
-      <Card.Content style={styles.cardContent}>
-        {/* Header row: type badge + status icon */}
-        <View style={styles.cardHeader}>
-          <Chip
-            icon={() => (
-              <MaterialCommunityIcons
-                name={typeIcon as keyof typeof MaterialCommunityIcons.glyphMap}
-                size={14}
-                color="#475569"
-              />
-            )}
-            style={[styles.typeBadge, { backgroundColor: typeBgColor }]}
-            textStyle={styles.typeBadgeText}
-            compact
-          >
-            {typeLabel}
-          </Chip>
-
-          {isApproved && (
-            <View style={styles.statusBadge} accessibilityLabel="Approved">
-              <MaterialCommunityIcons name="check-circle" size={20} color="#22C55E" />
-              <Text variant="labelSmall" style={styles.approvedText}>
-                Approved
-              </Text>
-            </View>
-          )}
-          {isRejected && (
-            <View style={styles.statusBadge} accessibilityLabel="Rejected">
-              <MaterialCommunityIcons name="close-circle" size={20} color="#EF4444" />
-              <Text variant="labelSmall" style={styles.rejectedText}>
-                Rejected
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Task title */}
-        <Text variant="titleSmall" style={styles.taskTitle}>
-          {task.title}
-        </Text>
-
-        {/* Task description */}
-        {task.description && (
-          <Text variant="bodySmall" style={styles.taskDescription}>
-            {task.description}
-          </Text>
-        )}
-
-        {/* Metadata row */}
-        <View style={styles.metaRow}>
-          <Text variant="labelSmall" style={styles.metaText}>
-            Priority {task.priority}
-          </Text>
-          <Text variant="labelSmall" style={styles.metaText}>
-            {formatTime(task.createdAt)}
-          </Text>
-        </View>
-      </Card.Content>
-
-      {/* Approve / Reject actions (only when pending) */}
-      {isPending && (
-        <Card.Actions style={styles.cardActions}>
-          <Button
-            mode="outlined"
-            onPress={() => onReject(task.id)}
-            textColor="#EF4444"
-            style={styles.rejectButton}
-            accessibilityLabel={`Reject task: ${task.title}`}
-          >
-            Reject
-          </Button>
-          <Button
-            mode="contained"
-            onPress={() => onApprove(task.id)}
-            style={styles.approveButton}
-            accessibilityLabel={`Approve task: ${task.title}`}
-          >
-            Approve
-          </Button>
-        </Card.Actions>
-      )}
-    </Card>
-  );
-}
-
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyState() {
   return (
     <View style={styles.empty}>
-      <MaterialCommunityIcons name="inbox-outline" size={48} color="#CBD5E1" />
-      <Text variant="titleMedium" style={styles.emptyTitle}>
-        Inbox is empty
-      </Text>
-      <Text variant="bodySmall" style={styles.emptyHint}>
+      <View style={styles.emptyIconWrap}>
+        <MaterialCommunityIcons name="inbox-outline" size={40} color={appTheme.colors.primary} />
+      </View>
+      <Text style={styles.emptyTitle}>Inbox is empty</Text>
+      <Text style={styles.emptyHint}>
         Your agent will propose tasks as it learns your patterns
       </Text>
     </View>
   );
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatTime(iso: string): string {
-  const date = new Date(iso);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  return diffDays === 1 ? 'Yesterday' : `${diffDays}d ago`;
-}
-
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
+  container: {
+    flex: 1,
+    backgroundColor: appTheme.colors.background,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: appTheme.colors.background,
+  },
 
-  // Task card
-  card: { borderRadius: borderRadius.md },
-  approvedCard: { borderLeftWidth: 3, borderLeftColor: '#22C55E' },
-  rejectedCard: { borderLeftWidth: 3, borderLeftColor: '#EF4444', opacity: 0.7 },
-  cardContent: { gap: spacing.sm },
-  cardHeader: {
+  // Subtitle
+  subtitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
   },
-  typeBadge: { borderRadius: borderRadius.full },
-  typeBadgeText: { fontSize: 11 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  approvedText: { color: '#22C55E', fontWeight: '600' },
-  rejectedText: { color: '#EF4444', fontWeight: '600' },
-  taskTitle: { fontWeight: '600', color: '#0F172A' },
-  taskDescription: { color: '#475569', lineHeight: 20 },
-  metaRow: {
+  subtitle: {
+    fontSize: 13,
+    color: appTheme.colors.onSurfaceVariant,
+  },
+
+  // List
+  list: {
+    padding: spacing.md,
+    paddingBottom: spacing.xxl,
+    gap: spacing.sm,
+  },
+
+  // Section headers
+  sectionHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
     marginTop: spacing.xs,
   },
-  metaText: { color: '#94A3B8' },
-  cardActions: { paddingTop: 0, gap: spacing.sm },
-  rejectButton: { flex: 1, borderColor: '#EF4444' },
-  approveButton: { flex: 1 },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: appTheme.colors.onSurfaceVariant,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  sectionDivider: {
+    flex: 1,
+    borderRadius: 1,
+    backgroundColor: appTheme.colors.outline,
+  },
 
   // Empty state
   empty: {
     alignItems: 'center',
     paddingTop: spacing.xxl,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
-  emptyTitle: { color: '#64748B', fontWeight: '600' },
-  emptyHint: { color: '#94A3B8', textAlign: 'center', maxWidth: 240 },
+  emptyIconWrap: {
+    width: 72,
+    borderRadius: 36,
+    backgroundColor: appTheme.colors.primaryContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.md,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: appTheme.colors.onSurface,
+  },
+  emptyHint: {
+    fontSize: 13,
+    color: appTheme.colors.onSurfaceVariant,
+    textAlign: 'center',
+    maxWidth: 240,
+    lineHeight: 19,
+  },
 });
