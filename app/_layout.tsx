@@ -56,6 +56,8 @@ export default function RootLayout() {
           <Stack.Screen name="integrations" options={{ headerShown: false }} />
           <Stack.Screen name="org" options={{ headerShown: false }} />
           <Stack.Screen name="campaign" options={{ headerShown: false }} />
+          <Stack.Screen name="profile" options={{ headerShown: false }} />
+          <Stack.Screen name="agent" options={{ headerShown: false }} />
           <Stack.Screen name="index" />
         </Stack>
       </ErrorBoundary>
