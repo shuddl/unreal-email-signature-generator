@@ -35,18 +35,14 @@ export default function AgentDashboardScreen() {
     .filter((t) => t.type === 'brief' && t.status === 'completed')
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())[0];
 
-  const lastBriefDate = lastBriefTask
-    ? formatDate(lastBriefTask.updatedAt)
-    : 'Not run yet';
+  const lastBriefDate = lastBriefTask ? formatDate(lastBriefTask.updatedAt) : 'Not run yet';
 
   // Top variant from tasks payload
   const topVariantTask = tasks
     .filter((t) => t.type === 'experiment' && t.payload?.variantName)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
 
-  const topVariantCta = topVariantTask
-    ? String(topVariantTask.payload?.variantName ?? '')
-    : null;
+  const topVariantCta = topVariantTask ? String(topVariantTask.payload?.variantName ?? '') : null;
 
   const hubCards: HubCard[] = [
     {
@@ -67,6 +63,12 @@ export default function AgentDashboardScreen() {
       description: 'Create and A/B test signature variants with tracked CTAs',
       icon: 'test-tube',
       pathname: '/agent/signature-lab',
+    },
+    {
+      title: 'Campaign Console',
+      description: 'Manage active, testing, draft, and scheduled campaigns',
+      icon: 'bullhorn-outline',
+      pathname: '/agent/campaign-console',
     },
     {
       title: 'Agent Profile',
@@ -100,11 +102,7 @@ export default function AgentDashboardScreen() {
           <Card.Title
             title="Agent Summary"
             left={(props) => (
-              <MaterialCommunityIcons
-                name="robot-outline"
-                size={props.size}
-                color="#2563EB"
-              />
+              <MaterialCommunityIcons name="robot-outline" size={props.size} color="#2563EB" />
             )}
           />
           <Card.Content>
@@ -162,19 +160,13 @@ export default function AgentDashboardScreen() {
                     <Text variant="titleMedium" style={styles.hubTitle}>
                       {card.title}
                     </Text>
-                    {card.badge !== undefined && (
-                      <Badge style={styles.badge}>{card.badge}</Badge>
-                    )}
+                    {card.badge !== undefined && <Badge style={styles.badge}>{card.badge}</Badge>}
                   </View>
                   <Text variant="bodySmall" style={styles.hubDescription}>
                     {card.description}
                   </Text>
                 </View>
-                <MaterialCommunityIcons
-                  name="chevron-right"
-                  size={20}
-                  color="#94A3B8"
-                />
+                <MaterialCommunityIcons name="chevron-right" size={20} color="#94A3B8" />
               </View>
             </Card.Content>
           </Card>
@@ -188,8 +180,10 @@ export default function AgentDashboardScreen() {
                 Authority level
               </Text>
               <Text variant="bodyMedium">
-                {profile.authorityLevel === 'suggest' && 'Suggest only — all tasks need your approval'}
-                {profile.authorityLevel === 'semi-auto' && 'Semi-auto — low-risk tasks run automatically'}
+                {profile.authorityLevel === 'suggest' &&
+                  'Suggest only — all tasks need your approval'}
+                {profile.authorityLevel === 'semi-auto' &&
+                  'Semi-auto — low-risk tasks run automatically'}
                 {profile.authorityLevel === 'auto' && 'Full auto — agent operates end-to-end'}
               </Text>
             </Card.Content>
