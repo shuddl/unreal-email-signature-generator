@@ -1,4 +1,5 @@
 import React from 'react';
+import { ActivityIndicator } from 'react-native';
 import { render } from '@testing-library/react-native';
 
 jest.mock('../../lib/supabase', () => ({
@@ -48,15 +49,18 @@ describe('CampaignsScreen', () => {
   it('renders loading state', () => {
     const { useCampaignStore } = require('../../lib/stores/campaigns');
     useCampaignStore.setState({ isLoading: true, campaigns: [] });
-    const { getByTestId } = render(<CampaignsScreen />);
-    expect(getByTestId('campaigns-loading')).toBeTruthy();
+    const { UNSAFE_getByType } = render(<CampaignsScreen />);
+    // The SafeAreaView mock strips props (including testID), so query by component
+    // type instead. ActivityIndicator is only rendered in the loading branch.
+    expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
   });
 
   it('renders empty state for active tab', () => {
     const { useCampaignStore } = require('../../lib/stores/campaigns');
     useCampaignStore.setState({ isLoading: false, campaigns: [] });
     const { getByText } = render(<CampaignsScreen />);
-    expect(getByText(/no active campaigns/i)).toBeTruthy();
+    // EmptyState message is "NO CAMPAIGNS." in the new screen
+    expect(getByText('NO CAMPAIGNS.')).toBeTruthy();
   });
 
   it('renders campaign cards when data exists', () => {
@@ -81,15 +85,17 @@ describe('CampaignsScreen', () => {
       ],
     });
     const { getByText } = render(<CampaignsScreen />);
-    expect(getByText('Holiday Sale')).toBeTruthy();
+    // CampaignCard renders item.name.toUpperCase()
+    expect(getByText('HOLIDAY SALE')).toBeTruthy();
   });
 
   it('renders tab buttons', () => {
     const { useCampaignStore } = require('../../lib/stores/campaigns');
     useCampaignStore.setState({ isLoading: false, campaigns: [] });
     const { getByText } = render(<CampaignsScreen />);
-    expect(getByText('Active')).toBeTruthy();
-    expect(getByText('Scheduled')).toBeTruthy();
-    expect(getByText('Completed')).toBeTruthy();
+    // FILTER_TABS labels are rendered uppercase
+    expect(getByText('ACTIVE')).toBeTruthy();
+    expect(getByText('SCHEDULED')).toBeTruthy();
+    expect(getByText('COMPLETED')).toBeTruthy();
   });
 });

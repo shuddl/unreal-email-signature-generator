@@ -64,31 +64,38 @@ jest.mock('react-native-safe-area-context', () => {
 import AutomationsScreen from '../../app/automations/index';
 
 describe('AutomationsScreen', () => {
-  it('renders the header with Automations title', () => {
+  it('renders the header with AUTOMATIONS title', () => {
     const { getByText } = render(<AutomationsScreen />);
-    expect(getByText('Automations')).toBeTruthy();
+    // ScreenHeader renders the title prop directly — passed as "AUTOMATIONS"
+    expect(getByText('AUTOMATIONS')).toBeTruthy();
   });
 
   it('renders configured automation rules', () => {
-    const { getByText } = render(<AutomationsScreen />);
-    expect(getByText('Low CTR Alert')).toBeTruthy();
-    expect(getByText('Stale Signature Alert')).toBeTruthy();
+    const { getAllByText } = render(<AutomationsScreen />);
+    // AutomationCard renders both ruleType (caption) and label (title) uppercased.
+    // For 'low_ctr_alert' the caption "LOW CTR ALERT" and title "LOW CTR ALERT" are
+    // identical, so multiple elements match — use getAllByText and assert at least one.
+    expect(getAllByText('LOW CTR ALERT').length).toBeGreaterThan(0);
+    expect(getAllByText('STALE SIGNATURE ALERT').length).toBeGreaterThan(0);
   });
 
-  it('shows last triggered date when available', () => {
+  it('shows last run date when available', () => {
     const { getByText } = render(<AutomationsScreen />);
-    expect(getByText(/Last triggered/)).toBeTruthy();
+    // Screen renders "LAST RUN:" prefix for lastTriggeredAt
+    expect(getByText(/LAST RUN:/)).toBeTruthy();
   });
 
   it('shows add automation chips for unconfigured rules', () => {
     const { getByText } = render(<AutomationsScreen />);
-    // rule-1 is low_ctr_alert, rule-2 is stale_alert — the rest should be available
-    expect(getByText('High Performer Push')).toBeTruthy();
-    expect(getByText('Dead Link Detection')).toBeTruthy();
+    // rule-1 is low_ctr_alert, rule-2 is stale_alert — the rest show as available
+    // Available rule labels are rendered as ar.label.toUpperCase()
+    expect(getByText('HIGH PERFORMER PUSH')).toBeTruthy();
+    expect(getByText('DEAD LINK DETECTION')).toBeTruthy();
   });
 
   it('renders switch toggles for each rule', () => {
     const { getAllByRole } = render(<AutomationsScreen />);
+    // Custom Toggle component uses accessibilityRole="switch"
     const switches = getAllByRole('switch');
     expect(switches.length).toBe(2);
   });

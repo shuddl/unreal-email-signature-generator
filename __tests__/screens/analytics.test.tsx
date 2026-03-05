@@ -24,6 +24,20 @@ jest.mock('../../lib/stores/analytics', () => {
   };
 });
 
+jest.mock('../../lib/stores/analytics-insights', () => {
+  const { create } = require('zustand');
+  return {
+    useAnalyticsInsightsStore: create(() => ({
+      insights: [],
+      isLoading: false,
+      error: null,
+      lastGeneratedAt: null,
+      generateInsights: jest.fn().mockResolvedValue(undefined),
+      markAsRead: jest.fn(),
+    })),
+  };
+});
+
 jest.mock('../../lib/stores/signatures', () => {
   const { create } = require('zustand');
   return {
@@ -62,15 +76,16 @@ import { useAnalyticsStore } from '../../lib/stores/analytics';
 
 describe('AnalyticsScreen', () => {
   it('renders loading state', () => {
-    useAnalyticsStore.setState({ isLoading: true });
+    useAnalyticsStore.setState({ isLoading: true, summary: null });
     const { getByTestId } = render(<AnalyticsScreen />);
     expect(getByTestId('analytics-loading')).toBeTruthy();
   });
 
   it('renders empty state when no data', () => {
-    useAnalyticsStore.setState({ isLoading: false, summary: null });
+    useAnalyticsStore.setState({ isLoading: false, summary: null, error: null });
     const { getByText } = render(<AnalyticsScreen />);
-    expect(getByText(/no analytics data/i)).toBeTruthy();
+    // EmptyState renders "NO DATA\nYET."
+    expect(getByText('NO DATA\nYET.')).toBeTruthy();
   });
 
   it('renders summary cards when data is loaded', () => {
@@ -87,16 +102,18 @@ describe('AnalyticsScreen', () => {
       },
     });
     const { getByText } = render(<AnalyticsScreen />);
+    // Stat component renders the value directly
     expect(getByText('100')).toBeTruthy();
     expect(getByText('50')).toBeTruthy();
-    expect(getByText(/80 unique/)).toBeTruthy();
-    expect(getByText(/40 unique/)).toBeTruthy();
+    // Labels rendered by Stat
+    expect(getByText('OPENS')).toBeTruthy();
+    expect(getByText('CLICKS')).toBeTruthy();
   });
 
   it('renders error state', () => {
     useAnalyticsStore.setState({ isLoading: false, summary: null, error: 'Something went wrong' });
     const { getByText } = render(<AnalyticsScreen />);
-    expect(getByText(/something went wrong/i)).toBeTruthy();
+    expect(getByText('Something went wrong')).toBeTruthy();
   });
 
   it('renders geo breakdown section', () => {
@@ -116,7 +133,9 @@ describe('AnalyticsScreen', () => {
       },
     });
     const { getByText } = render(<AnalyticsScreen />);
-    expect(getByText('Geographic Breakdown')).toBeTruthy();
+    // Section label is "GEOGRAPHIC" in the screen
+    expect(getByText('GEOGRAPHIC')).toBeTruthy();
+    // ListItem renders item.name.toUpperCase()
     expect(getByText('US')).toBeTruthy();
     expect(getByText('UK')).toBeTruthy();
   });
@@ -137,12 +156,14 @@ describe('AnalyticsScreen', () => {
       },
     });
     const { getByText } = render(<AnalyticsScreen />);
-    expect(getByText('Banner Performance')).toBeTruthy();
+    // Section label is "BANNER PERFORMANCE" in the screen
+    expect(getByText('BANNER PERFORMANCE')).toBeTruthy();
     expect(getByText('Sunset banner')).toBeTruthy();
-    expect(getByText('5% CTR')).toBeTruthy();
+    // rightText is `${banner.ctr}%` rendered by ListItem
+    expect(getByText('5%')).toBeTruthy();
   });
 
-  it('renders export buttons', () => {
+  it('renders export action in header', () => {
     useAnalyticsStore.setState({
       isLoading: false,
       summary: {
@@ -156,7 +177,7 @@ describe('AnalyticsScreen', () => {
       },
     });
     const { getByText } = render(<AnalyticsScreen />);
-    expect(getByText('CSV')).toBeTruthy();
-    expect(getByText('PDF')).toBeTruthy();
+    // ScreenHeader renders action.label.toUpperCase() → "EXPORT"
+    expect(getByText('EXPORT')).toBeTruthy();
   });
 });

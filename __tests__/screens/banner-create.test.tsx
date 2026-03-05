@@ -55,22 +55,24 @@ describe('BannerCreateScreen', () => {
   });
 
   it('renders style preset chips', () => {
+    // STYLE_PRESETS labels are uppercased via .toUpperCase() in the chip renderer
     const { getByText } = render(<BannerCreateScreen />);
-    expect(getByText('Professional')).toBeTruthy();
-    expect(getByText('Creative')).toBeTruthy();
-    expect(getByText('Minimal')).toBeTruthy();
+    expect(getByText('PROFESSIONAL')).toBeTruthy();
+    expect(getByText('CREATIVE')).toBeTruthy();
+    expect(getByText('MINIMAL')).toBeTruthy();
   });
 
   it('renders generate 4 options button', () => {
+    // Button component calls label.toUpperCase()
     const { getByText } = render(<BannerCreateScreen />);
-    expect(getByText('Generate 4 Options')).toBeTruthy();
+    expect(getByText('GENERATE 4 OPTIONS')).toBeTruthy();
   });
 
   it('shows generating state with 4-option message', () => {
     const { useBannerStore } = require('../../lib/stores/banners');
     useBannerStore.setState({ isGenerating: true });
     const { getByText } = render(<BannerCreateScreen />);
-    expect(getByText('Generating 4 Options...')).toBeTruthy();
+    expect(getByText('GENERATING...')).toBeTruthy();
   });
 
   it('renders character counter for prompt input', () => {

@@ -38,6 +38,9 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
+// DateTimePicker is a native module — stub it out
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
+
 import CampaignCreateScreen from '../../app/campaign/create';
 
 describe('CampaignCreateScreen', () => {
@@ -46,23 +49,25 @@ describe('CampaignCreateScreen', () => {
     expect(getByPlaceholderText(/holiday sale/i)).toBeTruthy();
   });
 
-  it('renders content type chips', () => {
+  it('renders content type options', () => {
+    // CONTENT_TYPES labels are uppercased via .toUpperCase() in OptionRow
     const { getByText } = render(<CampaignCreateScreen />);
-    expect(getByText('Banner Ad')).toBeTruthy();
-    expect(getByText('Announcement Strip')).toBeTruthy();
-    expect(getByText('CTA Button')).toBeTruthy();
+    expect(getByText('BANNER AD')).toBeTruthy();
+    expect(getByText('ANNOUNCEMENT STRIP')).toBeTruthy();
+    expect(getByText('CTA BUTTON')).toBeTruthy();
   });
 
-  it('renders schedule type chips', () => {
+  it('renders schedule type options', () => {
+    // SCHEDULE_TYPES labels are uppercased via .toUpperCase() in OptionRow
     const { getByText } = render(<CampaignCreateScreen />);
-    expect(getByText('One-Time')).toBeTruthy();
-    expect(getByText('Recurring')).toBeTruthy();
-    expect(getByText('Rotating')).toBeTruthy();
+    expect(getByText('ONE-TIME')).toBeTruthy();
+    expect(getByText('RECURRING')).toBeTruthy();
+    expect(getByText('ROTATING')).toBeTruthy();
   });
 
-  it('renders create button', () => {
-    const { getAllByText } = render(<CampaignCreateScreen />);
-    // "Create Campaign" appears in both the Appbar title and the button
-    expect(getAllByText('Create Campaign').length).toBeGreaterThanOrEqual(2);
+  it('renders the submit button', () => {
+    // Button label is 'SCHEDULE CAMPAIGN' (uppercased by Button component)
+    const { getByText } = render(<CampaignCreateScreen />);
+    expect(getByText('SCHEDULE CAMPAIGN')).toBeTruthy();
   });
 });
