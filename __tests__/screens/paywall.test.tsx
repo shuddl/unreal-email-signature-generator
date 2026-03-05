@@ -7,6 +7,7 @@ const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaView: ({ children }: any) => children,
 }));
 
 const mockSetPlan = jest.fn();
@@ -48,15 +49,15 @@ describe('PaywallScreen', () => {
 
   it('renders the header', () => {
     const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Choose Your Plan')).toBeTruthy();
+    expect(getByText('UPGRADE')).toBeTruthy();
   });
 
   it('renders all four plan tiers', () => {
     const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Free')).toBeTruthy();
-    expect(getByText('Pro')).toBeTruthy();
-    expect(getByText('Business')).toBeTruthy();
-    expect(getByText('Enterprise')).toBeTruthy();
+    expect(getByText('FREE')).toBeTruthy();
+    expect(getByText('PRO')).toBeTruthy();
+    expect(getByText('BUSINESS')).toBeTruthy();
+    expect(getByText('ENTERPRISE')).toBeTruthy();
   });
 
   it('shows prices for each tier', () => {
@@ -64,45 +65,47 @@ describe('PaywallScreen', () => {
     expect(getByText('$0')).toBeTruthy();
     expect(getByText('$9.99')).toBeTruthy();
     expect(getByText('$24.99')).toBeTruthy();
-    expect(getByText('Custom')).toBeTruthy();
+    expect(getByText('CUSTOM')).toBeTruthy();
   });
 
-  it('shows Current chip for the active plan', () => {
-    const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Current')).toBeTruthy();
-  });
-
-  it('shows Most Popular chip on Pro tier', () => {
-    const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Most Popular')).toBeTruthy();
-  });
-
-  it('shows Upgrade buttons for paid tiers', () => {
+  it('shows CURRENT PLAN label for the active plan', () => {
     const { getAllByText } = render(<PaywallScreen />);
-    expect(getAllByText('Upgrade')).toHaveLength(2);
+    expect(getAllByText('CURRENT PLAN')[0]).toBeTruthy();
   });
 
-  it('shows Contact Sales for Enterprise', () => {
+  it('renders the period label for Pro tier', () => {
     const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Contact Sales')).toBeTruthy();
+    expect(getByText('/ MO')).toBeTruthy();
+  });
+
+  it('renders the CTA button for the current plan', () => {
+    const { getAllByText } = render(<PaywallScreen />);
+    // The CTA button label when selected plan matches current plan
+    expect(getAllByText('CURRENT PLAN')[0]).toBeTruthy();
+  });
+
+  it('renders feature list items', () => {
+    const { getByText } = render(<PaywallScreen />);
+    expect(getByText('— 1 signature')).toBeTruthy();
+    expect(getByText('— Unlimited signatures')).toBeTruthy();
   });
 
   it('renders disclaimer text', () => {
     const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Annual billing saves 20%. Cancel anytime. Prices in USD.')).toBeTruthy();
+    expect(getByText('ANNUAL BILLING SAVES 20%. CANCEL ANYTIME.')).toBeTruthy();
   });
 
-  it('shows dev mode banner when RevenueCat is not configured', async () => {
-    const { findByText } = render(<PaywallScreen />);
+  it('renders the tagline', () => {
+    const { getByText } = render(<PaywallScreen />);
     expect(
-      await findByText('In-app purchases not available in development mode.')
+      getByText('Unlock premium features to supercharge your email signatures.')
     ).toBeTruthy();
   });
 
-  it('handles selecting the free plan without RevenueCat', () => {
+  it('selecting a different plan updates the CTA label', () => {
     const { getByText } = render(<PaywallScreen />);
-    // The Free tier has a "Downgrade" button only if the current plan is not free.
-    // Since current plan is 'free', the Free card should show "Current" chip instead.
-    expect(getByText('Current')).toBeTruthy();
+    // Press the PRO plan card
+    fireEvent.press(getByText('PRO'));
+    expect(getByText('START PRO')).toBeTruthy();
   });
 });

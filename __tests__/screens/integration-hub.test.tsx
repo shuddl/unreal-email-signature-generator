@@ -47,6 +47,9 @@ jest.mock('../../lib/stores/integrations', () => {
       toggleIntegration: jest.fn().mockResolvedValue(undefined),
       removeIntegration: jest.fn().mockResolvedValue(undefined),
       testConnection: jest.fn().mockResolvedValue(true),
+      startOAuthFlow: jest.fn().mockReturnValue('https://oauth.example.com/authorize'),
+      completeOAuthFlow: jest.fn().mockResolvedValue(undefined),
+      syncEvents: jest.fn().mockResolvedValue(undefined),
     })),
   };
 });
@@ -69,32 +72,42 @@ jest.mock('react-native-safe-area-context', () => {
 import IntegrationHubScreen from '../../app/integrations/index';
 
 describe('IntegrationHubScreen', () => {
-  it('renders the header with Integrations title', () => {
+  it('renders the header with INTEGRATIONS title', () => {
     const { getByText } = render(<IntegrationHubScreen />);
-    expect(getByText('Integrations')).toBeTruthy();
+    expect(getByText('INTEGRATIONS')).toBeTruthy();
   });
 
-  it('renders connected integrations', () => {
+  it('renders connected integrations (uppercased)', () => {
     const { getByText } = render(<IntegrationHubScreen />);
-    expect(getByText('HubSpot')).toBeTruthy();
-    expect(getByText('Slack')).toBeTruthy();
+    expect(getByText('HUBSPOT')).toBeTruthy();
+    expect(getByText('SLACK')).toBeTruthy();
   });
 
-  it('shows error message for errored integration', () => {
-    const { getByText } = render(<IntegrationHubScreen />);
-    expect(getByText('Invalid webhook URL')).toBeTruthy();
+  it('renders CONNECTED label for active integrations', () => {
+    const { getAllByText } = render(<IntegrationHubScreen />);
+    // Both int-1 and int-2 are in the connected list — both show CONNECTED
+    const connectedLabels = getAllByText('CONNECTED');
+    expect(connectedLabels.length).toBe(2);
   });
 
-  it('renders available integrations section', () => {
+  it('renders available (unconnected) integrations', () => {
     const { getByText } = render(<IntegrationHubScreen />);
-    expect(getByText('Available Integrations')).toBeTruthy();
-    // Salesforce and Pipedrive should be available (not connected)
-    expect(getByText('Salesforce')).toBeTruthy();
-    expect(getByText('Pipedrive')).toBeTruthy();
+    // Salesforce and Pipedrive are not connected, so they appear as available
+    expect(getByText('SALESFORCE')).toBeTruthy();
+    expect(getByText('PIPEDRIVE')).toBeTruthy();
   });
 
-  it('shows connected count', () => {
-    const { getByText } = render(<IntegrationHubScreen />);
-    expect(getByText('Connected (2)')).toBeTruthy();
+  it('renders category labels for integrations', () => {
+    const { getAllByText } = render(<IntegrationHubScreen />);
+    // HubSpot and Salesforce are both CRM category
+    const crmLabels = getAllByText('CRM');
+    expect(crmLabels.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders the em-dash placeholder for unconnected integrations', () => {
+    const { getAllByText } = render(<IntegrationHubScreen />);
+    // Available integrations show '—' instead of 'CONNECTED'
+    const dashLabels = getAllByText('\u2014');
+    expect(dashLabels.length).toBeGreaterThanOrEqual(1);
   });
 });

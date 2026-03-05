@@ -67,9 +67,9 @@ jest.mock('react-native-safe-area-context', () => {
 import NotificationsScreen from '../../app/notifications/index';
 
 describe('NotificationsScreen', () => {
-  it('renders the header with Notifications title', () => {
+  it('renders the header with NOTIFICATIONS title', () => {
     const { getByText } = render(<NotificationsScreen />);
-    expect(getByText('Notifications')).toBeTruthy();
+    expect(getByText('NOTIFICATIONS')).toBeTruthy();
   });
 
   it('renders notification items', () => {
@@ -83,9 +83,15 @@ describe('NotificationsScreen', () => {
     expect(getByText('Banner performance below threshold')).toBeTruthy();
   });
 
-  it('shows relative time for notifications', () => {
+  it('shows relative time for notifications (uppercased)', () => {
     const { getByText } = render(<NotificationsScreen />);
-    expect(getByText('Just now')).toBeTruthy();
-    expect(getByText('1h ago')).toBeTruthy();
+    // formatTime returns uppercase strings: 'JUST NOW' and '1H AGO'
+    expect(getByText('JUST NOW')).toBeTruthy();
+    expect(getByText('1H AGO')).toBeTruthy();
+  });
+
+  it('renders CLEAR ALL action button in header', () => {
+    const { getByText } = render(<NotificationsScreen />);
+    expect(getByText('CLEAR ALL')).toBeTruthy();
   });
 });
