@@ -45,10 +45,11 @@ import QrScreen from '../../app/dynamic/qr';
 
 describe('QR Code Config Screen', () => {
   it('renders QR type selector', () => {
+    // QR type chips render labels uppercased via .toUpperCase()
     const { getByText } = render(<QrScreen />);
     expect(getByText('URL')).toBeTruthy();
-    expect(getByText('vCard (Contact)')).toBeTruthy();
-    expect(getByText('Plain Text')).toBeTruthy();
+    expect(getByText('VCARD (CONTACT)')).toBeTruthy();
+    expect(getByText('PLAIN TEXT')).toBeTruthy();
   });
 
   it('renders data input field', () => {
@@ -57,8 +58,9 @@ describe('QR Code Config Screen', () => {
   });
 
   it('renders create button', () => {
+    // Button component uppercases the label prop
     const { getByText } = render(<QrScreen />);
-    expect(getByText('Generate QR Code')).toBeTruthy();
+    expect(getByText('SAVE QR BLOCK')).toBeTruthy();
   });
 
   it('calls createBlock on submit', async () => {
@@ -68,7 +70,7 @@ describe('QR Code Config Screen', () => {
 
     const { getByPlaceholderText, getByText } = render(<QrScreen />);
     fireEvent.changeText(getByPlaceholderText('Enter URL'), 'https://example.com');
-    fireEvent.press(getByText('Generate QR Code'));
+    fireEvent.press(getByText('SAVE QR BLOCK'));
 
     await waitFor(() => {
       expect(createBlock).toHaveBeenCalledWith(
