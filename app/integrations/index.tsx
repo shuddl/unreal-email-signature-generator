@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { View, FlatList, Pressable, StyleSheet, Alert, Linking } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  View,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Alert,
+  Linking,
+  TextInput,
+  Switch,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useIntegrationStore } from '../../lib/stores/integrations';
 import {
@@ -8,13 +17,15 @@ import {
   type IntegrationMeta,
   type IntegrationProvider,
   type CrmConfig,
+  type EnrichmentConfig,
+  type CalendarConfig,
 } from '../../lib/types/integration';
 import { ScreenHeader, Text, Divider, EmptyState, Button } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const OAUTH_PROVIDERS = new Set<IntegrationProvider>(['hubspot', 'salesforce']);
+const OAUTH_PROVIDERS = new Set<IntegrationProvider>(['hubspot', 'salesforce', 'google_calendar']);
 
 function isOAuthProvider(provider: IntegrationProvider): boolean {
   return OAUTH_PROVIDERS.has(provider);
@@ -37,6 +48,8 @@ export default function IntegrationsScreen() {
     integrations,
     isLoading,
     loadIntegrations,
+    addIntegration,
+    updateConfig,
     toggleIntegration,
     removeIntegration,
     testConnection,
@@ -45,7 +58,15 @@ export default function IntegrationsScreen() {
     syncEvents,
   } = useIntegrationStore();
 
-  const pendingOAuthProvider = useRef<'hubspot' | 'salesforce' | null>(null);
+  const pendingOAuthProvider = useRef<'hubspot' | 'salesforce' | 'google_calendar' | null>(null);
+
+  const [enrichmentModal, setEnrichmentModal] = useState<{
+    provider: 'linkedin' | 'clearbit';
+    existingId?: string;
+    existingConfig?: EnrichmentConfig;
+  } | null>(null);
+
+  const [calendlyModal, setCalendlyModal] = useState(false);
 
   useEffect(() => {
     loadIntegrations();
@@ -58,16 +79,26 @@ export default function IntegrationsScreen() {
       if (parsed.hostname !== 'oauth-callback') return;
 
       const code = parsed.searchParams.get('code');
-      const provider = parsed.searchParams.get('provider') as 'hubspot' | 'salesforce' | null;
+      const provider = parsed.searchParams.get('provider') as
+        | 'hubspot'
+        | 'salesforce'
+        | 'google_calendar'
+        | null;
       const resolvedProvider = provider ?? pendingOAuthProvider.current;
       if (!code || !resolvedProvider) return;
 
       pendingOAuthProvider.current = null;
       try {
         await completeOAuthFlow(resolvedProvider, code);
-        Alert.alert('Connected', `${resolvedProvider === 'hubspot' ? 'HubSpot' : 'Salesforce'} connected.`);
+        const label =
+          resolvedProvider === 'hubspot'
+            ? 'HubSpot'
+            : resolvedProvider === 'salesforce'
+              ? 'Salesforce'
+              : 'Google Calendar';
+        Alert.alert('Connected', `${label} connected.`);
       } catch {
-        // Error surfaces via store -> rendered below
+        // Error surfaces via store.error
       }
     };
 
@@ -76,7 +107,7 @@ export default function IntegrationsScreen() {
   }, [completeOAuthFlow]);
 
   const handleOAuthConnect = useCallback(
-    async (provider: 'hubspot' | 'salesforce') => {
+    async (provider: 'hubspot' | 'salesforce' | 'google_calendar') => {
       pendingOAuthProvider.current = provider;
       const url = startOAuthFlow(provider);
       const supported = await Linking.canOpenURL(url);
@@ -86,7 +117,7 @@ export default function IntegrationsScreen() {
         Alert.alert('Error', 'Cannot open authorization URL.');
       }
     },
-    [startOAuthFlow]
+    [startOAuthFlow],
   );
 
   const handleSyncNow = useCallback(
@@ -96,7 +127,25 @@ export default function IntegrationsScreen() {
       ]);
       Alert.alert('Sync complete', 'Test event sent.');
     },
-    [syncEvents]
+    [syncEvents],
+  );
+
+  const handleCalendarSetup = useCallback(
+    (provider: 'google_calendar' | 'calendly') => {
+      if (provider === 'google_calendar') {
+        Alert.alert(
+          'GOOGLE CALENDAR',
+          'Connect Google Calendar to get smart banner and signature suggestions before your meetings.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'CONNECT', onPress: () => handleOAuthConnect('google_calendar') },
+          ],
+        );
+      } else {
+        setCalendlyModal(true);
+      }
+    },
+    [handleOAuthConnect],
   );
 
   const handlePressConnected = useCallback(
@@ -135,10 +184,10 @@ export default function IntegrationsScreen() {
                 },
               ]),
           },
-        ]
+        ],
       );
     },
-    [testConnection, toggleIntegration, handleSyncNow, removeIntegration]
+    [testConnection, toggleIntegration, handleSyncNow, removeIntegration],
   );
 
   const handlePressAvailable = useCallback(
@@ -152,17 +201,24 @@ export default function IntegrationsScreen() {
             { text: 'Cancel', style: 'cancel' },
             {
               text: 'CONNECT',
-              onPress: () => handleOAuthConnect(meta.provider as 'hubspot' | 'salesforce'),
+              onPress: () =>
+                handleOAuthConnect(meta.provider as 'hubspot' | 'salesforce' | 'google_calendar'),
             },
-          ]
+          ],
         );
+      } else if (meta.provider === 'linkedin' || meta.provider === 'clearbit') {
+        setEnrichmentModal({ provider: meta.provider });
+      } else if (meta.provider === 'google_calendar') {
+        handleCalendarSetup('google_calendar');
+      } else if (meta.provider === 'calendly') {
+        handleCalendarSetup('calendly');
       } else {
         Alert.alert(meta.label.toUpperCase(), `${meta.description}\n\nSetup coming soon.`, [
           { text: 'OK' },
         ]);
       }
     },
-    [handleOAuthConnect]
+    [handleOAuthConnect, handleCalendarSetup],
   );
 
   const connectedSet = new Set(integrations.map((i) => i.provider));
@@ -175,7 +231,7 @@ export default function IntegrationsScreen() {
         return { kind: 'connected' as const, record, meta };
       })
       .filter((r): r is { kind: 'connected'; record: IntegrationRecord; meta: IntegrationMeta } =>
-        r !== null
+        r !== null,
       ),
     ...INTEGRATIONS.filter((m) => !connectedSet.has(m.provider)).map((meta) => ({
       kind: 'available' as const,
@@ -204,16 +260,22 @@ export default function IntegrationsScreen() {
             accessibilityLabel={`${name}, ${category}, ${isConnected ? 'connected' : 'not connected'}`}
           >
             <View style={styles.rowLeft}>
-              <Text variant="title" color={colors.fg}>{name}</Text>
-              <Text variant="caption" color={colors.fgSecondary}>{category}</Text>
+              <Text variant="title" color={colors.fg}>
+                {name}
+              </Text>
+              <Text variant="caption" color={colors.fgSecondary}>
+                {category}
+              </Text>
             </View>
-            <Text variant="caption" color={rightColor}>{rightLabel}</Text>
+            <Text variant="caption" color={rightColor}>
+              {rightLabel}
+            </Text>
           </Pressable>
           <Divider />
         </View>
       );
     },
-    [handlePressConnected, handlePressAvailable]
+    [handlePressConnected, handlePressAvailable],
   );
 
   if (!isLoading && rows.length === 0) {
@@ -242,7 +304,178 @@ export default function IntegrationsScreen() {
         }
         contentContainerStyle={styles.listContent}
       />
+
+      {enrichmentModal && (
+        <EnrichmentConfigModal
+          provider={enrichmentModal.provider}
+          existingId={enrichmentModal.existingId}
+          existingConfig={enrichmentModal.existingConfig}
+          onSave={async (existingId, config) => {
+            if (existingId) {
+              await updateConfig(existingId, config);
+            } else {
+              await addIntegration({ provider: enrichmentModal.provider, config });
+            }
+          }}
+          onClose={() => setEnrichmentModal(null)}
+        />
+      )}
+
+      {calendlyModal && (
+        <CalendlyConfigModal
+          onSave={async (config) => {
+            await addIntegration({ provider: 'calendly', config });
+          }}
+          onClose={() => setCalendlyModal(false)}
+        />
+      )}
     </SafeAreaView>
+  );
+}
+
+// ─── Enrichment Config Modal ──────────────────────────────────────────────────
+
+interface EnrichmentConfigModalProps {
+  provider: 'linkedin' | 'clearbit';
+  existingId?: string;
+  existingConfig?: EnrichmentConfig;
+  onSave: (existingId: string | undefined, config: EnrichmentConfig) => Promise<void>;
+  onClose: () => void;
+}
+
+function EnrichmentConfigModal({
+  provider,
+  existingId,
+  existingConfig,
+  onSave,
+  onClose,
+}: EnrichmentConfigModalProps) {
+  const [apiKey, setApiKey] = useState(existingConfig?.apiKey ?? '');
+  const [autoEnrich, setAutoEnrich] = useState(existingConfig?.autoEnrich ?? false);
+  const [isSaving, setIsSaving] = useState(false);
+  const label = provider === 'linkedin' ? 'LinkedIn' : 'Clearbit';
+
+  const handleSave = async () => {
+    if (!apiKey.trim()) {
+      Alert.alert('Missing API Key', `Enter your ${label} API key to continue.`);
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await onSave(existingId, { apiKey: apiKey.trim(), autoEnrich });
+      onClose();
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <View style={modalStyles.overlay}>
+      <View style={modalStyles.sheet}>
+        <Text variant="title" color={colors.fg}>
+          {label.toUpperCase()} SETUP
+        </Text>
+        <Text variant="caption" color={colors.fgSecondary} style={{ marginTop: spacing.sm }}>
+          {provider === 'linkedin'
+            ? 'Enter your LinkedIn API access token.'
+            : 'Enter your Clearbit Secret API key.'}
+        </Text>
+
+        <TextInput
+          style={modalStyles.input}
+          placeholder="API Key"
+          placeholderTextColor={colors.fgSecondary}
+          value={apiKey}
+          onChangeText={setApiKey}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+
+        <View style={modalStyles.toggleRow}>
+          <Text variant="body" color={colors.fg}>
+            Auto-enrich on open
+          </Text>
+          <Switch
+            value={autoEnrich}
+            onValueChange={setAutoEnrich}
+            trackColor={{ true: colors.coral }}
+          />
+        </View>
+
+        <Text variant="caption" color={colors.fgSecondary} style={{ marginBottom: spacing.md }}>
+          When on, contacts are enriched automatically as they open your emails.
+        </Text>
+
+        <Button onPress={handleSave} disabled={isSaving}>
+          {isSaving ? 'SAVING...' : 'SAVE'}
+        </Button>
+        <Button variant="ghost" onPress={onClose} style={{ marginTop: spacing.sm }}>
+          CANCEL
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+// ─── Calendly Config Modal ────────────────────────────────────────────────────
+
+interface CalendlyConfigModalProps {
+  onSave: (config: CalendarConfig) => Promise<void>;
+  onClose: () => void;
+}
+
+function CalendlyConfigModal({ onSave, onClose }: CalendlyConfigModalProps) {
+  const [apiKey, setApiKey] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (!apiKey.trim()) {
+      Alert.alert(
+        'Missing API Key',
+        'Enter your Calendly Personal Access Token to continue.',
+      );
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await onSave({ accessToken: apiKey.trim() });
+      onClose();
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <View style={modalStyles.overlay}>
+      <View style={modalStyles.sheet}>
+        <Text variant="title" color={colors.fg}>
+          CALENDLY SETUP
+        </Text>
+        <Text variant="caption" color={colors.fgSecondary} style={{ marginTop: spacing.sm }}>
+          Enter your Calendly Personal Access Token. Find it at calendly.com → Integrations → API &
+          Webhooks.
+        </Text>
+
+        <TextInput
+          style={modalStyles.input}
+          placeholder="Personal Access Token"
+          placeholderTextColor={colors.fgSecondary}
+          value={apiKey}
+          onChangeText={setApiKey}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+
+        <Button onPress={handleSave} disabled={isSaving}>
+          {isSaving ? 'SAVING...' : 'SAVE'}
+        </Button>
+        <Button variant="ghost" onPress={onClose} style={{ marginTop: spacing.sm }}>
+          CANCEL
+        </Button>
+      </View>
+    </View>
   );
 }
 
@@ -269,5 +502,40 @@ const styles = StyleSheet.create({
   rowLeft: {
     flex: 1,
     gap: 2,
+  },
+});
+
+const modalStyles = StyleSheet.create({
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    padding: spacing.md,
+    color: colors.fg,
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
+    fontFamily: 'SpaceMono-Regular',
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
   },
 });
