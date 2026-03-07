@@ -379,6 +379,9 @@ export default function AnalyticsScreen() {
         <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
         <View style={styles.centered}>
           <Text variant="body" color={colors.coral}>{error}</Text>
+          <Pressable onPress={loadSummary} style={styles.retryButton}>
+            <Text variant="caption" color={colors.coral}>RETRY</Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -720,5 +723,12 @@ const styles = StyleSheet.create({
 
   bottomPad: {
     height: spacing.xxl,
+  },
+  retryButton: {
+    marginTop: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.coral,
   },
 });
