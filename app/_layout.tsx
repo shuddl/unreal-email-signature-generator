@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import {
@@ -51,6 +53,7 @@ export default function RootLayout() {
   }
 
   return (
+    <GestureHandlerRootView style={StyleSheet.absoluteFill}>
     <ErrorBoundary>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" />
@@ -73,5 +76,6 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
       </Stack>
     </ErrorBoundary>
+    </GestureHandlerRootView>
   );
 }
