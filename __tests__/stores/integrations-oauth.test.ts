@@ -277,3 +277,106 @@ describe('IntegrationStore — OAuth', () => {
     });
   });
 });
+
+// ─── Calendar Intelligence Tests ──────────────────────────────────────────────
+
+describe('IntegrationStore — Calendar', () => {
+  describe('startOAuthFlow — google_calendar', () => {
+    it('returns a Google Calendar authorization URL with correct scope and redirect', () => {
+      const url = useIntegrationStore.getState().startOAuthFlow('google_calendar');
+      expect(url).toContain('accounts.google.com/o/oauth2/v2/auth');
+      expect(url).toContain('calendar.readonly');
+      expect(url).toContain(encodeURIComponent('emailsiggy://oauth-callback'));
+      expect(url).toContain('state=google_calendar');
+      expect(url).toContain('access_type=offline');
+    });
+  });
+
+  describe('checkCalendarEvents', () => {
+    it('returns empty array when edge function returns no events', async () => {
+      mockInvoke.mockResolvedValue({ data: { events: [] }, error: null });
+
+      const results = await useIntegrationStore.getState().checkCalendarEvents();
+      expect(results).toEqual([]);
+    });
+
+    it('returns empty array when edge function errors', async () => {
+      mockInvoke.mockResolvedValue({ data: null, error: { message: 'Unauthorized' } });
+
+      const results = await useIntegrationStore.getState().checkCalendarEvents();
+      expect(results).toEqual([]);
+    });
+
+    it('returns suggestions with keyword-matched banner', async () => {
+      mockInvoke.mockResolvedValue({
+        data: {
+          events: [
+            {
+              id: 'evt-1',
+              name: 'Product Demo',
+              startTime: '2026-03-07T10:00:00Z',
+              provider: 'google_calendar',
+            },
+          ],
+        },
+        error: null,
+      });
+
+      // Mock banners query (status=active) then signatures query (is_active=true)
+      let callCount = 0;
+      mockFrom.mockImplementation(() => {
+        callCount++;
+        const data =
+          callCount === 1
+            ? [{ id: 'banner-1', name: 'Demo Banner' }]
+            : [{ id: 'sig-1', name: 'Sales Signature' }];
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockResolvedValue({ data, error: null }),
+        };
+      });
+
+      const results = await useIntegrationStore.getState().checkCalendarEvents();
+      expect(results).toHaveLength(1);
+      expect(results[0].eventName).toBe('Product Demo');
+      // 'demo' from 'Product Demo' matches 'Demo Banner'
+      expect(results[0].suggestedBannerName).toBe('Demo Banner');
+      expect(results[0].eventProvider).toBe('google_calendar');
+    });
+
+    it('falls back to first banner/signature when no keyword match', async () => {
+      mockInvoke.mockResolvedValue({
+        data: {
+          events: [
+            {
+              id: 'evt-2',
+              name: 'Team Standup',
+              startTime: '2026-03-07T09:00:00Z',
+              provider: 'calendly',
+            },
+          ],
+        },
+        error: null,
+      });
+
+      let callCount = 0;
+      mockFrom.mockImplementation(() => {
+        callCount++;
+        const data =
+          callCount === 1
+            ? [{ id: 'banner-default', name: 'Professional Banner' }]
+            : [{ id: 'sig-default', name: 'Standard Signature' }];
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockResolvedValue({ data, error: null }),
+        };
+      });
+
+      const results = await useIntegrationStore.getState().checkCalendarEvents();
+      expect(results).toHaveLength(1);
+      // No keyword match → falls back to first available
+      expect(results[0].suggestedBannerId).toBe('banner-default');
+      expect(results[0].suggestedSignatureId).toBe('sig-default');
+    });
+  });
+});
