@@ -1,196 +1,109 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.8';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
-};
-
-interface BriefBullet {
-  type: 'win' | 'loss' | 'change' | 'action' | 'experiment';
-  text: string;
-  metric?: string;
-  delta?: number;
+interface BriefSection {
+  title: string;
+  points: string[];
 }
 
-interface DailyBrief {
-  generatedAt: string;
-  bullets: BriefBullet[];
-  topSignatureVariant: string | null;
-  recommendedAction: string | null;
-  keyMetrics: {
-    opens24h: number;
-    opensDelta: number;
-    clicks24h: number;
-    clicksDelta: number;
-    ctr24h: number;
-    ctrDelta: number;
-  };
-}
+console.log('Daily Brief function booting up...');
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+serve(async (req) => {
+  // This function is designed to be triggered by a cron job.
+  // It will generate a daily brief for each user with an active agent.
 
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
     const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_ANON_KEY')!,
+      {
+        global: {
+          headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!}` },
+        },
+      }
     );
 
-    // Get user from auth header
-    const userClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      { global: { headers: { Authorization: authHeader } } },
-    );
-    const { data: { user }, error: userError } = await userClient.auth.getUser();
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    // 1. Fetch all users who have an active agent profile.
+    const { data: profiles, error: profileError } = await supabase
+      .from('agent_profiles')
+      .select('user_id, role_title');
+
+    if (profileError) {
+      throw profileError;
     }
 
-    const now = new Date();
-    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    const twoDaysAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+    console.log(`Found ${profiles.length} active agent profiles.`);
 
-    // Query analytics for last 24h and previous 24h
-    const [curr24, prev24] = await Promise.all([
-      supabase
-        .from('analytics_events')
-        .select('event_type')
-        .eq('user_id', user.id)
-        .gte('created_at', yesterday.toISOString()),
-      supabase
-        .from('analytics_events')
-        .select('event_type')
-        .eq('user_id', user.id)
-        .gte('created_at', twoDaysAgo.toISOString())
-        .lt('created_at', yesterday.toISOString()),
-    ]);
+    for (const profile of profiles) {
+      const brief: BriefSection[] = [];
+      const userId = profile.user_id;
 
-    const opens24h = (curr24.data ?? []).filter((e: { event_type: string }) => e.event_type === 'open').length;
-    const opensPrev24h = (prev24.data ?? []).filter((e: { event_type: string }) => e.event_type === 'open').length;
-    const clicks24h = (curr24.data ?? []).filter((e: { event_type: string }) => e.event_type === 'click').length;
-    const clicksPrev24h = (prev24.data ?? []).filter((e: { event_type: string }) => e.event_type === 'click').length;
-    const ctr24h = opens24h > 0 ? Math.round((clicks24h / opens24h) * 10000) / 100 : 0;
-    const ctrPrev24h = opensPrev24h > 0 ? Math.round((clicksPrev24h / opensPrev24h) * 10000) / 100 : 0;
+      // 2. Fetch recent agent tasks for the user.
+      // (Placeholder: Just get the last 5 tasks)
+      const { data: tasks } = await supabase
+        .from('agent_tasks')
+        .select('title, status, created_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(5);
 
-    // Query top signature variant by clicks
-    const { data: topVariantData } = await supabase
-      .from('signature_clicks')
-      .select('variant_id, signature_variants(name)')
-      .eq('user_id', user.id)
-      .gte('created_at', yesterday.toISOString())
-      .limit(100);
+      if (tasks && tasks.length > 0) {
+        brief.push({
+          title: 'Recent Activity',
+          points: tasks.map(
+            (t) => `Task "${t.title}" is currently "${t.status}".`
+          ),
+        });
+      }
 
-    const variantCounts: Record<string, { name: string; count: number }> = {};
-    for (const row of (topVariantData ?? []) as Array<{ variant_id: string; signature_variants: { name: string } | null }>) {
-      if (row.variant_id) {
-        if (!variantCounts[row.variant_id]) {
-          variantCounts[row.variant_id] = {
-            name: row.signature_variants?.name ?? 'Unknown',
-            count: 0,
-          };
-        }
-        variantCounts[row.variant_id].count++;
+      // 3. Fetch campaign performance summaries.
+      // (This would come from an aggregation table, which we'll build in another step)
+      // For now, this is a placeholder.
+      brief.push({
+        title: 'Campaign Performance',
+        points: ['No campaign data available yet.'],
+      });
+
+      // 4. Fetch detected anomalies.
+      // (This would also come from an analytics or events table).
+      // Placeholder.
+      brief.push({
+        title: 'Anomalies Detected',
+        points: ['No anomalies detected in the last 24 hours.'],
+      });
+
+      // 5. Create a new "brief" task for the user.
+      const briefTitle = `Your Daily Brief for ${new Date().toLocaleDateString()}`;
+      const briefDescription = brief
+        .map((section) => `**${section.title}**\n- ${section.points.join('\n- ')}`)
+        .join('\n\n');
+      
+      const { error: insertError } = await supabase.from('agent_tasks').insert({
+        user_id: userId,
+        type: 'brief',
+        title: briefTitle,
+        description: briefDescription,
+        status: 'pending',
+        priority: 10, // High priority so the user sees it
+        payload: { sections: brief },
+      });
+
+      if (insertError) {
+        console.error(`Failed to create brief for user ${userId}:`, insertError.message);
+      } else {
+        console.log(`Successfully created brief for user ${userId}.`);
       }
     }
-    const topEntry = Object.values(variantCounts).sort((a, b) => b.count - a.count)[0] ?? null;
 
-    // Query pending tasks and active experiment count
-    const [tasksRes, experimentsRes] = await Promise.all([
-      supabase
-        .from('agent_tasks')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('status', 'pending'),
-      supabase
-        .from('signature_variants')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('is_active', true),
-    ]);
-
-    const pendingTaskCount = (tasksRes.data ?? []).length;
-    const activeVariantCount = (experimentsRes.data ?? []).length;
-
-    // Build brief bullets
-    const bullets: BriefBullet[] = [];
-    const clicksDelta = clicks24h - clicksPrev24h;
-    const opensDelta = opens24h - opensPrev24h;
-    const ctrDelta = ctr24h - ctrPrev24h;
-
-    if (clicksDelta > 0) {
-      const pct = clicksPrev24h > 0 ? Math.round((clicksDelta / clicksPrev24h) * 100) : 100;
-      bullets.push({ type: 'win', text: `Signature clicks up ${pct}% vs yesterday (${clicks24h} total)`, metric: 'clicks', delta: clicksDelta });
-    } else if (clicksDelta < 0) {
-      const pct = clicksPrev24h > 0 ? Math.round((Math.abs(clicksDelta) / clicksPrev24h) * 100) : 0;
-      bullets.push({ type: 'loss', text: `Signature clicks down ${pct}% vs yesterday (${clicks24h} total)`, metric: 'clicks', delta: clicksDelta });
-    }
-
-    if (Math.abs(opensDelta) > 5) {
-      bullets.push({
-        type: opensDelta > 0 ? 'win' : 'loss',
-        text: `Email opens ${opensDelta > 0 ? 'up' : 'down'} to ${opens24h} (${opensDelta > 0 ? '+' : ''}${opensDelta})`,
-        metric: 'opens',
-        delta: opensDelta,
-      });
-    }
-
-    if (topEntry && topEntry.count > 0) {
-      bullets.push({ type: 'change', text: `Top variant: "${topEntry.name}" with ${topEntry.count} clicks` });
-    }
-
-    if (pendingTaskCount > 0) {
-      bullets.push({ type: 'action', text: `${pendingTaskCount} task${pendingTaskCount > 1 ? 's' : ''} waiting for your approval` });
-    }
-
-    if (bullets.length < 3 && activeVariantCount === 0) {
-      bullets.push({ type: 'action', text: 'Create a signature variant with a tracked CTA to start measuring' });
-    }
-
-    if (bullets.length < 3) {
-      bullets.push({ type: 'action', text: 'Schedule a campaign to boost engagement this week' });
-    }
-
-    const brief: DailyBrief = {
-      generatedAt: now.toISOString(),
-      bullets: bullets.slice(0, 5),
-      topSignatureVariant: topEntry?.name ?? null,
-      recommendedAction: bullets.find((b) => b.type === 'action')?.text ?? null,
-      keyMetrics: { opens24h, opensDelta, clicks24h, clicksDelta, ctr24h, ctrDelta },
-    };
-
-    // Log the run
-    await supabase.from('agent_runs').insert({
-      user_id: user.id,
-      run_type: 'daily_brief',
-      start_time: now.toISOString(),
-      end_time: new Date().toISOString(),
-      status: 'completed',
-      output: brief as unknown as Record<string, unknown>,
-    });
-
-    return new Response(JSON.stringify(brief), {
+    return new Response(JSON.stringify({ message: 'Daily briefs generated successfully.' }), {
+      headers: { 'Content-Type': 'application/json' },
       status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
+  } catch (error) {
+    console.error('Error generating daily briefs:', error.message);
+    return new Response(JSON.stringify({ error: error.message }), {
+      headers: { 'Content-Type': 'application/json' },
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
 });

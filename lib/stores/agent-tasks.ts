@@ -1,29 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import { AgentTask, AgentTaskStatus, AgentTaskType } from '../types/agent';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-
-export type AgentTaskType =
-  | 'signature_update'
-  | 'campaign_draft'
-  | 'brief'
-  | 'experiment'
-  | 'recommendation';
-
-export type AgentTaskStatus = 'pending' | 'approved' | 'rejected' | 'completed' | 'in_progress';
-
-export interface AgentTask {
-  id: string;
-  userId: string;
-  type: AgentTaskType;
-  title: string;
-  description: string | null;
-  status: AgentTaskStatus;
-  priority: number;
-  payload: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-}
 
 interface AgentTaskRow {
   id: string;

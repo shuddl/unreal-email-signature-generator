@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { useAgentProfileStore } from '../../lib/stores/agent-profile';
+import { usePlanStore } from '../../lib/stores/plan';
 import { spacing, borderRadius } from '../../lib/constants/theme';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
@@ -670,6 +671,7 @@ const stepStyles = StyleSheet.create({
 export default function AgentSetupScreen() {
   const { profile, isLoading, loadProfile, createDefaultProfile, saveProfile } =
     useAgentProfileStore();
+  const { canUseFeature, isLoading: isPlanLoading } = usePlanStore();
 
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
@@ -686,12 +688,19 @@ export default function AgentSetupScreen() {
   }, []);
 
   useEffect(() => {
-    if (hasChecked && profile) {
+    if (!hasChecked || isPlanLoading) return;
+
+    if (!canUseFeature('agentEnabled')) {
+      router.replace('/paywall');
+      return;
+    }
+
+    if (profile) {
       router.replace({ pathname: '/agent/dashboard' } as any);
     }
-  }, [hasChecked, profile]);
+  }, [hasChecked, profile, isPlanLoading, canUseFeature]);
 
-  if (!hasChecked || (isLoading && !done)) {
+  if (!hasChecked || isLoading || isPlanLoading) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color={C.violet} />

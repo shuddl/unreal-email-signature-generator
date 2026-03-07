@@ -1,70 +1,17 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import { usePlanStore } from './plan';
+import {
+  AgentCampaign,
+  AgentCampaignChannel,
+  AgentCampaignGoals,
+  AgentCampaignStatus,
+  CampaignVariant,
+  CreateAgentCampaignInput,
+  CreateCampaignVariantInput,
+} from '../types/agent';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-export type AgentCampaignChannel = 'email' | 'social_x' | 'social_linkedin';
-
-export type AgentCampaignStatus =
-  | 'draft'
-  | 'scheduled'
-  | 'active'
-  | 'paused'
-  | 'completed'
-  | 'cancelled';
-
-export interface AgentCampaignGoals {
-  target_ctr: number;
-  target_replies: number;
-}
-
-export interface AgentCampaign {
-  id: string;
-  userId: string;
-  agentTaskId: string | null;
-  name: string;
-  channel: AgentCampaignChannel;
-  status: AgentCampaignStatus;
-  goals: AgentCampaignGoals;
-  audience: Record<string, unknown>;
-  schedule: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CampaignVariant {
-  id: string;
-  campaignId: string;
-  userId: string;
-  name: string;
-  subjectLine: string | null;
-  bodyCopy: string;
-  hook: string | null;
-  ctaSignatureVariantId: string | null;
-  isControl: boolean;
-  weight: number;
-  createdAt: string;
-}
-
-export interface CreateAgentCampaignInput {
-  agentTaskId?: string;
-  name: string;
-  channel: AgentCampaignChannel;
-  goals?: Partial<AgentCampaignGoals>;
-  audience?: Record<string, unknown>;
-  schedule?: Record<string, unknown>;
-}
-
-export interface CreateCampaignVariantInput {
-  campaignId: string;
-  name: string;
-  subjectLine?: string;
-  bodyCopy: string;
-  hook?: string;
-  ctaSignatureVariantId?: string;
-  isControl?: boolean;
-  weight?: number;
-}
 
 interface AgentCampaignRow {
   id: string;
@@ -288,6 +235,16 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
     if (!userData.user) {
       set({ error: 'Not authenticated' });
       throw new Error('Not authenticated');
+    }
+
+    // Plan gating for max variants
+    const { getLimits } = usePlanStore.getState();
+    const limits = getLimits();
+    const currentVariants = get().variantsByCampaign[input.campaignId] ?? [];
+    if (currentVariants.length >= limits.maxVariants) {
+      const msg = `You have reached the maximum of ${limits.maxVariants} variants for your plan.`;
+      set({ error: msg });
+      throw new Error(msg);
     }
 
     const row = {

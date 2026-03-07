@@ -1,26 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import { AgentProfile } from '../types/agent';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-
-export interface AgentProfile {
-  id: string;
-  userId: string;
-  roleTitle: string;
-  roleTemplate: 'founder' | 'coach' | 'agency' | 'recruiter';
-  tone: 'direct' | 'warm' | 'minimal' | 'playful' | 'premium';
-  authorityLevel: 'suggest' | 'semi-auto' | 'auto';
-  workHours: { frequency: string; timezone: string };
-  brandVoice: string | null;
-  bannedPhrases: string[];
-  icpDefinitions: Array<{ name: string; description: string }>;
-  primaryOffer: string | null;
-  guardrails: {
-    maxSendsPerDay: number;
-    requireApprovalForSignature: boolean;
-    requireApprovalForCampaign: boolean;
-  };
-}
 
 interface AgentProfileStore {
   profile: AgentProfile | null;

@@ -1,37 +1,50 @@
 /**
- * Generates a URL-safe tracking slug for a signature variant CTA.
- * Format: {variantType_abbrev}-{short_hash}-{random_suffix}
- * Example: ob-a4f2-x9k
+ * Generates a short, random, URL-friendly hash.
+ * @param length - The desired length of the hash. Defaults to 6.
+ * @returns A random alphanumeric string.
  */
-export function generateTrackingSlug(
-  variantType: string,
-  signatureId: string,
-  variantName: string,
-): string {
-  const typeAbbrevs: Record<string, string> = {
-    outbound: 'ob',
-    support: 'sp',
-    investor: 'iv',
-    recruiting: 'rc',
-    event: 'ev',
-    custom: 'cu',
-  };
-  const prefix = typeAbbrevs[variantType] ?? 'cu';
-
-  // Hash from signature + variant for determinism
-  let hash = 5381;
-  const input = signatureId + '|' + variantName;
-  for (let i = 0; i < input.length; i++) {
-    hash = ((hash << 5) + hash + input.charCodeAt(i)) >>> 0;
-  }
-  const hashStr = hash.toString(36).slice(0, 4);
-
-  // Random suffix for uniqueness
+function generateRandomHash(length = 6): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let suffix = '';
-  for (let i = 0; i < 3; i++) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
+/**
+ * Generates a URL-friendly tracking slug from a given text string.
+ *
+ * The process involves:
+ * 1. Converting the text to lowercase.
+ * 2. Replacing non-alphanumeric characters (except hyphens) with hyphens.
+ * 3. Removing duplicate or trailing hyphens.
+ * 4. Truncating the result to a maximum length.
+ * 5. Appending a short random hash to ensure uniqueness.
+ *
+ * @param text - The input text, e.g., a campaign name or title.
+ * @param maxLength - The maximum length of the base slug (before the hash). Defaults to 50.
+ * @returns A unique, URL-friendly tracking slug.
+ */
+export function generateTrackingSlug(text: string, maxLength = 50): string {
+  if (!text) {
+    return generateRandomHash(12);
   }
 
-  return `${prefix}-${hashStr}-${suffix}`;
+  const baseSlug = text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9 -]/g, '') // Remove invalid chars
+    .replace(/\s+/g, '-') // Collapse whitespace to a single hyphen
+    .replace(/-+/g, '-') // Collapse dashes
+    .substring(0, maxLength)
+    .replace(/-$/, ''); // Remove trailing hyphen
+
+  const hash = generateRandomHash();
+
+  if (!baseSlug) {
+    return hash;
+  }
+
+  return `${baseSlug}-${hash}`;
 }
