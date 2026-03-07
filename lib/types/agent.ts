@@ -24,6 +24,7 @@ export interface AgentProfile {
 export type AgentTaskType =
   | 'signature_update'
   | 'campaign_draft'
+  | 'variant_rollout'
   | 'brief'
   | 'experiment'
   | 'recommendation';
@@ -153,6 +154,30 @@ export interface SignatureClickAggregate {
   clicksByDay: Array<{ day: string; clicks: number }>;
   topCountries: Array<{ country: string; count: number }>;
   deviceSplit: { mobile: number; desktop: number };
+}
+
+// ─── Agent Memory ────────────────────────────────────────────────────────────
+
+export type MemoryType =
+  | 'insight'
+  | 'preference'
+  | 'experiment_result'
+  | 'audience_signal'
+  | 'brand_rule'
+  | 'performance_baseline'
+  | 'seasonal_pattern';
+
+export interface AgentMemory {
+  id: string;
+  userId: string;
+  memoryType: MemoryType;
+  key: string;
+  value: unknown;
+  confidence: number;
+  source: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ─── Daily Brief ─────────────────────────────────────────────────────────────

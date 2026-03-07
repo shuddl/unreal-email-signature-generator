@@ -11,6 +11,15 @@ const mockTaskRow = {
   updated_at: '2026-03-03T00:00:00Z',
 };
 
+jest.mock('../../lib/agent/approval-engine', () => ({
+  executeApprovedTask: jest.fn().mockResolvedValue({ success: true, action: 'task_acknowledged' }),
+  shouldAutoApprove: jest.fn().mockReturnValue(false),
+}));
+
+jest.mock('../../lib/stores/agent-profile', () => ({
+  useAgentProfileStore: { getState: jest.fn().mockReturnValue({ profile: null }) },
+}));
+
 jest.mock('../../lib/supabase', () => ({
   supabase: {
     from: jest.fn(() => {

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { AgentTask, AgentTaskStatus, AgentTaskType } from '../types/agent';
+import { executeApprovedTask } from '../agent/approval-engine';
+import { useAgentProfileStore } from './agent-profile';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -88,15 +90,20 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
       return;
     }
 
-    set((state) => {
-      const updated = state.tasks.map((t) =>
-        t.id === id ? { ...t, status: 'approved' as AgentTaskStatus } : t
-      );
-      return {
-        tasks: updated,
-        pendingCount: updated.filter((t) => t.status === 'pending').length,
-      };
+    const updated = get().tasks.map((t) =>
+      t.id === id ? { ...t, status: 'approved' as AgentTaskStatus } : t
+    );
+    set({
+      tasks: updated,
+      pendingCount: updated.filter((t) => t.status === 'pending').length,
     });
+
+    // Fire-and-forget: execute the approved task via approval engine
+    const task = updated.find((t) => t.id === id);
+    const profile = useAgentProfileStore.getState().profile;
+    if (task) {
+      executeApprovedTask(task, profile).catch(console.error);
+    }
   },
 
   rejectTask: async (id: string) => {
