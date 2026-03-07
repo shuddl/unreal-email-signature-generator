@@ -17,6 +17,14 @@ function json(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
+// ─── Security ────────────────────────────────────────────────────────────────
+
+/** Strip characters that could break SOQL string literals. */
+function sanitizeEmailForSoql(email: string): string | null {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  return email.replace(/'/g, ''); // single-quotes break SOQL string delimiters
+}
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface CRMEvent {
@@ -244,12 +252,13 @@ async function syncSalesforceEvents(
     let whoId: string | null = null;
 
     if (event.recipientEmail) {
-      const soql = encodeURIComponent(
-        `SELECT Id FROM Contact WHERE Email = '${event.recipientEmail}' LIMIT 1`,
-      );
-      const queryRes = await fetch(`${baseUrl}/query?q=${soql}`, {
-        headers: { Authorization: authHeader },
-      });
+      const safeEmail = sanitizeEmailForSoql(event.recipientEmail);
+      const soql = safeEmail
+        ? encodeURIComponent(`SELECT Id FROM Contact WHERE Email = '${safeEmail}' LIMIT 1`)
+        : null;
+      const queryRes = soql
+        ? await fetch(`${baseUrl}/query?q=${soql}`, { headers: { Authorization: authHeader } })
+        : null;
 
       if (queryRes.ok) {
         const queryData = await queryRes.json() as {
