@@ -7,6 +7,7 @@ import type {
   IntegrationConfig,
   CreateIntegrationInput,
   CRMEvent,
+  EnrichmentConfig,
 } from '../types/integration';
 
 // ─── OAuth Config ────────────────────────────────────────────────────────────
@@ -81,6 +82,12 @@ interface IntegrationStore {
    * One round-trip per call — batch events before calling when possible.
    */
   syncEvents: (integrationId: string, events: CRMEvent[]) => Promise<void>;
+  /**
+   * Auto-enrich a contact by calling active LinkedIn/Clearbit integrations.
+   * Only fires if the user has at least one active enrichment integration with autoEnrich = true.
+   * Safe to call speculatively — returns early if no matching integration exists.
+   */
+  autoEnrichContact: (recipientEmail: string) => Promise<void>;
 }
 
 export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
@@ -257,6 +264,27 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
 
     // Reload so the new integration record (with OAuth tokens) appears in state.
     await get().loadIntegrations();
+  },
+
+  autoEnrichContact: async (recipientEmail: string) => {
+    const { integrations } = get();
+    const hasAutoEnrich = integrations.some(
+      (i) =>
+        (i.provider === 'linkedin' || i.provider === 'clearbit') &&
+        i.status === 'active' &&
+        (i.config as EnrichmentConfig).autoEnrich === true,
+    );
+
+    if (!hasAutoEnrich) return;
+
+    // Fire and forget — enrichment failure should not surface to the user
+    try {
+      await supabase.functions.invoke('enrich-contact', {
+        body: { recipientEmail },
+      });
+    } catch {
+      // Silently ignore — enrichment is best-effort
+    }
   },
 
   syncEvents: async (integrationId: string, events: CRMEvent[]) => {
