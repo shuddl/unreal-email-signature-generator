@@ -20,12 +20,15 @@ jest.mock('../../lib/stores/banners', () => {
       banners: [],
       isLoading: false,
       isGenerating: false,
+      isCopyGenerating: false,
       error: null,
       loadBanners: jest.fn(),
       generateBanner: jest.fn(),
       deleteBanner: jest.fn(),
       toggleActive: jest.fn(),
       assignToSignature: jest.fn(),
+      generateCopy: jest.fn().mockResolvedValue([]),
+      saveCopyVariant: jest.fn().mockResolvedValue(undefined),
     })),
   };
 });
@@ -41,7 +44,7 @@ import { useBannerStore } from '../../lib/stores/banners';
 
 describe('BannersScreen', () => {
   it('renders loading state', () => {
-    useBannerStore.setState({ isLoading: true });
+    useBannerStore.setState({ isLoading: true, banners: [] });
     const { getByTestId } = render(<BannersScreen />);
     expect(getByTestId('banners-loading')).toBeTruthy();
   });
@@ -49,7 +52,8 @@ describe('BannersScreen', () => {
   it('renders empty state when no banners', () => {
     useBannerStore.setState({ isLoading: false, banners: [] });
     const { getByText } = render(<BannersScreen />);
-    expect(getByText(/no banners yet/i)).toBeTruthy();
+    // EmptyState message is "NO BANNERS." in the new screen
+    expect(getByText('NO BANNERS.')).toBeTruthy();
   });
 
   it('renders banner cards when data exists', () => {
@@ -73,16 +77,22 @@ describe('BannersScreen', () => {
           status: 'active',
           signatureId: null,
           createdAt: '2026-02-23T00:00:00Z',
+          copyVariants: null,
+          copyHeadline: null,
+          copySubtext: null,
+          copyCta: null,
         },
       ],
     });
     const { getByText } = render(<BannersScreen />);
+    // BannerCard renders item.prompt directly
     expect(getByText('Summer sale')).toBeTruthy();
   });
 
   it('renders error state', () => {
     useBannerStore.setState({ isLoading: false, banners: [], error: 'Something broke' });
     const { getByText } = render(<BannersScreen />);
-    expect(getByText(/something broke/i)).toBeTruthy();
+    // Error renders item text directly
+    expect(getByText('Something broke')).toBeTruthy();
   });
 });

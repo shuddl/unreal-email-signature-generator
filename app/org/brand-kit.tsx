@@ -1,32 +1,11 @@
-import { useState, useCallback, useEffect } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
-import {
-  Text,
-  TextInput,
-  Button,
-  Chip,
-  Switch,
-  Appbar,
-  Snackbar,
-  Divider,
-} from 'react-native-paper';
+import { useState, useCallback } from 'react';
+import { View, ScrollView, StyleSheet, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import type { BrandKit } from '../../lib/types/organization';
-import { spacing, borderRadius } from '../../lib/constants/theme';
-
-const BLOCK_OPTIONS = [
-  'identity',
-  'contact',
-  'logo',
-  'social',
-  'disclaimer',
-  'cta',
-  'headshot',
-  'banner',
-  'testimonial',
-  'countdown',
-];
+import { ScreenHeader, Text, Input, Button, Divider, ListItem } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function BrandKitScreen() {
   const router = useRouter();
@@ -34,209 +13,193 @@ export default function BrandKitScreen() {
 
   const existing = org?.brandKit;
 
-  const [requiredBlocks, setRequiredBlocks] = useState<string[]>(existing?.requiredBlocks ?? []);
-  const [prohibitedBlocks, setProhibitedBlocks] = useState<string[]>(
-    existing?.prohibitedBlocks ?? []
-  );
+  // Colors stored as comma-separated hex string for easy editing
   const [primaryColors, setPrimaryColors] = useState(
     (existing?.allowedColors?.primary ?? []).join(', ')
   );
+  // Fonts stored as comma-separated string
   const [fonts, setFonts] = useState((existing?.allowedFonts ?? []).join(', '));
-  const [bannerApproval, setBannerApproval] = useState(existing?.bannerApprovalRequired ?? false);
-  const [customCta, setCustomCta] = useState(existing?.customCtaAllowed ?? true);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
 
-  const toggleBlock = useCallback(
-    (block: string, list: string[], setList: (v: string[]) => void) => {
-      setList(list.includes(block) ? list.filter((b) => b !== block) : [...list, block]);
-    },
-    []
-  );
+  // Derive parsed arrays for swatch/font list previews
+  const colorList = primaryColors
+    .split(',')
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  const fontList = fonts
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean);
 
   const handleSave = useCallback(async () => {
     setIsSaving(true);
-    setError(null);
-    setSaved(false);
-
-    const colors = primaryColors
-      .split(',')
-      .map((c) => c.trim())
-      .filter(Boolean);
-    const fontList = fonts
-      .split(',')
-      .map((f) => f.trim())
-      .filter(Boolean);
 
     const brandKit: BrandKit = {
-      requiredBlocks: requiredBlocks.length > 0 ? requiredBlocks : undefined,
-      prohibitedBlocks: prohibitedBlocks.length > 0 ? prohibitedBlocks : undefined,
-      allowedColors: colors.length > 0 ? { primary: colors } : undefined,
-      allowedFonts: fontList.length > 0 ? fontList : undefined,
-      bannerApprovalRequired: bannerApproval,
-      customCtaAllowed: customCta,
+      ...existing,
+      allowedColors: colorList.length > 0 ? { primary: colorList } : existing?.allowedColors,
+      allowedFonts: fontList.length > 0 ? fontList : existing?.allowedFonts,
     };
 
     try {
       await updateBrandKit(brandKit);
-      setSaved(true);
+      Alert.alert('Saved', 'Brand kit updated successfully.');
     } catch (err: any) {
-      setError(err.message ?? 'Failed to save brand kit');
+      Alert.alert('Error', err?.message ?? 'Failed to save brand kit.');
     } finally {
       setIsSaving(false);
     }
-  }, [
-    requiredBlocks,
-    prohibitedBlocks,
-    primaryColors,
-    fonts,
-    bannerApproval,
-    customCta,
-    updateBrandKit,
-  ]);
+  }, [colorList, fontList, existing, updateBrandKit]);
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Brand Kit" />
-      </Appbar.Header>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <ScreenHeader title="BRAND KIT" showBack />
+        <Divider />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Required Blocks */}
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Required Blocks
+        {/* Brand Colors section */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          BRAND COLORS
         </Text>
-        <Text variant="bodySmall" style={styles.hint}>
-          Members must include these in their signature
-        </Text>
-        <View style={styles.chipRow}>
-          {BLOCK_OPTIONS.map((b) => (
-            <Chip
-              key={`req-${b}`}
-              selected={requiredBlocks.includes(b)}
-              onPress={() => toggleBlock(b, requiredBlocks, setRequiredBlocks)}
-              style={styles.chip}
-              disabled={prohibitedBlocks.includes(b)}
-            >
-              {b}
-            </Chip>
-          ))}
-        </View>
 
-        <Divider style={styles.divider} />
-
-        {/* Prohibited Blocks */}
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Prohibited Blocks
-        </Text>
-        <Text variant="bodySmall" style={styles.hint}>
-          Members cannot use these blocks
-        </Text>
-        <View style={styles.chipRow}>
-          {BLOCK_OPTIONS.map((b) => (
-            <Chip
-              key={`pro-${b}`}
-              selected={prohibitedBlocks.includes(b)}
-              onPress={() => toggleBlock(b, prohibitedBlocks, setProhibitedBlocks)}
-              style={styles.chip}
-              disabled={requiredBlocks.includes(b)}
-            >
-              {b}
-            </Chip>
-          ))}
-        </View>
-
-        <Divider style={styles.divider} />
-
-        {/* Colors */}
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Primary Colors
-        </Text>
-        <TextInput
-          mode="outlined"
-          placeholder="#6C63FF, #FF6B6B"
-          value={primaryColors}
-          onChangeText={setPrimaryColors}
-          autoCapitalize="none"
-          style={styles.input}
-        />
-
-        {/* Fonts */}
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Allowed Fonts
-        </Text>
-        <TextInput
-          mode="outlined"
-          placeholder="Arial, Helvetica, Inter"
-          value={fonts}
-          onChangeText={setFonts}
-          autoCapitalize="none"
-          style={styles.input}
-        />
-
-        <Divider style={styles.divider} />
-
-        {/* Toggles */}
-        <View style={styles.toggleRow}>
-          <View style={styles.toggleLabel}>
-            <Text variant="titleSmall">Banner Approval Required</Text>
-            <Text variant="bodySmall" style={styles.hint}>
-              Admins must approve new banner campaigns
-            </Text>
+        {/* Color swatches preview — 48×48 filled squares, no border radius */}
+        {colorList.length > 0 ? (
+          <View style={styles.swatchRow}>
+            {colorList.map((hex, i) => (
+              <View
+                key={`${hex}-${i}`}
+                style={[styles.swatch, { backgroundColor: hex }]}
+                accessibilityLabel={`Brand color: ${hex}`}
+              />
+            ))}
           </View>
-          <Switch value={bannerApproval} onValueChange={setBannerApproval} />
+        ) : (
+          <Text variant="caption" color={colors.fgSecondary} style={styles.emptyHint}>
+            NO COLORS DEFINED
+          </Text>
+        )}
+
+        <View style={styles.inputWrapper}>
+          <Input
+            label="HEX VALUES (COMMA SEPARATED)"
+            value={primaryColors}
+            onChangeText={setPrimaryColors}
+            autoCapitalize="none"
+            placeholder="#E8614A, #0A0A0A"
+            accessibilityLabel="Primary brand colors"
+          />
         </View>
 
-        <View style={styles.toggleRow}>
-          <View style={styles.toggleLabel}>
-            <Text variant="titleSmall">Allow Custom CTAs</Text>
-            <Text variant="bodySmall" style={styles.hint}>
-              Members can create custom CTA buttons
-            </Text>
-          </View>
-          <Switch value={customCta} onValueChange={setCustomCta} />
+        <View style={styles.addColorWrapper}>
+          <Button
+            mode="ghost"
+            label="ADD COLOR"
+            onPress={() => {
+              // Append an empty placeholder the user can fill in
+              setPrimaryColors((prev) => (prev.trim() ? prev + ', #' : '#'));
+            }}
+            fullWidth={false}
+          />
         </View>
 
-        <Button
-          mode="contained"
-          onPress={handleSave}
-          loading={isSaving}
-          disabled={isSaving}
-          style={styles.saveBtn}
-          contentStyle={styles.saveBtnContent}
-        >
-          {isSaving ? 'Saving...' : 'Save Brand Kit'}
-        </Button>
+        <Divider />
+
+        {/* Fonts section */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          FONTS
+        </Text>
+
+        {fontList.length > 0 ? (
+          fontList.map((fontName, i) => (
+            <ListItem
+              key={`${fontName}-${i}`}
+              title={fontName.toUpperCase()}
+              showArrow={false}
+            />
+          ))
+        ) : (
+          <Text variant="caption" color={colors.fgSecondary} style={styles.emptyHint}>
+            NO FONTS DEFINED
+          </Text>
+        )}
+
+        <View style={styles.inputWrapper}>
+          <Input
+            label="FONT NAMES (COMMA SEPARATED)"
+            value={fonts}
+            onChangeText={setFonts}
+            autoCapitalize="none"
+            placeholder="Arial, Helvetica, Inter"
+            accessibilityLabel="Allowed fonts"
+          />
+        </View>
+
+        <Divider />
+
+        <View style={styles.saveWrapper}>
+          <Button
+            mode="primary"
+            label={isSaving ? 'SAVING...' : 'SAVE BRAND KIT'}
+            onPress={handleSave}
+            disabled={isSaving}
+            fullWidth
+          />
+        </View>
       </ScrollView>
-
-      <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
-        {error}
-      </Snackbar>
-      <Snackbar visible={saved} onDismiss={() => setSaved(false)} duration={3000}>
-        Brand kit saved successfully
-      </Snackbar>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  sectionTitle: { marginTop: spacing.md, marginBottom: spacing.xs },
-  hint: { color: '#64748B', marginBottom: spacing.sm },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { marginBottom: spacing.xs },
-  input: { marginBottom: 0 },
-  divider: { marginVertical: spacing.md },
-  toggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.bg,
   },
-  toggleLabel: { flex: 1, marginRight: spacing.md },
-  saveBtn: { marginTop: spacing.lg, borderRadius: borderRadius.md },
-  saveBtnContent: { paddingVertical: spacing.xs },
+  scroll: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    paddingBottom: spacing.xxl,
+  },
+  sectionLabel: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
+  swatchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  swatch: {
+    width: 48,
+    height: 48,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    // No border radius — per design system
+  },
+  emptyHint: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  inputWrapper: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  addColorWrapper: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    alignItems: 'flex-start',
+  },
+  saveWrapper: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+  },
 });

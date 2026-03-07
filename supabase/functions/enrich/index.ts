@@ -360,12 +360,12 @@ Deno.serve(async (req: Request) => {
 
     const baseUrl = `https://${domain}`;
 
-    // Check cache
+    // Check cache — use maybeSingle() so "no rows" returns null instead of an error
     const { data: cached } = await db
       .from('enrichment_cache')
       .select('result, expires_at')
       .eq('domain', domain)
-      .single();
+      .maybeSingle();
 
     if (cached && new Date(cached.expires_at) > new Date()) {
       return new Response(JSON.stringify(cached.result), {
@@ -462,8 +462,10 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify(result), {
       headers: { 'Content-Type': 'application/json', ...corsHeaders },
     });
-  } catch {
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
+  } catch (err) {
+    // Expose the real error message so clients can diagnose failures
+    const message = err instanceof Error ? err.message : String(err);
+    return new Response(JSON.stringify({ error: message }), {
       status: 500,
       headers: { 'Content-Type': 'application/json', ...corsHeaders },
     });

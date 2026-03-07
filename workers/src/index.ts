@@ -4,6 +4,7 @@ import { handleBanner } from './routes/banner';
 import { handleDynamic } from './routes/dynamic';
 import { handleQR } from './routes/qr';
 import { handleUpload } from './routes/upload';
+import { handleSignatureLink } from './routes/signature-link';
 
 export type { Env } from './types';
 import type { Env } from './types';
@@ -55,6 +56,8 @@ export default {
           return handleDynamic(request, param, env);
         case 'qr':
           return handleQR(request, param, env);
+        case 's':
+          return handleSignatureLink(request, param, env);
       }
     }
 

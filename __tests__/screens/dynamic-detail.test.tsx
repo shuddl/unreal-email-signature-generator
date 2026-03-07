@@ -66,6 +66,7 @@ import DynamicDetailScreen from '../../app/dynamic/[id]';
 
 describe('Dynamic Block Detail Screen', () => {
   it('renders block type chip', () => {
+    // typeLabel is "QR Code", rendered as .toUpperCase() → "QR CODE"
     const { getByText } = render(<DynamicDetailScreen />);
     expect(getByText(/qr code/i)).toBeTruthy();
   });
@@ -76,18 +77,21 @@ describe('Dynamic Block Detail Screen', () => {
   });
 
   it('renders delete button', () => {
+    // Button label "DELETE BLOCK" is uppercased; /delete/i regex matches
     const { getByText } = render(<DynamicDetailScreen />);
     expect(getByText(/delete/i)).toBeTruthy();
   });
 
   it('renders edit button', () => {
+    // Button component uppercases label "EDIT BLOCK" → "EDIT BLOCK"
     const { getByText } = render(<DynamicDetailScreen />);
-    expect(getByText('Edit Block')).toBeTruthy();
+    expect(getByText('EDIT BLOCK')).toBeTruthy();
   });
 
   it('renders assign button when not linked', () => {
+    // Pressable renders Text content 'ASSIGN TO SIGNATURE' directly
     const { getByText } = render(<DynamicDetailScreen />);
-    expect(getByText('Assign to Signature')).toBeTruthy();
+    expect(getByText('ASSIGN TO SIGNATURE')).toBeTruthy();
   });
 
   it('shows not found for missing block', () => {

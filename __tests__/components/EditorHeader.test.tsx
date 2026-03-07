@@ -5,42 +5,6 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn() }),
 }));
 
-jest.mock('react-native-paper', () => {
-  const { View, Text, TouchableOpacity, TextInput } = require('react-native');
-  return {
-    MD3LightTheme: {
-      colors: {
-        background: '#FFF',
-        surface: '#FFF',
-        primary: '#2563EB',
-        onSurface: '#000',
-        onSurfaceVariant: '#666',
-        error: '#EF4444',
-      },
-      roundness: 12,
-    },
-    Appbar: {
-      Header: ({ children, ...props }: any) => <View {...props}>{children}</View>,
-      BackAction: ({ onPress }: any) => (
-        <TouchableOpacity onPress={onPress} testID="back-action">
-          <Text>Back</Text>
-        </TouchableOpacity>
-      ),
-      Action: ({ icon, onPress, disabled, ...props }: any) => (
-        <TouchableOpacity
-          onPress={onPress}
-          disabled={disabled}
-          testID={`action-${icon}`}
-          {...props}
-        >
-          <Text>{icon}</Text>
-        </TouchableOpacity>
-      ),
-    },
-    TextInput: (props: any) => <TextInput {...props} />,
-  };
-});
-
 import { EditorHeader } from '../../lib/components/editor/EditorHeader';
 
 describe('EditorHeader', () => {
@@ -55,30 +19,30 @@ describe('EditorHeader', () => {
   };
 
   it('renders copy button', () => {
-    const { getByTestId } = render(<EditorHeader {...defaultProps} />);
-    expect(getByTestId('action-content-copy')).toBeTruthy();
+    const { getByLabelText } = render(<EditorHeader {...defaultProps} />);
+    expect(getByLabelText('Copy')).toBeTruthy();
   });
 
   it('renders history button', () => {
-    const { getByTestId } = render(<EditorHeader {...defaultProps} />);
-    expect(getByTestId('action-history')).toBeTruthy();
+    const { getByLabelText } = render(<EditorHeader {...defaultProps} />);
+    expect(getByLabelText('History')).toBeTruthy();
   });
 
   it('calls onCopyPress when copy button pressed', () => {
-    const { getByTestId } = render(<EditorHeader {...defaultProps} />);
-    fireEvent.press(getByTestId('action-content-copy'));
+    const { getByLabelText } = render(<EditorHeader {...defaultProps} />);
+    fireEvent.press(getByLabelText('Copy'));
     expect(defaultProps.onCopyPress).toHaveBeenCalledTimes(1);
   });
 
   it('calls onHistoryPress when history button pressed', () => {
-    const { getByTestId } = render(<EditorHeader {...defaultProps} />);
-    fireEvent.press(getByTestId('action-history'));
+    const { getByLabelText } = render(<EditorHeader {...defaultProps} />);
+    fireEvent.press(getByLabelText('History'));
     expect(defaultProps.onHistoryPress).toHaveBeenCalledTimes(1);
   });
 
   it('disables save when not dirty', () => {
-    const { getByTestId } = render(<EditorHeader {...defaultProps} isDirty={false} />);
-    const saveButton = getByTestId('action-content-save');
+    const { getByLabelText } = render(<EditorHeader {...defaultProps} isDirty={false} />);
+    const saveButton = getByLabelText('Save');
     expect(saveButton.props.disabled || saveButton.props.accessibilityState?.disabled).toBe(true);
   });
 });

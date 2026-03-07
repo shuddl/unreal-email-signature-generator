@@ -1,10 +1,23 @@
 import { useState, useCallback } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
-import { Text, TextInput, Button, Chip, Appbar, Snackbar } from 'react-native-paper';
+import { View, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, TextInput, Text, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import { ORG_ROLE_LABELS, type OrgRole } from '../../lib/types/organization';
 import { spacing, borderRadius } from '../../lib/constants/theme';
+
+const C = {
+  bg: '#080810',
+  surface: '#0F0F18',
+  card: '#12121E',
+  border: '#2A2A4A',
+  text: '#F0F0FF',
+  textMuted: '#8888AA',
+  textPlaceholder: '#555577',
+  error: '#FF4D6A',
+  primary: '#7C3AED',
+  primaryLight: '#1E0A3C',
+  white: '#FFFFFF',
+} as const;
 
 const ASSIGNABLE_ROLES: OrgRole[] = ['org_admin', 'dept_admin', 'member'];
 
@@ -37,89 +50,158 @@ export default function InviteMemberScreen() {
 
   return (
     <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Invite Member" />
-      </Appbar.Header>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+          <Text style={styles.backText}>{'<'} Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Invite Member</Text>
+        <View style={styles.backBtn} />
+      </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Email Address
-        </Text>
+        <Text style={styles.sectionTitle}>Email Address</Text>
         <TextInput
-          mode="outlined"
+          style={styles.input}
           placeholder="colleague@company.com"
+          placeholderTextColor={C.textPlaceholder}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
-          style={styles.input}
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Role
-        </Text>
+        <Text style={styles.sectionTitle}>Role</Text>
         <View style={styles.chipRow}>
           {ASSIGNABLE_ROLES.map((r) => (
-            <Chip key={r} selected={role === r} onPress={() => setRole(r)} style={styles.chip}>
-              {ORG_ROLE_LABELS[r]}
-            </Chip>
+            <Pressable
+              key={r}
+              onPress={() => setRole(r)}
+              style={[styles.chip, role === r && styles.chipSelected]}
+              accessibilityRole="radio"
+              accessibilityLabel={ORG_ROLE_LABELS[r]}
+              accessibilityState={{ selected: role === r }}
+            >
+              <Text style={[styles.chipText, role === r && styles.chipTextSelected]}>
+                {ORG_ROLE_LABELS[r]}
+              </Text>
+            </Pressable>
           ))}
         </View>
 
         {departments.length > 0 && (
           <>
-            <Text variant="titleMedium" style={styles.sectionTitle}>
-              Department (optional)
-            </Text>
+            <Text style={styles.sectionTitle}>Department (optional)</Text>
             <View style={styles.chipRow}>
-              <Chip
-                selected={!departmentId}
+              <Pressable
                 onPress={() => setDepartmentId(undefined)}
-                style={styles.chip}
+                style={[styles.chip, !departmentId && styles.chipSelected]}
+                accessibilityRole="radio"
+                accessibilityLabel="No department"
+                accessibilityState={{ selected: !departmentId }}
               >
-                None
-              </Chip>
+                <Text style={[styles.chipText, !departmentId && styles.chipTextSelected]}>None</Text>
+              </Pressable>
               {departments.map((d) => (
-                <Chip
+                <Pressable
                   key={d.id}
-                  selected={departmentId === d.id}
                   onPress={() => setDepartmentId(d.id)}
-                  style={styles.chip}
+                  style={[styles.chip, departmentId === d.id && styles.chipSelected]}
+                  accessibilityRole="radio"
+                  accessibilityLabel={d.name}
+                  accessibilityState={{ selected: departmentId === d.id }}
                 >
-                  {d.name}
-                </Chip>
+                  <Text style={[styles.chipText, departmentId === d.id && styles.chipTextSelected]}>
+                    {d.name}
+                  </Text>
+                </Pressable>
               ))}
             </View>
           </>
         )}
 
-        <Button
-          mode="contained"
+        {error ? (
+          <Text style={styles.errorText}>{error}</Text>
+        ) : null}
+
+        <Pressable
+          style={({ pressed }) => [
+            styles.inviteBtn,
+            (!email.trim() || isSending) && styles.inviteBtnDisabled,
+            pressed && styles.inviteBtnPressed,
+          ]}
           onPress={handleInvite}
           disabled={!email.trim() || isSending}
-          loading={isSending}
-          style={styles.inviteBtn}
-          contentStyle={styles.inviteBtnContent}
+          accessibilityLabel="Send Invite"
         >
-          {isSending ? 'Sending...' : 'Send Invite'}
-        </Button>
+          {isSending ? (
+            <ActivityIndicator color={C.white} size="small" />
+          ) : (
+            <Text style={styles.inviteBtnText}>{isSending ? 'Sending...' : 'Send Invite'}</Text>
+          )}
+        </Pressable>
       </ScrollView>
-
-      <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
-        {error}
-      </Snackbar>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: C.bg },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+    backgroundColor: C.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+  },
+  backBtn: { width: 60 },
+  backText: { color: C.primary, fontSize: 15 },
+  headerTitle: { fontSize: 17, fontWeight: '600', color: C.text },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  sectionTitle: { marginTop: spacing.md, marginBottom: spacing.sm },
-  input: { marginBottom: 0 },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: C.text,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  input: {
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    color: C.text,
+    fontSize: 15,
+    marginBottom: 0,
+  },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { marginBottom: spacing.xs },
-  inviteBtn: { marginTop: spacing.lg, borderRadius: borderRadius.md },
-  inviteBtnContent: { paddingVertical: spacing.xs },
+  chip: {
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  chipSelected: { backgroundColor: C.primaryLight, borderColor: C.primary },
+  chipText: { fontSize: 13, color: C.textMuted, fontWeight: '500' },
+  chipTextSelected: { color: C.primary, fontWeight: '700' },
+  errorText: { color: C.error, fontSize: 13, marginTop: spacing.sm },
+  inviteBtn: {
+    backgroundColor: C.primary,
+    borderRadius: borderRadius.md,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    marginTop: spacing.lg,
+  },
+  inviteBtnDisabled: { opacity: 0.5 },
+  inviteBtnPressed: { opacity: 0.85 },
+  inviteBtnText: { color: C.white, fontSize: 16, fontWeight: '700' },
 });

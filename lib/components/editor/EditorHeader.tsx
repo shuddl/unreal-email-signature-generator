@@ -1,7 +1,17 @@
-import { StyleSheet } from 'react-native';
-import { Appbar, TextInput } from 'react-native-paper';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { spacing } from '../../constants/theme';
+
+// ─── Color palette ────────────────────────────────────────────────────────────
+
+const C = {
+  background: '#080810',
+  surface: '#0F0F18',
+  onSurface: '#F0F0FF',
+  onSurfaceVariant: '#8888AA',
+  primary: '#7C3AED',
+  border: '#2A2A4A',
+} as const;
 
 interface EditorHeaderProps {
   name: string;
@@ -25,31 +35,92 @@ export function EditorHeader({
   const router = useRouter();
 
   return (
-    <Appbar.Header style={styles.header}>
-      <Appbar.BackAction onPress={() => router.back()} />
+    <View style={styles.header}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Go back">
+        <Text style={styles.backIcon}>‹</Text>
+      </TouchableOpacity>
+
       <TextInput
         value={name}
         onChangeText={onNameChange}
-        mode="flat"
-        dense
         style={styles.nameInput}
         placeholder="Signature Name"
+        placeholderTextColor={C.onSurfaceVariant}
       />
-      <Appbar.Action icon="content-save" onPress={onSave} disabled={!isDirty} />
-      <Appbar.Action icon="palette" onPress={onStylePress} />
-      <Appbar.Action icon="content-copy" onPress={onCopyPress} />
-      <Appbar.Action icon="history" onPress={onHistoryPress} />
-    </Appbar.Header>
+
+      <View style={styles.actions}>
+        <TouchableOpacity
+          style={[styles.actionButton, !isDirty && styles.actionButtonDisabled]}
+          onPress={onSave}
+          disabled={!isDirty}
+          accessibilityLabel="Save"
+        >
+          <Text style={[styles.actionIcon, !isDirty && styles.actionIconDisabled]}>💾</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionButton} onPress={onStylePress} accessibilityLabel="Style">
+          <Text style={styles.actionIcon}>🎨</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionButton} onPress={onCopyPress} accessibilityLabel="Copy">
+          <Text style={styles.actionIcon}>📋</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionButton} onPress={onHistoryPress} accessibilityLabel="History">
+          <Text style={styles.actionIcon}>🕒</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    elevation: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: C.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    height: 56,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backIcon: {
+    fontSize: 28,
+    color: C.onSurface,
+    lineHeight: 32,
   },
   nameInput: {
     flex: 1,
-    marginHorizontal: spacing.sm,
+    marginHorizontal: spacing.xs,
     backgroundColor: 'transparent',
+    color: C.onSurface,
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  actionButton: {
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  actionButtonDisabled: {
+    opacity: 0.3,
+  },
+  actionIcon: {
+    fontSize: 18,
+  },
+  actionIconDisabled: {
+    opacity: 0.4,
   },
 });

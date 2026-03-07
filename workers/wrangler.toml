@@ -1,9 +1,10 @@
 name = "email-siggy"
 main = "src/index.ts"
 compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
-SUPABASE_URL = ""
+SUPABASE_URL = "https://lhxabbyuwqdmpclboynv.supabase.co"
 ENVIRONMENT = "production"
 
 # R2 bucket for banner/logo assets
@@ -14,6 +15,6 @@ bucket_name = "email-siggy-assets"
 # KV namespace for dynamic block configs
 [[kv_namespaces]]
 binding = "BLOCK_CONFIGS"
-id = ""
+id = "85dc33a3102c4373921318a3dcb170ec"
 
 # Secret: SUPABASE_SERVICE_KEY (set via `wrangler secret put SUPABASE_SERVICE_KEY`)

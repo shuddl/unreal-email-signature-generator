@@ -1,11 +1,18 @@
-import { View, StyleSheet } from 'react-native';
-import { Button, Text } from 'react-native-paper';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { SignatureBlock } from '../../html-generator/types';
 import { BlockListItem } from './BlockListItem';
 import { useEditorStore } from '../../stores/editor';
 import { spacing } from '../../constants/theme';
+
+// ─── Color palette ────────────────────────────────────────────────────────────
+
+const C = {
+  primary: '#7C3AED',
+  textSecondary: '#64748B',
+  emptyText: '#94A3B8',
+} as const;
 
 interface BlockListProps {
   blocks: SignatureBlock[];
@@ -42,16 +49,14 @@ export function BlockList({ blocks, selectedBlockId }: BlockListProps) {
   return (
     <GestureHandlerRootView style={styles.root}>
       <View style={styles.header}>
-        <Text variant="labelMedium" style={styles.headerLabel}>
-          Blocks ({blocks.length})
-        </Text>
-        <Button mode="text" icon="plus" compact onPress={openBlockPicker}>
-          Add
-        </Button>
+        <Text style={styles.headerLabel}>Blocks ({blocks.length})</Text>
+        <TouchableOpacity onPress={openBlockPicker} style={styles.addButton}>
+          <Text style={styles.addButtonText}>+ Add</Text>
+        </TouchableOpacity>
       </View>
       {blocks.length === 0 ? (
         <View style={styles.empty}>
-          <Text variant="bodyMedium" style={styles.emptyText}>
+          <Text style={styles.emptyText}>
             No blocks yet. Tap &quot;Add&quot; to get started.
           </Text>
         </View>
@@ -80,7 +85,20 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   headerLabel: {
-    color: '#64748B',
+    fontSize: 11,
+    fontWeight: '600',
+    color: C.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  addButton: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  addButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: C.primary,
   },
   empty: {
     flex: 1,
@@ -89,7 +107,8 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   emptyText: {
-    color: '#94A3B8',
+    fontSize: 14,
+    color: C.emptyText,
     textAlign: 'center',
   },
   listContent: {

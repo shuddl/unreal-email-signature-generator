@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -17,12 +17,22 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "__tests__/html-generator/fixtures\\.ts$"
-    ]
+      "__tests__/html-generator/fixtures\\.ts$",
+      "__tests__/mocks/",
+      "__tests__/setup\\.ts$"
+    ],
+    "moduleNameMapper": {
+      "\\.(png|jpg|jpeg|gif|svg|webp|ttf|otf|mp4|mp3|wav)$": "<rootDir>/__tests__/mocks/fileMock.js"
+    },
+    "setupFilesAfterEnv": ["<rootDir>/__tests__/setup.ts"]
   },
   "dependencies": {
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
+    "@expo-google-fonts/space-mono": "^0.4.2",
+    "@expo-google-fonts/syne": "^0.4.2",
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "^5.2.8",
+    "@react-native-community/datetimepicker": "^8.4.4",
     "@react-navigation/native": "^7.1.8",
     "@supabase/supabase-js": "^2.97.0",
     "expo": "~54.0.33",
@@ -40,23 +50,23 @@
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "expo-web-browser": "~15.0.10",
+    "nativewind": "^4.2.2",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
     "react-native-chart-kit": "^6.12.0",
     "react-native-draggable-flatlist": "^4.0.3",
     "react-native-gesture-handler": "~2.28.0",
-    "react-native-paper": "^5.15.0",
     "react-native-purchases": "^9.10.3",
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.16.0",
     "react-native-svg": "15.12.1",
     "react-native-url-polyfill": "^3.0.0",
-    "react-native-vector-icons": "^10.3.0",
     "react-native-web": "~0.21.0",
     "react-native-webview": "13.15.0",
     "react-native-worklets": "0.5.1",
+    "tailwindcss": "^3.4.19",
     "zustand": "^5.0.11"
   },
   "devDependencies": {

@@ -1,9 +1,40 @@
-import { StyleSheet, TouchableOpacity } from 'react-native';
-import { Text, Switch, IconButton, useTheme } from 'react-native-paper';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import type { SignatureBlock } from '../../html-generator/types';
 import { BLOCK_METADATA } from '../../editor/block-defaults';
 import { spacing, borderRadius } from '../../constants/theme';
+
+// ─── Color palette ────────────────────────────────────────────────────────────
+
+const C = {
+  primary: '#7C3AED',
+  primaryContainer: '#1E0A3C',
+  onSurface: '#F0F0FF',
+  border: '#E2E8F0',
+  dragHandle: '#94A3B8',
+  deleteColor: '#FF4D6A',
+} as const;
+
+// ─── Block icon emoji map ─────────────────────────────────────────────────────
+
+const BLOCK_ICONS: Record<string, string> = {
+  account: '👤',
+  'card-account-phone': '📇',
+  'share-variant': '🔗',
+  image: '🖼',
+  'account-circle': '🙂',
+  'cursor-default-click': '👆',
+  'calendar-clock': '📅',
+  'cellphone-arrow-down': '📱',
+  'image-area': '🏞',
+  bullhorn: '📣',
+  'format-quote-close': '💬',
+  video: '🎬',
+  minus: '—',
+  'shield-alert-outline': '⚠️',
+  circle: '🟢',
+  qrcode: '⬛',
+  'timer-sand': '⏳',
+};
 
 interface BlockListItemProps {
   block: SignatureBlock;
@@ -24,8 +55,8 @@ export function BlockListItem({
   drag,
   isActive,
 }: BlockListItemProps) {
-  const theme = useTheme();
   const meta = BLOCK_METADATA[block.type];
+  const iconEmoji = BLOCK_ICONS[meta.icon] ?? '•';
 
   return (
     <TouchableOpacity
@@ -34,23 +65,24 @@ export function BlockListItem({
       delayLongPress={150}
       style={[
         styles.container,
-        isSelected && { borderColor: theme.colors.primary, borderWidth: 2 },
-        isActive && { backgroundColor: theme.colors.primaryContainer },
+        isSelected && { borderColor: C.primary, borderWidth: 2 },
+        isActive && { backgroundColor: C.primaryContainer },
       ]}
       activeOpacity={0.7}
     >
-      <MaterialCommunityIcons name="drag" size={20} color="#94A3B8" style={styles.dragHandle} />
-      <MaterialCommunityIcons
-        name={meta.icon as keyof typeof MaterialCommunityIcons.glyphMap}
-        size={20}
-        color={theme.colors.primary}
-        style={styles.blockIcon}
-      />
-      <Text variant="bodyMedium" style={styles.label} numberOfLines={1}>
+      <Text style={styles.dragHandle}>⠿</Text>
+      <Text style={styles.blockIcon}>{iconEmoji}</Text>
+      <Text style={styles.label} numberOfLines={1}>
         {meta.label}
       </Text>
       <Switch value={block.enabled} onValueChange={onToggle} style={styles.toggle} />
-      <IconButton icon="delete-outline" size={20} onPress={onDelete} style={styles.deleteButton} />
+      <TouchableOpacity
+        onPress={onDelete}
+        style={styles.deleteButton}
+        accessibilityLabel={`Delete ${meta.label} block`}
+      >
+        <Text style={styles.deleteIcon}>✕</Text>
+      </TouchableOpacity>
     </TouchableOpacity>
   );
 }
@@ -66,21 +98,32 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: C.border,
   },
   dragHandle: {
+    fontSize: 18,
+    color: C.dragHandle,
     marginRight: spacing.sm,
   },
   blockIcon: {
+    fontSize: 16,
     marginRight: spacing.sm,
   },
   label: {
     flex: 1,
+    fontSize: 14,
+    color: '#0F172A',
   },
   toggle: {
     marginHorizontal: spacing.xs,
   },
   deleteButton: {
+    padding: spacing.xs,
     margin: 0,
+  },
+  deleteIcon: {
+    fontSize: 14,
+    color: C.deleteColor,
+    fontWeight: '700',
   },
 });

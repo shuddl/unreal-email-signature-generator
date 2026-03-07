@@ -8,12 +8,5 @@ export default function AuthLayout() {
     return <Redirect href="/(tabs)/signatures" />;
   }
 
-  return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: '#0A1628' },
-      }}
-    />
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

@@ -6,6 +6,9 @@ export type NotificationType =
   | 'dead_link'
   | 'weekly_report'
   | 'seasonal_banner'
+  | 'campaign_executed'
+  | 'integration_result'
+  | 'plan_change'
   | 'system';
 
 export interface NotificationRecord {
@@ -23,4 +26,5 @@ export interface CreateNotificationInput {
   title: string;
   body?: string;
   actionUrl?: string;
+  metadata?: Record<string, unknown>;
 }

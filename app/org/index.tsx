@@ -1,31 +1,31 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { View, FlatList, StyleSheet, Alert } from 'react-native';
-import {
-  Text,
-  Card,
-  Chip,
-  Button,
-  Appbar,
-  ActivityIndicator,
-  Snackbar,
-  Divider,
-  useTheme,
-} from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import { ORG_ROLE_LABELS, type OrgMemberRecord } from '../../lib/types/organization';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { ScreenHeader, Text, Button, Divider, EmptyState } from '../../components/ui';
+import { colors, spacing, type as typeTokens } from '../../lib/constants/design';
 
-export default function OrgCommandCenterScreen() {
+// Derive initials from display name or email for the avatar square
+function getInitials(displayName: string | null, email: string): string {
+  if (displayName) {
+    return displayName
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  }
+  return email[0]?.toUpperCase() ?? '?';
+}
+
+export default function OrgScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const {
     org,
     members,
-    departments,
-    compliance,
     isLoading,
-    error,
     loadOrg,
     loadMembers,
     loadDepartments,
@@ -50,198 +50,163 @@ export default function OrgCommandCenterScreen() {
   );
 
   const renderMember = useCallback(
-    ({ item }: { item: OrgMemberRecord }) => (
-      <Card
-        style={styles.memberCard}
-        mode="outlined"
-        onLongPress={() => handleRemoveMember(item.id, item.displayName)}
-      >
-        <Card.Content style={styles.memberContent}>
-          <View style={styles.memberInfo}>
-            <Text variant="titleSmall">{item.displayName ?? item.email}</Text>
-            <Text variant="bodySmall" style={styles.email}>
-              {item.email}
+    ({ item, index }: { item: OrgMemberRecord; index: number }) => (
+      <View>
+        <View
+          style={styles.memberRow}
+          accessible
+          accessibilityLabel={`${item.displayName ?? item.email}, ${ORG_ROLE_LABELS[item.role]}`}
+        >
+          {/* Initials square — no border radius per design system */}
+          <View style={styles.initialsBox}>
+            <Text variant="caption" color={colors.fg} style={styles.initialsText}>
+              {getInitials(item.displayName, item.email)}
             </Text>
           </View>
-          <Chip compact style={styles.roleChip}>
-            {ORG_ROLE_LABELS[item.role]}
-          </Chip>
-        </Card.Content>
-      </Card>
+
+          <View style={styles.memberInfo}>
+            <Text variant="title" color={colors.fg}>
+              {item.displayName ?? item.email}
+            </Text>
+            {item.displayName ? (
+              <Text variant="caption" color={colors.fgSecondary}>
+                {item.email}
+              </Text>
+            ) : null}
+          </View>
+
+          <Text variant="caption" color={colors.fgSecondary}>
+            {ORG_ROLE_LABELS[item.role].toUpperCase()}
+          </Text>
+        </View>
+        <Divider />
+      </View>
     ),
     [handleRemoveMember]
   );
 
-  if (isLoading && !org) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  const ListHeader = (
+    <>
+      <ScreenHeader title="ORGANIZATION" showBack />
+      <Divider />
+      {org ? (
+        <Text variant="headline" color={colors.fg} style={styles.orgName}>
+          {org.name}
+        </Text>
+      ) : null}
+      <Divider />
+      <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+        MEMBERS
+      </Text>
+    </>
+  );
 
-  if (!org) {
+  const ListFooter = (
+    <View style={styles.footer}>
+      <Button
+        mode="ghost"
+        label="INVITE MEMBER"
+        onPress={() => router.push('/org/invite' as any)}
+        fullWidth
+      />
+      <View style={styles.footerGap} />
+      <Button
+        mode="ghost"
+        label="BRAND KIT"
+        onPress={() => router.push('/org/brand-kit')}
+        fullWidth
+      />
+    </View>
+  );
+
+  if (!org && !isLoading) {
     return (
-      <View style={styles.container}>
-        <Appbar.Header>
-          <Appbar.BackAction onPress={() => router.back()} />
-          <Appbar.Content title="Organization" />
-        </Appbar.Header>
-        <View style={styles.empty}>
-          <Text variant="bodyLarge">No organization found</Text>
-          <Text variant="bodySmall" style={styles.emptyHint}>
-            Create an organization to manage your team's signatures
-          </Text>
-        </View>
-      </View>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="ORGANIZATION" showBack />
+        <Divider />
+        <EmptyState
+          message={'NO\nORG\nFOUND.'}
+          actionLabel="GO BACK"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title={org.name} subtitle="Command Center" />
-        <Appbar.Action icon="account-plus" onPress={() => router.push('/org/invite')} />
-      </Appbar.Header>
-
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <FlatList
         data={members}
         keyExtractor={(item) => item.id}
         renderItem={renderMember}
-        contentContainerStyle={styles.list}
-        ListHeaderComponent={
-          <>
-            {/* Compliance Stats */}
-            {compliance && (
-              <View style={styles.statsRow}>
-                <StatCard
-                  label="Members"
-                  value={compliance.totalMembers.toString()}
-                  color={theme.colors.primary}
-                />
-                <StatCard
-                  label="Adoption"
-                  value={`${compliance.adoptionRate}%`}
-                  color={
-                    compliance.adoptionRate >= 80
-                      ? '#22C55E'
-                      : compliance.adoptionRate >= 50
-                        ? '#F59E0B'
-                        : '#EF4444'
-                  }
-                />
-                <StatCard
-                  label="Missing"
-                  value={compliance.missingSignatures.toString()}
-                  color={compliance.missingSignatures > 0 ? '#EF4444' : '#22C55E'}
-                />
-              </View>
-            )}
-
-            {/* Departments */}
-            {departments.length > 0 && (
-              <View style={styles.section}>
-                <Text variant="titleSmall" style={styles.sectionTitle}>
-                  Departments
-                </Text>
-                <View style={styles.chipRow}>
-                  {departments.map((d) => (
-                    <Chip key={d.id} style={styles.deptChip}>
-                      {d.name} ({members.filter((m) => m.departmentId === d.id).length})
-                    </Chip>
-                  ))}
-                </View>
-              </View>
-            )}
-
-            {/* Brand Kit Status */}
-            <View style={styles.section}>
-              <Text variant="titleSmall" style={styles.sectionTitle}>
-                Brand Kit
-              </Text>
-              <Text variant="bodySmall" style={styles.brandStatus}>
-                {org.brandKit
-                  ? `${org.brandKit.requiredBlocks?.length ?? 0} required blocks, ${org.brandKit.allowedColors?.primary?.length ?? 0} primary colors`
-                  : 'Not configured'}
-              </Text>
-              <Button
-                mode="outlined"
-                compact
-                style={styles.brandBtn}
-                onPress={() => router.push('/org/brand-kit')}
-              >
-                {org.brandKit ? 'Edit Brand Kit' : 'Configure Brand Kit'}
-              </Button>
-            </View>
-
-            <Divider style={styles.divider} />
-            <Text variant="titleSmall" style={styles.sectionTitle}>
-              Members ({members.length})
-            </Text>
-          </>
-        }
+        ListHeaderComponent={ListHeader}
+        ListFooterComponent={ListFooter}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text variant="bodyMedium">No members yet</Text>
-            <Text variant="bodySmall" style={styles.emptyHint}>
-              Invite team members to get started
-            </Text>
-          </View>
+          isLoading ? null : (
+            <View style={styles.emptyMembers}>
+              <Text variant="caption" color={colors.fgSecondary}>
+                NO MEMBERS YET
+              </Text>
+            </View>
+          )
         }
+        contentContainerStyle={styles.listContent}
       />
-
-      <Snackbar visible={!!error} onDismiss={() => {}} duration={4000}>
-        {error}
-      </Snackbar>
-    </View>
-  );
-}
-
-function StatCard({ label, value, color }: { label: string; value: string; color: string }) {
-  return (
-    <View style={styles.statCard}>
-      <Text style={[styles.statValue, { color }]}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { padding: spacing.md, paddingBottom: spacing.xxl },
-  statsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  statCard: {
+  safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    alignItems: 'center',
+    backgroundColor: colors.bg,
   },
-  statValue: { fontSize: 28, fontWeight: '700' },
-  statLabel: { fontSize: 12, color: '#64748B', marginTop: 2 },
-  section: { marginBottom: spacing.md },
-  sectionTitle: { marginBottom: spacing.sm },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  deptChip: { marginBottom: spacing.xs },
-  brandStatus: { color: '#64748B', marginBottom: spacing.sm },
-  brandBtn: { alignSelf: 'flex-start', borderRadius: borderRadius.sm },
-  divider: { marginVertical: spacing.md },
-  memberCard: { marginBottom: spacing.sm, borderRadius: borderRadius.md },
-  memberContent: {
+  listContent: {
+    paddingBottom: spacing.xxl,
+  },
+  orgName: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  sectionLabel: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+    paddingTop: spacing.xs,
+  },
+  memberRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+    backgroundColor: colors.bg,
   },
-  memberInfo: { flex: 1 },
-  email: { color: '#64748B', marginTop: 2 },
-  roleChip: { marginLeft: spacing.sm },
-  empty: { alignItems: 'center', paddingTop: spacing.xxl },
-  emptyHint: { color: '#64748B', marginTop: spacing.xs },
+  initialsBox: {
+    width: 36,
+    height: 36,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  initialsText: {
+    letterSpacing: 0,
+  },
+  memberInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  emptyMembers: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+  },
+  footer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    gap: spacing.sm,
+  },
+  footerGap: {
+    height: spacing.sm,
+  },
 });

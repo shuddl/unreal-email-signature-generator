@@ -3,10 +3,12 @@ import { supabase } from '../supabase';
 import { useSignatureStore } from './signatures';
 import type {
   BannerRecord,
+  BannerCopyVariant,
   GenerateOptions,
   StylePreset,
   BannerDimension,
   ABVariant,
+  BannerCopyStyle,
 } from '../types/banner';
 import type { SignatureBlock } from '../html-generator/types';
 
@@ -29,6 +31,11 @@ interface BannerRow {
   status: string;
   signature_id: string | null;
   created_at: string;
+  // AI copy fields (nullable — added in migration 20260304000004_banner_copy)
+  copy_headline: string | null;
+  copy_subtext: string | null;
+  copy_cta: string | null;
+  copy_variants: BannerCopyVariant[] | null;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -51,6 +58,11 @@ function toRecord(row: BannerRow): BannerRecord {
     status: row.status as BannerRecord['status'],
     signatureId: row.signature_id,
     createdAt: row.created_at,
+    // AI copy fields — tolerate missing columns during migration rollout
+    copyHeadline: row.copy_headline ?? null,
+    copySubtext: row.copy_subtext ?? null,
+    copyCta: row.copy_cta ?? null,
+    copyVariants: row.copy_variants ?? null,
   };
 }
 
@@ -61,6 +73,7 @@ interface BannerStore {
   previewOptions: BannerRecord[];
   isLoading: boolean;
   isGenerating: boolean;
+  isCopyGenerating: boolean;
   error: string | null;
 
   loadBanners: () => Promise<void>;
@@ -73,6 +86,14 @@ interface BannerStore {
   assignToSignature: (bannerId: string, signatureId: string) => Promise<void>;
   createABTest: (bannerIdA: string, bannerIdB: string) => Promise<string>;
   resolveABWinner: (abTestId: string) => Promise<string | null>;
+  // AI copy generation
+  generateCopy: (
+    bannerId: string,
+    goal: string,
+    audience: string,
+    style: BannerCopyStyle
+  ) => Promise<BannerCopyVariant[]>;
+  saveCopyVariant: (bannerId: string, variant: BannerCopyVariant) => Promise<void>;
 }
 
 export const useBannerStore = create<BannerStore>((set, get) => ({
@@ -82,6 +103,7 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
   previewOptions: [],
   isLoading: false,
   isGenerating: false,
+  isCopyGenerating: false,
   error: null,
 
   // ─── Actions ────────────────────────────────────────────────────────────
@@ -330,5 +352,70 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
     }
 
     return data.winnerId ?? null;
+  },
+
+  // ─── AI Copy Generation ──────────────────────────────────────────────────
+
+  generateCopy: async (
+    bannerId: string,
+    goal: string,
+    audience: string,
+    style: BannerCopyStyle
+  ) => {
+    set({ isCopyGenerating: true, error: null });
+
+    const { data, error } = await supabase.functions.invoke('generate-banner-copy', {
+      body: { bannerId, goal, audience, style },
+    });
+
+    if (error || !data) {
+      const msg = error?.message ?? 'Failed to generate copy';
+      set({ isCopyGenerating: false, error: msg });
+      throw new Error(msg);
+    }
+
+    const variants: BannerCopyVariant[] = data.variants ?? [];
+
+    // Update the banner's copy_variants in local state so UI can display them
+    set((state) => ({
+      isCopyGenerating: false,
+      banners: state.banners.map((b) =>
+        b.id === bannerId ? { ...b, copyVariants: variants } : b
+      ),
+    }));
+
+    return variants;
+  },
+
+  saveCopyVariant: async (bannerId: string, variant: BannerCopyVariant) => {
+    set({ error: null });
+
+    const { error } = await supabase
+      .from('banners')
+      .update({
+        copy_headline: variant.headline,
+        copy_subtext: variant.subtext,
+        copy_cta: variant.cta,
+      } as any)
+      .eq('id', bannerId);
+
+    if (error) {
+      set({ error: error.message });
+      return;
+    }
+
+    // Apply selected variant fields to the local banner record
+    set((state) => ({
+      banners: state.banners.map((b) =>
+        b.id === bannerId
+          ? {
+              ...b,
+              copyHeadline: variant.headline,
+              copySubtext: variant.subtext,
+              copyCta: variant.cta,
+            }
+          : b
+      ),
+    }));
   },
 }));

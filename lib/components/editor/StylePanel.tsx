@@ -1,11 +1,36 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
-import { Text, TextInput, SegmentedButtons } from 'react-native-paper';
+import { View, Text, TextInput, TouchableOpacity, Pressable, StyleSheet } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { LayoutType } from '../../html-generator/types';
 import { useEditorStore } from '../../stores/editor';
-import { spacing } from '../../constants/theme';
+import { spacing, borderRadius } from '../../constants/theme';
 import { BRAND_PALETTES, EMAIL_SAFE_FONTS } from '../../constants/brand';
+
+// ─── Color palette ────────────────────────────────────────────────────────────
+
+const C = {
+  primary: '#7C3AED',
+  primaryContainer: '#1E0A3C',
+  onSurface: '#0F172A',
+  textSecondary: '#64748B',
+  inputBorder: '#CBD5E1',
+  segmentBg: '#F1F5F9',
+  segmentActiveBg: '#FFFFFF',
+  segmentActiveText: '#0F172A',
+  segmentText: '#64748B',
+  segmentBorder: '#E2E8F0',
+  segmentActiveBorder: '#7C3AED',
+} as const;
+
+// ─── Layout options ───────────────────────────────────────────────────────────
+
+const LAYOUT_OPTIONS: { value: LayoutType; label: string }[] = [
+  { value: 'vertical', label: 'Vert' },
+  { value: 'horizontal', label: 'Horiz' },
+  { value: 'hybrid', label: 'Hybrid' },
+  { value: 'two_column', label: '2-Col' },
+  { value: 'card', label: 'Card' },
+];
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -38,34 +63,32 @@ export function StylePanel() {
       handleIndicatorStyle={panelStyles.handleIndicator}
     >
       <BottomSheetScrollView contentContainerStyle={panelStyles.scrollContent}>
-        <Text variant="titleMedium" style={panelStyles.title}>
-          Signature Style
-        </Text>
+        <Text style={panelStyles.title}>Signature Style</Text>
 
         {/* Layout */}
         <View style={panelStyles.section}>
-          <Text variant="labelMedium" style={panelStyles.sectionLabel}>
-            Layout
-          </Text>
-          <SegmentedButtons
-            value={layout}
-            onValueChange={(v) => setLayout(v as LayoutType)}
-            buttons={[
-              { value: 'vertical', label: 'Vert' },
-              { value: 'horizontal', label: 'Horiz' },
-              { value: 'hybrid', label: 'Hybrid' },
-              { value: 'two_column', label: '2-Col' },
-              { value: 'card', label: 'Card' },
-            ]}
-            density="small"
-          />
+          <Text style={panelStyles.sectionLabel}>Layout</Text>
+          <View style={panelStyles.segmentRow}>
+            {LAYOUT_OPTIONS.map((opt) => {
+              const isActive = layout === opt.value;
+              return (
+                <Pressable
+                  key={opt.value}
+                  style={[panelStyles.segmentBtn, isActive && panelStyles.segmentBtnActive]}
+                  onPress={() => setLayout(opt.value)}
+                >
+                  <Text style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
         {/* Preset Palettes */}
         <View style={panelStyles.section}>
-          <Text variant="labelMedium" style={panelStyles.sectionLabel}>
-            Preset Palettes
-          </Text>
+          <Text style={panelStyles.sectionLabel}>Preset Palettes</Text>
           <View style={panelStyles.paletteGrid}>
             {BRAND_PALETTES.map((palette) => (
               <TouchableOpacity
@@ -84,9 +107,7 @@ export function StylePanel() {
                   <View style={[panelStyles.swatch, { backgroundColor: palette.secondary }]} />
                   <View style={[panelStyles.swatch, { backgroundColor: palette.link }]} />
                 </View>
-                <Text variant="labelSmall" style={panelStyles.paletteName}>
-                  {palette.name}
-                </Text>
+                <Text style={panelStyles.paletteName}>{palette.name}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -94,82 +115,88 @@ export function StylePanel() {
 
         {/* Font */}
         <View style={panelStyles.section}>
-          <Text variant="labelMedium" style={panelStyles.sectionLabel}>
-            Font
-          </Text>
-          <SegmentedButtons
-            value={globalStyles.fontFamily}
-            onValueChange={(v) => updateStyles({ fontFamily: v })}
-            buttons={EMAIL_SAFE_FONTS.map((font) => ({
-              value: font.value,
-              label: font.label,
-            }))}
-            density="small"
-          />
+          <Text style={panelStyles.sectionLabel}>Font</Text>
+          <View style={panelStyles.segmentRow}>
+            {EMAIL_SAFE_FONTS.map((font) => {
+              const isActive = globalStyles.fontFamily === font.value;
+              return (
+                <Pressable
+                  key={font.value}
+                  style={[panelStyles.segmentBtn, isActive && panelStyles.segmentBtnActive]}
+                  onPress={() => updateStyles({ fontFamily: font.value })}
+                >
+                  <Text style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}>
+                    {font.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
         {/* Colors */}
         <View style={panelStyles.section}>
-          <Text variant="labelMedium" style={panelStyles.sectionLabel}>
-            Colors
-          </Text>
-          <TextInput
-            label="Primary Color"
-            value={globalStyles.primaryColor}
-            onChangeText={(v) => updateStyles({ primaryColor: v })}
-            mode="outlined"
-            dense
-            autoCapitalize="none"
-            style={panelStyles.input}
-            placeholder="#2563EB"
-          />
-          <TextInput
-            label="Secondary Color"
-            value={globalStyles.secondaryColor}
-            onChangeText={(v) => updateStyles({ secondaryColor: v })}
-            mode="outlined"
-            dense
-            autoCapitalize="none"
-            style={panelStyles.input}
-            placeholder="#64748B"
-          />
-          <TextInput
-            label="Link Color"
-            value={globalStyles.linkColor}
-            onChangeText={(v) => updateStyles({ linkColor: v })}
-            mode="outlined"
-            dense
-            autoCapitalize="none"
-            style={panelStyles.input}
-            placeholder="#2563EB"
-          />
+          <Text style={panelStyles.sectionLabel}>Colors</Text>
+          <View style={panelStyles.fieldWrapper}>
+            <Text style={panelStyles.fieldLabel}>Primary Color</Text>
+            <TextInput
+              value={globalStyles.primaryColor}
+              onChangeText={(v) => updateStyles({ primaryColor: v })}
+              style={panelStyles.input}
+              autoCapitalize="none"
+              placeholder="#2563EB"
+              placeholderTextColor={C.textSecondary}
+            />
+          </View>
+          <View style={panelStyles.fieldWrapper}>
+            <Text style={panelStyles.fieldLabel}>Secondary Color</Text>
+            <TextInput
+              value={globalStyles.secondaryColor}
+              onChangeText={(v) => updateStyles({ secondaryColor: v })}
+              style={panelStyles.input}
+              autoCapitalize="none"
+              placeholder="#64748B"
+              placeholderTextColor={C.textSecondary}
+            />
+          </View>
+          <View style={panelStyles.fieldWrapper}>
+            <Text style={panelStyles.fieldLabel}>Link Color</Text>
+            <TextInput
+              value={globalStyles.linkColor}
+              onChangeText={(v) => updateStyles({ linkColor: v })}
+              style={panelStyles.input}
+              autoCapitalize="none"
+              placeholder="#2563EB"
+              placeholderTextColor={C.textSecondary}
+            />
+          </View>
         </View>
 
         {/* Typography */}
         <View style={panelStyles.section}>
-          <Text variant="labelMedium" style={panelStyles.sectionLabel}>
-            Typography
-          </Text>
-          <TextInput
-            label="Font Size"
-            value={String(globalStyles.fontSize)}
-            onChangeText={(v) => updateStyles({ fontSize: Number(v) || 0 })}
-            mode="outlined"
-            dense
-            keyboardType="numeric"
-            style={panelStyles.input}
-            placeholder="14"
-          />
-          <TextInput
-            label="Max Width"
-            value={String(globalStyles.maxWidth)}
-            onChangeText={(v) => updateStyles({ maxWidth: Number(v) || 0 })}
-            mode="outlined"
-            dense
-            keyboardType="numeric"
-            style={panelStyles.input}
-            placeholder="600"
-          />
+          <Text style={panelStyles.sectionLabel}>Typography</Text>
+          <View style={panelStyles.fieldWrapper}>
+            <Text style={panelStyles.fieldLabel}>Font Size</Text>
+            <TextInput
+              value={String(globalStyles.fontSize)}
+              onChangeText={(v) => updateStyles({ fontSize: Number(v) || 0 })}
+              style={panelStyles.input}
+              keyboardType="numeric"
+              placeholder="14"
+              placeholderTextColor={C.textSecondary}
+            />
+          </View>
+          <View style={panelStyles.fieldWrapper}>
+            <Text style={panelStyles.fieldLabel}>Max Width</Text>
+            <TextInput
+              value={String(globalStyles.maxWidth)}
+              onChangeText={(v) => updateStyles({ maxWidth: Number(v) || 0 })}
+              style={panelStyles.input}
+              keyboardType="numeric"
+              placeholder="600"
+              placeholderTextColor={C.textSecondary}
+            />
+          </View>
         </View>
       </BottomSheetScrollView>
     </BottomSheet>
@@ -190,20 +217,67 @@ const panelStyles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   title: {
+    fontSize: 16,
     fontWeight: '600',
     marginBottom: spacing.md,
+    color: C.onSurface,
   },
   section: {
     marginBottom: spacing.lg,
     gap: spacing.sm,
   },
   sectionLabel: {
-    color: '#64748B',
+    fontSize: 11,
+    fontWeight: '600',
+    color: C.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
+  segmentRow: {
+    flexDirection: 'row',
+    backgroundColor: C.segmentBg,
+    borderRadius: borderRadius.sm,
+    padding: 2,
+    gap: 2,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 6,
+    alignItems: 'center',
+    borderRadius: 6,
+  },
+  segmentBtnActive: {
+    backgroundColor: C.segmentActiveBg,
+    borderWidth: 1,
+    borderColor: C.segmentActiveBorder,
+  },
+  segmentText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: C.segmentText,
+  },
+  segmentTextActive: {
+    color: C.primary,
+    fontWeight: '700',
+  },
+  fieldWrapper: {
+    gap: 4,
+  },
+  fieldLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: C.textSecondary,
+    letterSpacing: 0.3,
+  },
   input: {
     backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: C.inputBorder,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 14,
+    color: C.onSurface,
   },
   paletteGrid: {
     flexDirection: 'row',
@@ -225,7 +299,7 @@ const panelStyles = StyleSheet.create({
   },
   paletteName: {
     marginTop: 4,
-    color: '#64748B',
+    color: C.textSecondary,
     fontSize: 10,
   },
 });

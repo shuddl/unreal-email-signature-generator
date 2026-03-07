@@ -56,33 +56,47 @@ jest.mock('react-native-safe-area-context', () => {
 import BrandKitScreen from '../../app/org/brand-kit';
 
 describe('BrandKitScreen', () => {
-  it('renders the header with Brand Kit title', () => {
+  it('renders the header with BRAND KIT title', () => {
     const { getByText } = render(<BrandKitScreen />);
-    expect(getByText('Brand Kit')).toBeTruthy();
+    expect(getByText('BRAND KIT')).toBeTruthy();
   });
 
-  it('renders required and prohibited block sections', () => {
+  it('renders BRAND COLORS section label', () => {
     const { getByText } = render(<BrandKitScreen />);
-    expect(getByText('Required Blocks')).toBeTruthy();
-    expect(getByText('Prohibited Blocks')).toBeTruthy();
+    expect(getByText('BRAND COLORS')).toBeTruthy();
   });
 
-  it('renders toggle switches for banner approval and custom CTA', () => {
-    const { getByText, getAllByRole } = render(<BrandKitScreen />);
-    expect(getByText('Banner Approval Required')).toBeTruthy();
-    expect(getByText('Allow Custom CTAs')).toBeTruthy();
-    const switches = getAllByRole('switch');
-    expect(switches.length).toBe(2);
+  it('renders FONTS section label', () => {
+    const { getByText } = render(<BrandKitScreen />);
+    expect(getByText('FONTS')).toBeTruthy();
   });
 
   it('renders Save Brand Kit button', () => {
     const { getByText } = render(<BrandKitScreen />);
-    expect(getByText('Save Brand Kit')).toBeTruthy();
+    expect(getByText('SAVE BRAND KIT')).toBeTruthy();
   });
 
-  it('renders color and font input sections', () => {
+  it('renders font names from brandKit as list items (uppercased)', () => {
     const { getByText } = render(<BrandKitScreen />);
-    expect(getByText('Primary Colors')).toBeTruthy();
-    expect(getByText('Allowed Fonts')).toBeTruthy();
+    expect(getByText('ARIAL')).toBeTruthy();
+    expect(getByText('HELVETICA')).toBeTruthy();
+  });
+
+  it('renders color swatches for each hex value in allowedColors.primary', () => {
+    const { getAllByLabelText } = render(<BrandKitScreen />);
+    const swatches = getAllByLabelText(/Brand color:/);
+    expect(swatches.length).toBe(1);
+    expect(swatches[0].props.accessibilityLabel).toBe('Brand color: #6C63FF');
+  });
+
+  it('renders input fields for colors and fonts', () => {
+    const { getByLabelText } = render(<BrandKitScreen />);
+    expect(getByLabelText('Primary brand colors')).toBeTruthy();
+    expect(getByLabelText('Allowed fonts')).toBeTruthy();
+  });
+
+  it('renders ADD COLOR button', () => {
+    const { getByText } = render(<BrandKitScreen />);
+    expect(getByText('ADD COLOR')).toBeTruthy();
   });
 });

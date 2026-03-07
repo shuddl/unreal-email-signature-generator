@@ -140,10 +140,37 @@ export type IntegrationConfig =
   | CalendarConfig
   | EnrichmentConfig;
 
+// ─── OAuth Types ────────────────────────────────────────────────────────────
+
+export interface OAuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  /** ISO 8601 timestamp when the access token expires */
+  expiresAt: string;
+  /** Salesforce only — instance base URL (e.g. https://myorg.salesforce.com) */
+  instanceUrl?: string;
+}
+
 export interface CrmConfig {
-  apiKey: string;
+  /** Legacy API key auth — kept as fallback */
+  apiKey?: string;
+  /** OAuth token set — preferred over apiKey when present */
+  oauthTokens?: OAuthTokens;
   instanceUrl?: string;
   syncEvents: ('open' | 'click' | 'cta_click')[];
+  /** Which contact field to use for lookup (default: email) */
+  contactEmailField?: string;
+}
+
+// ─── CRM Event ──────────────────────────────────────────────────────────────
+
+export interface CRMEvent {
+  type: 'open' | 'click';
+  signatureId: string;
+  /** Recipient email for contact lookup in the CRM */
+  recipientEmail?: string;
+  timestamp: string;
+  linkUrl?: string;
 }
 
 export interface SlackConfig {

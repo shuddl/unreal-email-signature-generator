@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, ScrollView, StyleSheet, Alert } from 'react-native';
-import {
-  Text,
-  Card,
-  Button,
-  Chip,
-  Appbar,
-  ActivityIndicator,
-  Snackbar,
-  Divider,
-  useTheme,
-} from 'react-native-paper';
+import { View, ScrollView, StyleSheet, Alert, ActivityIndicator, Pressable, Image } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useBannerStore } from '../../lib/stores/banners';
 import { useSignatureStore } from '../../lib/stores/signatures';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Divider } from '../../components/ui/Divider';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { Text } from '../../components/ui/Text';
+import { Stat } from '../../components/ui/Stat';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function BannerDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const theme = useTheme();
   const {
     banners,
     loadBanners,
@@ -45,7 +40,7 @@ export default function BannerDetailScreen() {
     ? banners.find((b) => b.abTestId === banner.abTestId && b.id !== banner.id)
     : null;
 
-  // Find eligible banners for starting a new A/B test (active, not already in a test, same user)
+  // Find eligible banners for starting a new A/B test (active, not already in a test)
   const abCandidates = banner
     ? banners.filter((b) => b.id !== banner.id && !b.abTestId && b.isActive)
     : [];
@@ -112,9 +107,13 @@ export default function BannerDetailScreen() {
 
   if (!banner) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <ScreenHeader title="BANNER" showBack={true} />
+        <Divider />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.fg} />
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -122,208 +121,269 @@ export default function BannerDetailScreen() {
     banner.impressions > 0 ? ((banner.clicks / banner.impressions) * 100).toFixed(1) : '0';
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Banner Detail" />
-      </Appbar.Header>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScreenHeader title="BANNER" showBack={true} />
+      <Divider />
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Card style={styles.imageCard} mode="outlined">
-          <Card.Cover source={{ uri: banner.imageUrl }} style={styles.cover} />
-        </Card>
 
-        <Text variant="titleMedium" style={styles.prompt}>
-          {banner.prompt}
-        </Text>
+        {/* Banner image */}
+        {banner.imageUrl ? (
+          <Image
+            source={{ uri: banner.imageUrl }}
+            style={styles.bannerImage}
+            resizeMode="cover"
+            accessibilityLabel="Banner image"
+          />
+        ) : null}
 
-        <View style={styles.metaRow}>
-          <Chip>{banner.dimensions}</Chip>
-          <Chip>{banner.stylePreset}</Chip>
-          <Chip icon={banner.isActive ? 'check-circle' : 'close-circle'}>
-            {banner.isActive ? 'Active' : 'Inactive'}
-          </Chip>
-          {banner.abVariant && (
-            <Chip icon="ab-testing" mode="outlined">
-              Variant {banner.abVariant}
-            </Chip>
-          )}
+        <Divider />
+
+        {/* Prompt and meta */}
+        <View style={styles.section}>
+          <Text variant="title">{banner.prompt}</Text>
+          <View style={styles.metaRow}>
+            <Text variant="caption" color={colors.fgSecondary}>
+              {banner.dimensions.replace('x', ' × ')}
+            </Text>
+            <Text variant="caption" color={colors.fgSecondary}>
+              ·
+            </Text>
+            <Text variant="caption" color={colors.fgSecondary}>
+              {banner.stylePreset.toUpperCase()}
+            </Text>
+            <Text variant="caption" color={colors.fgSecondary}>
+              ·
+            </Text>
+            <Text
+              variant="caption"
+              color={banner.isActive ? colors.coral : colors.fgSecondary}
+            >
+              {banner.isActive ? 'ACTIVE' : 'INACTIVE'}
+            </Text>
+            {banner.abVariant && (
+              <>
+                <Text variant="caption" color={colors.fgSecondary}>·</Text>
+                <Text variant="caption" color={colors.fgSecondary}>
+                  VARIANT {banner.abVariant}
+                </Text>
+              </>
+            )}
+          </View>
         </View>
 
+        <Divider />
+
+        {/* Stats row */}
         <View style={styles.statsRow}>
-          <View style={styles.stat}>
-            <Text variant="headlineMedium" style={{ color: theme.colors.primary }}>
-              {banner.impressions}
-            </Text>
-            <Text variant="labelSmall" style={{ color: theme.colors.secondary }}>
-              Impressions
-            </Text>
-          </View>
-          <View style={styles.stat}>
-            <Text variant="headlineMedium" style={{ color: theme.colors.primary }}>
-              {banner.clicks}
-            </Text>
-            <Text variant="labelSmall" style={{ color: theme.colors.secondary }}>
-              Clicks
-            </Text>
-          </View>
-          <View style={styles.stat}>
-            <Text variant="headlineMedium" style={{ color: theme.colors.primary }}>
-              {ctr}%
-            </Text>
-            <Text variant="labelSmall" style={{ color: theme.colors.secondary }}>
-              CTR
-            </Text>
-          </View>
+          <Stat value={banner.impressions} label="Impressions" />
+          <Stat value={banner.clicks} label="Clicks" />
+          <Stat value={`${ctr}%`} label="CTR" coral />
         </View>
 
-        {/* ── A/B Test Section ──────────────────────────────────────────────── */}
+        <Divider />
+
+        {/* A/B Test — active test comparison */}
         {banner.abTestId && abPartner && (
-          <>
-            <Divider style={styles.divider} />
-            <Text variant="titleMedium" style={styles.sectionTitle}>
-              A/B Test
+          <View style={styles.section}>
+            <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+              A/B TEST
             </Text>
-            <Card style={styles.abCard} mode="outlined">
-              <Card.Content>
-                <View style={styles.abCompare}>
-                  <View style={styles.abSide}>
-                    <Chip mode="outlined" selected>
-                      Variant {banner.abVariant}
-                    </Chip>
-                    <Text variant="bodySmall">{banner.impressions} imp</Text>
-                    <Text variant="bodySmall">{ctr}% CTR</Text>
-                  </View>
-                  <Text variant="titleLarge" style={styles.abVs}>
-                    vs
+            <Card padding={spacing.md} style={styles.abCard}>
+              <View style={styles.abCompare}>
+                <View style={styles.abSide}>
+                  <Text variant="caption" color={colors.coral}>
+                    VARIANT {banner.abVariant}
                   </Text>
-                  <View style={styles.abSide}>
-                    <Chip mode="outlined">Variant {abPartner.abVariant}</Chip>
-                    <Text variant="bodySmall">{abPartner.impressions} imp</Text>
-                    <Text variant="bodySmall">
-                      {abPartner.impressions > 0
-                        ? ((abPartner.clicks / abPartner.impressions) * 100).toFixed(1)
-                        : '0'}
-                      % CTR
-                    </Text>
-                  </View>
+                  <Text variant="body">{banner.impressions} imp</Text>
+                  <Text variant="body">{ctr}% CTR</Text>
                 </View>
-              </Card.Content>
+                <Text variant="title" color={colors.fgSecondary}>VS</Text>
+                <View style={styles.abSide}>
+                  <Text variant="caption" color={colors.fgSecondary}>
+                    VARIANT {abPartner.abVariant}
+                  </Text>
+                  <Text variant="body">{abPartner.impressions} imp</Text>
+                  <Text variant="body">
+                    {abPartner.impressions > 0
+                      ? ((abPartner.clicks / abPartner.impressions) * 100).toFixed(1)
+                      : '0'}
+                    % CTR
+                  </Text>
+                </View>
+              </View>
             </Card>
             <Button
-              mode="contained"
+              label={isResolving ? 'CHECKING...' : 'CHECK FOR WINNER'}
               onPress={handleResolveWinner}
-              loading={isResolving}
+              mode="ghost"
               disabled={isResolving}
-              style={styles.resolveBtn}
-              icon="trophy"
-            >
-              Check for Winner
-            </Button>
-          </>
+            />
+          </View>
         )}
 
-        {/* ── Start A/B Test ────────────────────────────────────────────────── */}
+        {/* A/B Test — start new test */}
         {!banner.abTestId && abCandidates.length > 0 && (
           <>
-            <Divider style={styles.divider} />
-            <Text variant="titleMedium" style={styles.sectionTitle}>
-              Start A/B Test
-            </Text>
-            <Text variant="bodySmall" style={styles.abHelp}>
-              Choose a banner to test against this one. Traffic will be split 50/50.
-            </Text>
-            <View style={styles.chipRow}>
-              {abCandidates.map((candidate) => (
-                <Chip
-                  key={candidate.id}
-                  onPress={() => handleCreateABTest(candidate.id)}
-                  icon="ab-testing"
-                  style={styles.sigChip}
-                >
-                  {candidate.prompt.slice(0, 30)}
-                  {candidate.prompt.length > 30 ? '...' : ''}
-                </Chip>
-              ))}
+            <Divider />
+            <View style={styles.section}>
+              <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+                START A/B TEST
+              </Text>
+              <Text variant="body" color={colors.fgSecondary}>
+                Choose a banner to test against this one. Traffic will be split 50/50.
+              </Text>
+              <View style={styles.chipRow}>
+                {abCandidates.map((candidate) => (
+                  <Pressable
+                    key={candidate.id}
+                    onPress={() => handleCreateABTest(candidate.id)}
+                    style={styles.chip}
+                    accessibilityRole="button"
+                  >
+                    <Text variant="caption" color={colors.fg}>
+                      {candidate.prompt.slice(0, 30)}
+                      {candidate.prompt.length > 30 ? '...' : ''}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           </>
         )}
 
+        {/* Assign to Signature */}
         {signatures.length > 0 && (
           <>
-            <Divider style={styles.divider} />
-            <Text variant="titleMedium" style={styles.sectionTitle}>
-              Assign to Signature
-            </Text>
-            <View style={styles.chipRow}>
-              {signatures.map((sig) => (
-                <Chip
-                  key={sig.id}
-                  selected={banner.signatureId === sig.id}
-                  onPress={() => handleAssign(sig.id)}
-                  style={styles.sigChip}
-                >
-                  {sig.name}
-                </Chip>
-              ))}
+            <Divider />
+            <View style={styles.section}>
+              <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+                ASSIGN TO SIGNATURE
+              </Text>
+              <View style={styles.chipRow}>
+                {signatures.map((sig) => (
+                  <Pressable
+                    key={sig.id}
+                    onPress={() => handleAssign(sig.id)}
+                    style={[
+                      styles.chip,
+                      banner.signatureId === sig.id && styles.chipSelected,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={sig.name}
+                  >
+                    <Text
+                      variant="caption"
+                      color={banner.signatureId === sig.id ? colors.bg : colors.fg}
+                    >
+                      {sig.name.toUpperCase()}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           </>
         )}
 
+        {/* Snackbar substitute — inline feedback */}
+        {snackbar && (
+          <Pressable onPress={() => setSnackbar(null)} style={styles.snackbar}>
+            <Text variant="caption" color={colors.bg}>
+              {snackbar.toUpperCase()}
+            </Text>
+          </Pressable>
+        )}
+
+        <Divider />
+
+        {/* Actions */}
         <View style={styles.actions}>
-          <Button mode="outlined" onPress={handleToggle} style={styles.actionBtn}>
-            {banner.isActive ? 'Deactivate' : 'Activate'}
-          </Button>
           <Button
-            mode="outlined"
+            label={banner.isActive ? 'DEACTIVATE' : 'ACTIVATE'}
+            onPress={handleToggle}
+            mode="ghost"
+          />
+          <Button
+            label="DELETE BANNER"
             onPress={handleDelete}
-            textColor={theme.colors.error}
-            style={styles.actionBtn}
-          >
-            Delete
-          </Button>
+            mode="destructive"
+          />
         </View>
       </ScrollView>
-
-      <Snackbar visible={!!snackbar} onDismiss={() => setSnackbar(null)} duration={3000}>
-        {snackbar}
-      </Snackbar>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  imageCard: { marginBottom: spacing.md, borderRadius: borderRadius.md },
-  cover: {
-    height: 200,
-    borderRadius: borderRadius.md,
+  container: {
+    flex: 1,
+    backgroundColor: colors.bg,
   },
-  prompt: { marginBottom: spacing.sm },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: {
+    paddingBottom: spacing.xxl,
+  },
+  bannerImage: {
+    width: '100%',
+    height: 200,
+  },
+  section: {
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  sectionLabel: {
+    letterSpacing: 1.5,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    alignItems: 'center',
+  },
   statsRow: {
     flexDirection: 'row',
-    gap: spacing.lg,
-    marginBottom: spacing.md,
-    paddingVertical: spacing.md,
+    padding: spacing.lg,
+    gap: spacing.xl,
   },
-  stat: { alignItems: 'center' },
-  divider: { marginVertical: spacing.md },
-  sectionTitle: { marginBottom: spacing.sm },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.lg },
-  sigChip: { marginBottom: spacing.xs },
-  actions: { gap: spacing.sm, marginTop: spacing.md },
-  actionBtn: { borderRadius: borderRadius.md },
-  abCard: { marginBottom: spacing.md },
+  abCard: {
+    gap: spacing.sm,
+  },
   abCompare: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
   },
-  abSide: { alignItems: 'center', gap: spacing.xs },
-  abVs: { color: '#94A3B8', marginHorizontal: spacing.sm },
-  abHelp: { color: '#64748B', marginBottom: spacing.sm },
-  resolveBtn: { borderRadius: borderRadius.md },
+  abSide: {
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  chip: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+  },
+  chipSelected: {
+    backgroundColor: colors.fg,
+    borderColor: colors.fg,
+  },
+  snackbar: {
+    margin: spacing.lg,
+    backgroundColor: colors.fg,
+    padding: spacing.md,
+    alignItems: 'center',
+  },
+  actions: {
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
 });

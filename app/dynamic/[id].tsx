@@ -1,26 +1,30 @@
 import { useCallback, useState } from 'react';
-import { View, ScrollView, StyleSheet, Alert } from 'react-native';
-import { Text, Button, Chip, Appbar, Card, Menu, useTheme } from 'react-native-paper';
+import { View, ScrollView, StyleSheet, Alert, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { DYNAMIC_BLOCK_TYPES } from '../../lib/types/dynamic-block';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Divider } from '../../components/ui/Divider';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { Text } from '../../components/ui/Text';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function DynamicBlockDetailScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { blocks, deleteBlock, assignToSignature } = useDynamicBlockStore();
   const { signatures } = useSignatureStore();
-  const [menuVisible, setMenuVisible] = useState(false);
+  const [assignMenuOpen, setAssignMenuOpen] = useState(false);
 
   const block = blocks.find((b) => b.id === id);
 
   const handleAssign = useCallback(
     async (signatureId: string | null) => {
       if (!block) return;
-      setMenuVisible(false);
+      setAssignMenuOpen(false);
       await assignToSignature(block.id, signatureId);
     },
     [block, assignToSignature]
@@ -43,12 +47,18 @@ export default function DynamicBlockDetailScreen() {
 
   if (!block) {
     return (
-      <View style={styles.centered}>
-        <Text variant="headlineSmall">Not Found</Text>
-        <Text variant="bodyMedium" style={{ color: theme.colors.secondary }}>
-          This dynamic block does not exist.
-        </Text>
-      </View>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <ScreenHeader title="DYNAMIC BLOCK" showBack={true} />
+        <Divider />
+        <View style={styles.centered}>
+          <Text variant="headline" color={colors.fg}>
+            NOT FOUND
+          </Text>
+          <Text variant="body" color={colors.fgSecondary}>
+            This dynamic block does not exist.
+          </Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -56,112 +66,180 @@ export default function DynamicBlockDetailScreen() {
     DYNAMIC_BLOCK_TYPES.find((t) => t.value === block.blockType)?.label ?? block.blockType;
   const config = block.config as Record<string, unknown>;
 
+  const linkedSig = signatures.find((s) => s.id === block.signatureId);
+
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Dynamic Block" />
-      </Appbar.Header>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScreenHeader title="DYNAMIC BLOCK" showBack={true} />
+      <Divider />
 
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.chipRow}>
-          <Chip icon="shape">{typeLabel}</Chip>
-          <Chip icon="timer-sand">TTL: {block.cacheTtl}s</Chip>
+
+        {/* Block type badge */}
+        <View style={styles.typeBadge}>
+          <Text variant="caption" color={colors.coral} style={styles.typeText}>
+            {typeLabel.toUpperCase()}
+          </Text>
+          <Text variant="caption" color={colors.fgSecondary}>
+            TTL: {block.cacheTtl}S
+          </Text>
         </View>
 
-        <Card style={styles.card} mode="outlined">
-          <Card.Title title="Configuration" />
-          <Card.Content>
+        <Divider />
+
+        {/* Configuration */}
+        <View style={styles.section}>
+          <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+            CONFIGURATION
+          </Text>
+          <Card padding={spacing.md}>
             {Object.entries(config).map(([key, value]) => (
               <View key={key} style={styles.configRow}>
-                <Text variant="bodySmall" style={{ color: theme.colors.secondary }}>
-                  {key}
+                <Text variant="caption" color={colors.fgSecondary}>
+                  {key.toUpperCase()}
                 </Text>
-                <Text variant="bodyMedium" numberOfLines={2}>
+                <Text variant="body" numberOfLines={2}>
                   {String(value)}
                 </Text>
               </View>
             ))}
-          </Card.Content>
-        </Card>
+          </Card>
+        </View>
 
-        <Card style={styles.card} mode="outlined">
-          <Card.Title title="Signature" />
-          <Card.Content>
-            {block.signatureId ? (
-              <Chip icon="link" style={styles.signatureChip}>
-                {signatures.find((s) => s.id === block.signatureId)?.name ?? 'Linked'}
-              </Chip>
-            ) : (
-              <Text variant="bodyMedium" style={{ color: theme.colors.secondary }}>
-                Not linked to any signature
-              </Text>
-            )}
-            <Menu
-              visible={menuVisible}
-              onDismiss={() => setMenuVisible(false)}
-              anchor={
-                <Button
-                  mode="outlined"
-                  onPress={() => setMenuVisible(true)}
-                  style={styles.assignBtn}
-                >
-                  {block.signatureId ? 'Change Signature' : 'Assign to Signature'}
-                </Button>
-              }
-            >
-              {block.signatureId && <Menu.Item title="Unlink" onPress={() => handleAssign(null)} />}
+        <Divider />
+
+        {/* Signature link */}
+        <View style={styles.section}>
+          <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+            LINKED SIGNATURE
+          </Text>
+
+          {linkedSig ? (
+            <Text variant="body">{linkedSig.name}</Text>
+          ) : (
+            <Text variant="body" color={colors.fgSecondary}>
+              Not linked to any signature
+            </Text>
+          )}
+
+          {/* Assign toggle */}
+          <Pressable
+            onPress={() => setAssignMenuOpen((v) => !v)}
+            style={styles.assignToggle}
+            accessibilityRole="button"
+          >
+            <Text variant="caption" color={colors.coral}>
+              {block.signatureId ? 'CHANGE SIGNATURE' : 'ASSIGN TO SIGNATURE'}
+            </Text>
+          </Pressable>
+
+          {assignMenuOpen && (
+            <Card padding={spacing.sm} style={styles.assignMenu}>
+              {block.signatureId && (
+                <>
+                  <Pressable
+                    onPress={() => handleAssign(null)}
+                    style={styles.menuItem}
+                    accessibilityRole="button"
+                  >
+                    <Text variant="body" color={colors.coral}>
+                      Unlink
+                    </Text>
+                  </Pressable>
+                  <Divider />
+                </>
+              )}
               {signatures.map((sig) => (
-                <Menu.Item key={sig.id} title={sig.name} onPress={() => handleAssign(sig.id)} />
+                <Pressable
+                  key={sig.id}
+                  onPress={() => handleAssign(sig.id)}
+                  style={styles.menuItem}
+                  accessibilityRole="button"
+                >
+                  <Text
+                    variant="body"
+                    color={sig.id === block.signatureId ? colors.coral : colors.fg}
+                  >
+                    {sig.name}
+                  </Text>
+                </Pressable>
               ))}
-              {signatures.length === 0 && <Menu.Item title="No signatures yet" disabled />}
-            </Menu>
-          </Card.Content>
-        </Card>
+              {signatures.length === 0 && (
+                <Text variant="caption" color={colors.fgSecondary} style={styles.menuItem}>
+                  NO SIGNATURES YET
+                </Text>
+              )}
+            </Card>
+          )}
+        </View>
 
-        <Button
-          mode="contained"
-          onPress={() => router.push(`/dynamic/edit?id=${block.id}`)}
-          style={styles.editButton}
-        >
-          Edit Block
-        </Button>
+        <Divider />
 
-        <Button
-          mode="outlined"
-          onPress={handleDelete}
-          textColor={theme.colors.error}
-          style={styles.deleteButton}
-        >
-          Delete Block
-        </Button>
+        {/* Actions */}
+        <View style={styles.actions}>
+          <Button
+            label="EDIT BLOCK"
+            onPress={() => router.push(`/dynamic/edit?id=${block.id}`)}
+            mode="ghost"
+          />
+          <Button
+            label="DELETE BLOCK"
+            onPress={handleDelete}
+            mode="destructive"
+          />
+        </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.lg,
-  },
-  content: { padding: spacing.md, paddingBottom: 80 },
-  chipRow: {
-    flexDirection: 'row',
     gap: spacing.sm,
-    marginBottom: spacing.md,
   },
-  card: { marginBottom: spacing.md, borderRadius: borderRadius.md },
-  configRow: { marginBottom: spacing.sm },
-  signatureChip: { marginBottom: spacing.sm },
-  assignBtn: { marginTop: spacing.sm },
-  editButton: { marginTop: spacing.md, borderRadius: borderRadius.md },
-  deleteButton: {
-    marginTop: spacing.sm,
-    borderColor: '#EF4444',
-    borderRadius: borderRadius.md,
+  content: {
+    paddingBottom: spacing.xxl,
+  },
+  typeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    padding: spacing.lg,
+  },
+  typeText: {
+    letterSpacing: 2,
+  },
+  section: {
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  sectionLabel: {
+    letterSpacing: 1.5,
+  },
+  configRow: {
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  assignToggle: {
+    paddingVertical: spacing.xs,
+  },
+  assignMenu: {
+    gap: 0,
+  },
+  menuItem: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+  },
+  actions: {
+    padding: spacing.lg,
+    gap: spacing.sm,
   },
 });

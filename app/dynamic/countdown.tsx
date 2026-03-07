@@ -1,9 +1,24 @@
-import { useState, useCallback } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
-import { Text, TextInput, Button, Appbar, ActivityIndicator, Snackbar } from 'react-native-paper';
+import { useState, useCallback, useMemo } from 'react';
+import { View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Divider } from '../../components/ui/Divider';
+import { Input } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
+import { Text } from '../../components/ui/Text';
+import { Stat } from '../../components/ui/Stat';
+import { colors, spacing } from '../../lib/constants/design';
+
+function getDaysRemaining(isoDate: string): number | null {
+  const target = new Date(isoDate);
+  if (isNaN(target.getTime())) return null;
+  const now = new Date();
+  const diff = target.getTime() - now.getTime();
+  if (diff < 0) return 0;
+  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+}
 
 export default function CountdownScreen() {
   const router = useRouter();
@@ -16,6 +31,9 @@ export default function CountdownScreen() {
   const [textColor, setTextColor] = useState('#FFFFFF');
   const [accentColor, setAccentColor] = useState('#3B82F6');
   const [error, setError] = useState<string | null>(null);
+
+  // Live preview of days remaining from the entered date
+  const daysRemaining = useMemo(() => getDaysRemaining(targetDate), [targetDate]);
 
   const handleCreate = useCallback(async () => {
     if (!targetDate.trim()) return;
@@ -51,118 +69,125 @@ export default function CountdownScreen() {
   ]);
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Create Countdown" />
-      </Appbar.Header>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScreenHeader title="COUNTDOWN" showBack={true} />
+      <Divider />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Target Date
-        </Text>
-        <TextInput
-          mode="outlined"
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+
+        {/* Live preview stat — coral label as the one accent element */}
+        {daysRemaining !== null && (
+          <>
+            <View style={styles.statRow}>
+              <Stat
+                value={daysRemaining === 0 ? 'NOW' : String(daysRemaining)}
+                label={daysRemaining === 0 ? 'Expired' : 'Days remaining'}
+                coral
+              />
+            </View>
+            <Divider />
+          </>
+        )}
+
+        <Input
+          label="Target Date (ISO 8601)"
           placeholder="2026-03-15T00:00:00Z"
           value={targetDate}
           onChangeText={setTargetDate}
           autoCapitalize="none"
-          style={styles.input}
+          autoCorrect={false}
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Label
-        </Text>
-        <TextInput
-          mode="outlined"
+        <Input
+          label="Label"
           placeholder="e.g., Product Launch"
           value={label}
           onChangeText={setLabel}
-          style={styles.input}
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Expired Text
-        </Text>
-        <TextInput
-          mode="outlined"
+        <Input
+          label="Expired Text"
           placeholder="LIVE NOW"
           value={expiredText}
           onChangeText={setExpiredText}
-          style={styles.input}
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Colors
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          COLORS
         </Text>
-        <TextInput
-          mode="outlined"
+
+        <Input
           label="Background"
           placeholder="#1E293B"
           value={backgroundColor}
           onChangeText={setBackgroundColor}
           autoCapitalize="none"
-          style={styles.input}
+          autoCorrect={false}
         />
-        <TextInput
-          mode="outlined"
+
+        <Input
           label="Text"
           placeholder="#FFFFFF"
           value={textColor}
           onChangeText={setTextColor}
           autoCapitalize="none"
-          style={styles.input}
+          autoCorrect={false}
         />
-        <TextInput
-          mode="outlined"
+
+        <Input
           label="Accent"
           placeholder="#3B82F6"
           value={accentColor}
           onChangeText={setAccentColor}
           autoCapitalize="none"
-          style={styles.input}
+          autoCorrect={false}
         />
 
-        <Button
-          mode="contained"
-          onPress={handleCreate}
-          disabled={!targetDate.trim() || isLoading}
-          style={styles.createBtn}
-          contentStyle={styles.createBtnContent}
-        >
-          {isLoading ? 'Creating...' : 'Create Countdown'}
-        </Button>
+        {error && (
+          <Text variant="caption" color={colors.coral}>
+            {error}
+          </Text>
+        )}
 
         {isLoading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" />
-            <Text variant="bodySmall" style={styles.loadingText}>
-              Creating countdown...
+          <View style={styles.loadingRow}>
+            <ActivityIndicator size="small" color={colors.fg} />
+            <Text variant="caption" color={colors.fgSecondary}>
+              CREATING COUNTDOWN...
             </Text>
           </View>
         )}
-      </ScrollView>
 
-      <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
-        {error}
-      </Snackbar>
-    </View>
+        <Button
+          label={isLoading ? 'CREATING...' : 'SAVE COUNTDOWN'}
+          onPress={handleCreate}
+          mode="primary"
+          disabled={!targetDate.trim() || isLoading}
+        />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  sectionTitle: { marginTop: spacing.md, marginBottom: spacing.sm },
-  input: { marginBottom: spacing.sm },
-  createBtn: { marginTop: spacing.lg, borderRadius: borderRadius.md },
-  createBtnContent: { paddingVertical: spacing.xs },
-  loadingContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    padding: spacing.lg,
+    gap: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  statRow: {
+    paddingVertical: spacing.lg,
+  },
+  sectionLabel: {
+    letterSpacing: 1.5,
+  },
+  loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
     gap: spacing.sm,
   },
-  loadingText: { color: '#64748B' },
 });

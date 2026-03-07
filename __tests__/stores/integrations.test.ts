@@ -212,4 +212,80 @@ describe('IntegrationStore', () => {
       expect(updated.errorMessage).toBe('Invalid API key');
     });
   });
+
+  describe('autoEnrichContact', () => {
+    it('calls enrich-contact when an active autoEnrich integration exists', async () => {
+      useIntegrationStore.setState({
+        integrations: [
+          {
+            id: 'linkedin-1',
+            provider: 'linkedin',
+            status: 'active',
+            config: { apiKey: 'test-key', autoEnrich: true } as any,
+            lastSyncAt: null,
+            errorMessage: null,
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      });
+
+      mockInvoke.mockResolvedValue({ data: { success: true }, error: null });
+
+      await useIntegrationStore.getState().autoEnrichContact('contact@example.com');
+
+      expect(mockInvoke).toHaveBeenCalledWith('enrich-contact', {
+        body: { recipientEmail: 'contact@example.com' },
+      });
+    });
+
+    it('does not call edge function when autoEnrich is false', async () => {
+      useIntegrationStore.setState({
+        integrations: [
+          {
+            id: 'linkedin-1',
+            provider: 'linkedin',
+            status: 'active',
+            config: { apiKey: 'test-key', autoEnrich: false } as any,
+            lastSyncAt: null,
+            errorMessage: null,
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      });
+
+      await useIntegrationStore.getState().autoEnrichContact('contact@example.com');
+
+      expect(mockInvoke).not.toHaveBeenCalled();
+    });
+
+    it('does not call edge function when no enrichment integrations exist', async () => {
+      useIntegrationStore.setState({ integrations: [] });
+
+      await useIntegrationStore.getState().autoEnrichContact('contact@example.com');
+
+      expect(mockInvoke).not.toHaveBeenCalled();
+    });
+
+    it('does not throw when the edge function fails', async () => {
+      useIntegrationStore.setState({
+        integrations: [
+          {
+            id: 'clearbit-1',
+            provider: 'clearbit',
+            status: 'active',
+            config: { apiKey: 'test-key', autoEnrich: true } as any,
+            lastSyncAt: null,
+            errorMessage: null,
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      });
+
+      mockInvoke.mockRejectedValue(new Error('Network error'));
+
+      await expect(
+        useIntegrationStore.getState().autoEnrichContact('contact@example.com'),
+      ).resolves.toBeUndefined();
+    });
+  });
 });

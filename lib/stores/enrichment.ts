@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
 import type { EnrichmentResult } from '../types/enrichment';
 
@@ -23,7 +24,17 @@ export const useEnrichmentStore = create<EnrichmentStore>((set) => ({
     });
 
     if (error) {
-      set({ isLoading: false, error: error.message, result: null });
+      // Try to extract the real error message from the edge function response body
+      let message = error.message;
+      if (error instanceof FunctionsHttpError) {
+        try {
+          const body = await error.context.json();
+          if (body?.error) message = body.error;
+        } catch {
+          // JSON parse failed — fall back to the generic message
+        }
+      }
+      set({ isLoading: false, error: message, result: null });
       return;
     }
 

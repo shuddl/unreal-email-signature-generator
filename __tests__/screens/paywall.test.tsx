@@ -2,26 +2,62 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import PaywallScreen from '../../app/paywall/index';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn() }) }));
+const mockBack = jest.fn();
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaView: ({ children }: any) => children,
 }));
+
+const mockSetPlan = jest.fn();
+const mockSyncWithRevenueCat = jest.fn();
 jest.mock('../../lib/stores/plan', () => ({
-  usePlanStore: () => ({ plan: 'free' }),
+  usePlanStore: () => ({
+    plan: 'free',
+    setPlan: mockSetPlan,
+    syncWithRevenueCat: mockSyncWithRevenueCat,
+  }),
+}));
+
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    getOfferings: jest.fn().mockResolvedValue({ current: null }),
+    getCustomerInfo: jest.fn(),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn(),
+  },
+}));
+
+jest.mock('../../lib/services/revenuecat', () => ({
+  initRevenueCat: jest.fn().mockResolvedValue(false),
+  isRevenueCatConfigured: jest.fn().mockReturnValue(false),
+  getOfferings: jest.fn().mockResolvedValue(null),
+}));
+
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { extra: {} } },
 }));
 
 describe('PaywallScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('renders the header', () => {
     const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Choose Your Plan')).toBeTruthy();
+    expect(getByText('UPGRADE')).toBeTruthy();
   });
 
   it('renders all four plan tiers', () => {
     const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Free')).toBeTruthy();
-    expect(getByText('Pro')).toBeTruthy();
-    expect(getByText('Business')).toBeTruthy();
-    expect(getByText('Enterprise')).toBeTruthy();
+    expect(getByText('FREE')).toBeTruthy();
+    expect(getByText('PRO')).toBeTruthy();
+    expect(getByText('BUSINESS')).toBeTruthy();
+    expect(getByText('ENTERPRISE')).toBeTruthy();
   });
 
   it('shows prices for each tier', () => {
@@ -29,31 +65,47 @@ describe('PaywallScreen', () => {
     expect(getByText('$0')).toBeTruthy();
     expect(getByText('$9.99')).toBeTruthy();
     expect(getByText('$24.99')).toBeTruthy();
-    expect(getByText('Custom')).toBeTruthy();
+    expect(getByText('CUSTOM')).toBeTruthy();
   });
 
-  it('shows Current chip for the active plan', () => {
-    const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Current')).toBeTruthy();
-  });
-
-  it('shows Most Popular chip on Pro tier', () => {
-    const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Most Popular')).toBeTruthy();
-  });
-
-  it('shows Upgrade buttons for paid tiers', () => {
+  it('shows CURRENT PLAN label for the active plan', () => {
     const { getAllByText } = render(<PaywallScreen />);
-    expect(getAllByText('Upgrade')).toHaveLength(2);
+    expect(getAllByText('CURRENT PLAN')[0]).toBeTruthy();
   });
 
-  it('shows Contact Sales for Enterprise', () => {
+  it('renders the period label for Pro tier', () => {
     const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Contact Sales')).toBeTruthy();
+    expect(getByText('/ MO')).toBeTruthy();
+  });
+
+  it('renders the CTA button for the current plan', () => {
+    const { getAllByText } = render(<PaywallScreen />);
+    // The CTA button label when selected plan matches current plan
+    expect(getAllByText('CURRENT PLAN')[0]).toBeTruthy();
+  });
+
+  it('renders feature list items', () => {
+    const { getByText } = render(<PaywallScreen />);
+    expect(getByText('— 1 signature')).toBeTruthy();
+    expect(getByText('— Unlimited signatures')).toBeTruthy();
   });
 
   it('renders disclaimer text', () => {
     const { getByText } = render(<PaywallScreen />);
-    expect(getByText('Annual billing saves 20%. Cancel anytime. Prices in USD.')).toBeTruthy();
+    expect(getByText('ANNUAL BILLING SAVES 20%. CANCEL ANYTIME.')).toBeTruthy();
+  });
+
+  it('renders the tagline', () => {
+    const { getByText } = render(<PaywallScreen />);
+    expect(
+      getByText('Unlock premium features to supercharge your email signatures.')
+    ).toBeTruthy();
+  });
+
+  it('selecting a different plan updates the CTA label', () => {
+    const { getByText } = render(<PaywallScreen />);
+    // Press the PRO plan card
+    fireEvent.press(getByText('PRO'));
+    expect(getByText('START PRO')).toBeTruthy();
   });
 });

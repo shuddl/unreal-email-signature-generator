@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
-import { Text, TextInput, Button, Chip, Appbar, Snackbar, useTheme } from 'react-native-paper';
+import { View, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../lib/stores/campaigns';
 import {
@@ -10,59 +11,154 @@ import {
   type ScheduleType,
   type ScheduleRules,
 } from '../../lib/types/campaign';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import {
+  Text,
+  ScreenHeader,
+  Input,
+  Button,
+  Divider,
+} from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
+
+// ─── Inline option selector ───────────────────────────────────────────────────
+
+function OptionRow<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Array<{ value: T; label: string }>;
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={styles.optionSection}>
+      <Text variant="caption" color={colors.fgSecondary} style={styles.optionLabel}>
+        {label}
+      </Text>
+      <View style={styles.optionRow}>
+        {options.map((opt, i) => (
+          <View key={opt.value} style={styles.optionItem}>
+            {i > 0 && <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>}
+            <Pressable
+              onPress={() => onChange(opt.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: value === opt.value }}
+            >
+              <Text
+                variant="body"
+                color={value === opt.value ? colors.fg : colors.fgSecondary}
+              >
+                {opt.label.toUpperCase()}
+              </Text>
+            </Pressable>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// ─── Date field ───────────────────────────────────────────────────────────────
+
+function DateField({
+  label,
+  date,
+  show,
+  onToggle,
+  onChange,
+  minimumDate,
+}: {
+  label: string;
+  date: Date;
+  show: boolean;
+  onToggle: () => void;
+  onChange: (_event: DateTimePickerEvent, date?: Date) => void;
+  minimumDate?: Date;
+}) {
+  const formatted = date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).toUpperCase();
+
+  return (
+    <View style={styles.dateSection}>
+      <Text variant="caption" color={colors.fgSecondary} style={styles.optionLabel}>
+        {label}
+      </Text>
+      <Pressable onPress={onToggle} style={styles.dateField} accessibilityRole="button">
+        <Text variant="body">{formatted}</Text>
+        <Text variant="caption" color={colors.fgSecondary}>
+          {show ? 'CLOSE' : 'CHANGE'}
+        </Text>
+      </Pressable>
+      {show && (
+        <DateTimePicker
+          value={date}
+          mode="datetime"
+          display="spinner"
+          onChange={onChange}
+          minimumDate={minimumDate}
+        />
+      )}
+    </View>
+  );
+}
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
+
+const DAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 export default function CampaignCreateScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const { createCampaign } = useCampaignStore();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [contentType, setContentType] = useState<ContentType>('banner');
   const [scheduleType, setScheduleType] = useState<ScheduleType>('one_time');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5]); // Mon-Fri
+  const [startDate, setStartDate] = useState<Date>(new Date());
+  const [endDate, setEndDate] = useState<Date>(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000));
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showEndPicker, setShowEndPicker] = useState(false);
+  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5]);
   const [error, setError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
-  const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
   const toggleDay = useCallback((day: number) => {
-    setDaysOfWeek((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
+    setDaysOfWeek((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  }, []);
+
+  const onStartDateChange = useCallback((_event: DateTimePickerEvent, date?: Date) => {
+    if (date) setStartDate(date);
+  }, []);
+
+  const onEndDateChange = useCallback((_event: DateTimePickerEvent, date?: Date) => {
+    if (date) setEndDate(date);
   }, []);
 
   const buildScheduleRules = (): ScheduleRules => {
     switch (scheduleType) {
       case 'one_time':
-        return {
-          type: 'one_time',
-          startDate: startDate || new Date().toISOString(),
-          endDate: endDate || new Date(Date.now() + 7 * 86400000).toISOString(),
-        };
+        return { type: 'one_time', startDate: startDate.toISOString(), endDate: endDate.toISOString() };
       case 'recurring':
-        return {
-          type: 'recurring',
-          daysOfWeek,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
-        };
+        return { type: 'recurring', daysOfWeek, startDate: startDate.toISOString(), endDate: endDate.toISOString() };
       case 'rotating':
-        return {
-          type: 'rotating',
-          interval: 'weekly',
-          items: [],
-          startDate: startDate || undefined,
-        };
+        return { type: 'rotating', interval: 'weekly', items: [], startDate: startDate.toISOString() };
     }
   };
 
   const handleCreate = useCallback(async () => {
-    if (!name.trim()) return;
+    if (!name.trim()) { setError('NAME IS REQUIRED.'); return; }
     setIsCreating(true);
     setError(null);
-
     try {
       const id = await createCampaign({
         name: name.trim(),
@@ -72,169 +168,216 @@ export default function CampaignCreateScreen() {
         scheduleType,
         scheduleRules: buildScheduleRules(),
       });
-      router.replace(`/campaign/${id}`);
+      router.replace(`/campaign/${id}` as any);
     } catch (err: any) {
-      setError(err.message ?? 'Failed to create campaign');
+      setError((err.message ?? 'FAILED TO CREATE CAMPAIGN').toUpperCase());
     } finally {
       setIsCreating(false);
     }
-  }, [
-    name,
-    description,
-    contentType,
-    scheduleType,
-    startDate,
-    endDate,
-    daysOfWeek,
-    createCampaign,
-    router,
-  ]);
+  }, [name, description, contentType, scheduleType, startDate, endDate, daysOfWeek, createCampaign, router]);
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Create Campaign" />
-      </Appbar.Header>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Campaign Name
-        </Text>
-        <TextInput
-          mode="outlined"
-          placeholder="e.g., Holiday Sale 2026"
+    <SafeAreaView style={styles.safe}>
+      <ScreenHeader title="NEW CAMPAIGN" showBack={true} />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* ── Name ──────────────────────────────────────────────────────── */}
+        <Input
+          label="CAMPAIGN NAME"
           value={name}
           onChangeText={setName}
+          placeholder="e.g., HOLIDAY SALE 2026"
           maxLength={100}
-          style={styles.input}
+          returnKeyType="next"
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Description (optional)
-        </Text>
-        <TextInput
-          mode="outlined"
-          placeholder="What is this campaign about?"
+        <View style={styles.gap} />
+
+        {/* ── Description ───────────────────────────────────────────────── */}
+        <Input
+          label="DESCRIPTION (OPTIONAL)"
           value={description}
           onChangeText={setDescription}
+          placeholder="What is this campaign about?"
           multiline
           numberOfLines={2}
-          style={styles.input}
+          returnKeyType="done"
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Content Type
-        </Text>
-        <View style={styles.chipRow}>
-          {CONTENT_TYPES.map((ct) => (
-            <Chip
-              key={ct.value}
-              selected={contentType === ct.value}
-              onPress={() => setContentType(ct.value)}
-              style={styles.chip}
-            >
-              {ct.label}
-            </Chip>
-          ))}
-        </View>
+        <Divider />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Schedule Type
-        </Text>
-        <View style={styles.chipRow}>
-          {SCHEDULE_TYPES.map((st) => (
-            <Chip
-              key={st.value}
-              selected={scheduleType === st.value}
-              onPress={() => setScheduleType(st.value)}
-              style={styles.chip}
-            >
-              {st.label}
-            </Chip>
-          ))}
-        </View>
-        <Text variant="bodySmall" style={styles.scheduleHint}>
-          {SCHEDULE_TYPES.find((s) => s.value === scheduleType)?.description}
+        {/* ── Content type ──────────────────────────────────────────────── */}
+        <OptionRow
+          label="CONTENT TYPE"
+          options={CONTENT_TYPES.map((ct) => ({ value: ct.value, label: ct.label }))}
+          value={contentType}
+          onChange={setContentType}
+        />
+
+        <Divider />
+
+        {/* ── Schedule type ─────────────────────────────────────────────── */}
+        <OptionRow
+          label="SCHEDULE TYPE"
+          options={SCHEDULE_TYPES.map((st) => ({ value: st.value, label: st.label }))}
+          value={scheduleType}
+          onChange={setScheduleType}
+        />
+
+        {/* Schedule hint */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.hint}>
+          {SCHEDULE_TYPES.find((s) => s.value === scheduleType)?.description?.toUpperCase() ?? ''}
         </Text>
 
-        {/* Date inputs for one-time and recurring */}
+        {/* ── Date pickers ──────────────────────────────────────────────── */}
         {(scheduleType === 'one_time' || scheduleType === 'recurring') && (
           <>
-            <Text variant="titleMedium" style={styles.sectionTitle}>
-              Start Date (ISO)
-            </Text>
-            <TextInput
-              mode="outlined"
-              placeholder="2026-03-15T00:00:00Z"
-              value={startDate}
-              onChangeText={setStartDate}
-              autoCapitalize="none"
-              style={styles.input}
+            <Divider />
+            <DateField
+              label="SEND DATE"
+              date={startDate}
+              show={showStartPicker}
+              onToggle={() => setShowStartPicker((v) => !v)}
+              onChange={onStartDateChange}
+              minimumDate={new Date()}
             />
-
-            <Text variant="titleMedium" style={styles.sectionTitle}>
-              End Date (ISO)
-            </Text>
-            <TextInput
-              mode="outlined"
-              placeholder="2026-03-31T23:59:59Z"
-              value={endDate}
-              onChangeText={setEndDate}
-              autoCapitalize="none"
-              style={styles.input}
+            <DateField
+              label="END DATE"
+              date={endDate}
+              show={showEndPicker}
+              onToggle={() => setShowEndPicker((v) => !v)}
+              onChange={onEndDateChange}
+              minimumDate={startDate}
             />
           </>
         )}
 
-        {/* Day of week selector for recurring */}
+        {/* ── Active days (recurring only) ──────────────────────────────── */}
         {scheduleType === 'recurring' && (
           <>
-            <Text variant="titleMedium" style={styles.sectionTitle}>
-              Active Days
+            <Divider />
+            <Text variant="caption" color={colors.fgSecondary} style={styles.optionLabel}>
+              ACTIVE DAYS
             </Text>
-            <View style={styles.chipRow}>
+            <View style={styles.daysRow}>
               {DAY_LABELS.map((label, i) => (
-                <Chip
+                <Pressable
                   key={i}
-                  selected={daysOfWeek.includes(i)}
                   onPress={() => toggleDay(i)}
-                  style={styles.chip}
+                  style={[
+                    styles.dayBtn,
+                    daysOfWeek.includes(i) && styles.dayBtnActive,
+                  ]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: daysOfWeek.includes(i) }}
                 >
-                  {label}
-                </Chip>
+                  <Text
+                    variant="caption"
+                    color={daysOfWeek.includes(i) ? colors.coral : colors.fgSecondary}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
               ))}
             </View>
           </>
         )}
 
-        <Button
-          mode="contained"
-          onPress={handleCreate}
-          disabled={!name.trim() || isCreating}
-          loading={isCreating}
-          style={styles.createBtn}
-          contentStyle={styles.createBtnContent}
-        >
-          {isCreating ? 'Creating...' : 'Create Campaign'}
-        </Button>
-      </ScrollView>
+        <Divider />
 
-      <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
-        {error}
-      </Snackbar>
-    </View>
+        {/* ── Error ─────────────────────────────────────────────────────── */}
+        {error && (
+          <Text variant="caption" color={colors.coral} style={styles.error}>
+            {error}
+          </Text>
+        )}
+
+        {/* ── Submit ────────────────────────────────────────────────────── */}
+        <View style={styles.submitRow}>
+          {isCreating ? (
+            <ActivityIndicator color={colors.coral} />
+          ) : (
+            <Button
+              label="SCHEDULE CAMPAIGN"
+              mode="primary"
+              fullWidth
+              onPress={handleCreate}
+              disabled={!name.trim() || isCreating}
+            />
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  sectionTitle: { marginTop: spacing.md, marginBottom: spacing.sm },
-  input: { marginBottom: 0 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { marginBottom: spacing.xs },
-  scheduleHint: { color: '#64748B', marginTop: spacing.xs },
-  createBtn: { marginTop: spacing.lg, borderRadius: borderRadius.md },
-  createBtnContent: { paddingVertical: spacing.xs },
+  safe: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    padding: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  gap: {
+    height: spacing.md,
+  },
+  optionSection: {
+    paddingVertical: spacing.sm,
+  },
+  optionLabel: {
+    marginBottom: spacing.sm,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+  },
+  optionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dateSection: {
+    paddingVertical: spacing.sm,
+  },
+  dateField: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  hint: {
+    paddingHorizontal: 0,
+    paddingBottom: spacing.sm,
+  },
+  daysRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+  },
+  dayBtn: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  dayBtnActive: {
+    borderColor: colors.coral,
+  },
+  error: {
+    marginBottom: spacing.sm,
+  },
+  submitRow: {
+    paddingTop: spacing.sm,
+  },
 });

@@ -1,23 +1,32 @@
 import { useState } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
-import { Button, Text, TextInput, HelperText } from 'react-native-paper';
-import { Link } from 'expo-router';
+import {
+  View,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../../lib/supabase';
-import { spacing } from '../../lib/constants/theme';
+import { Text, Button, Input, Divider } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 export default function LoginScreen() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function handleLogin() {
+  async function handleSignIn() {
     setLoading(true);
     setError('');
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      setError(error.message);
+    const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    if (authError) {
+      setError(authError.message);
     }
     setLoading(false);
   }
@@ -33,11 +42,11 @@ export default function LoginScreen() {
 
       if (credential.identityToken) {
         setLoading(true);
-        const { error } = await supabase.auth.signInWithIdToken({
+        const { error: authError } = await supabase.auth.signInWithIdToken({
           provider: 'apple',
           token: credential.identityToken,
         });
-        if (error) setError(error.message);
+        if (authError) setError(authError.message);
         setLoading(false);
       }
     } catch (e: any) {
@@ -48,97 +57,134 @@ export default function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <View style={styles.content}>
-        <Text variant="headlineLarge" style={styles.title}>
-          Email Siggy
-        </Text>
-        <Text variant="bodyLarge" style={styles.subtitle}>
-          Signatures that sell.
-        </Text>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.kav}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* TOP SECTION */}
+          <View style={styles.top}>
+            <Text
+              style={{
+                fontFamily: 'Syne_800ExtraBold',
+                fontSize: 72,
+                letterSpacing: -3,
+                color: colors.fg,
+                lineHeight: 72,
+              }}
+            >
+              SIGGY.
+            </Text>
+            <Text variant="caption" color={colors.fgSecondary} style={styles.tagline}>
+              EMAIL SIGNATURES THAT PERFORM
+            </Text>
+          </View>
 
-        <TextInput
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          mode="outlined"
-          style={styles.input}
-        />
-        <TextInput
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          mode="outlined"
-          style={styles.input}
-        />
+          {/* MIDDLE SECTION — form */}
+          <View style={styles.middle}>
+            <Input
+              label="EMAIL"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+            />
+            <View style={styles.fieldGap} />
+            <Input
+              label="PASSWORD"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="password"
+            />
+            {error ? (
+              <Text
+                variant="caption"
+                style={{ color: colors.coral, marginTop: spacing.sm }}
+              >
+                {error}
+              </Text>
+            ) : null}
+          </View>
 
-        {error ? <HelperText type="error">{error}</HelperText> : null}
+          {/* BOTTOM SECTION */}
+          <View style={styles.bottom}>
+            {loading ? (
+              <ActivityIndicator color={colors.fg} style={{ marginBottom: spacing.md }} />
+            ) : (
+              <Button label="SIGN IN" mode="primary" onPress={handleSignIn} />
+            )}
 
-        <Button mode="contained" onPress={handleLogin} loading={loading} style={styles.button}>
-          Sign In
-        </Button>
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={0}
+              style={styles.appleButton}
+              onPress={handleAppleSignIn}
+            />
 
-        <AppleAuthentication.AppleAuthenticationButton
-          buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-          cornerRadius={8}
-          style={styles.appleButton}
-          onPress={handleAppleSignIn}
-        />
+            <View style={styles.dividerRow}>
+              <Divider />
+            </View>
 
-        <View style={styles.links}>
-          <Link href="/(auth)/signup" asChild>
-            <Button mode="text">Create account</Button>
-          </Link>
-          <Link href="/(auth)/forgot-password" asChild>
-            <Button mode="text">Forgot password?</Button>
-          </Link>
-        </View>
-      </View>
-    </KeyboardAvoidingView>
+            <Button
+              label="CREATE ACCOUNT"
+              mode="ghost"
+              onPress={() => router.push('/(auth)/signup')}
+            />
+            <View style={styles.fieldGap} />
+            <Button
+              label="FORGOT PASSWORD"
+              mode="ghost"
+              onPress={() => router.push('/(auth)/forgot-password')}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: '#0A1628',
+    backgroundColor: colors.bg,
   },
-  content: {
+  kav: {
     flex: 1,
-    justifyContent: 'center',
-    padding: spacing.lg,
   },
-  title: {
-    color: '#FFFFFF',
-    textAlign: 'center',
-    fontWeight: 'bold',
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
   },
-  subtitle: {
-    color: '#94A3B8',
-    textAlign: 'center',
-    marginBottom: spacing.xl,
+  top: {
+    paddingTop: spacing.xl,
   },
-  input: {
-    marginBottom: spacing.sm,
+  tagline: {
+    marginTop: spacing.xs,
   },
-  button: {
-    marginTop: spacing.md,
-    borderRadius: 8,
+  middle: {
+    marginVertical: spacing.xl,
+  },
+  fieldGap: {
+    height: spacing.md,
+  },
+  bottom: {
+    gap: 0,
+  },
+  dividerRow: {
+    marginVertical: spacing.md,
   },
   appleButton: {
     height: 48,
     marginTop: spacing.sm,
-  },
-  links: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: spacing.md,
   },
 });

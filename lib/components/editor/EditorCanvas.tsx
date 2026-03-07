@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text } from 'react-native-paper';
+import { View, Text, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { SignatureConfig } from '../../html-generator/types';
 import { generateSignatureHTML } from '../../html-generator';
 import { spacing } from '../../constants/theme';
+
+// ─── Color palette ────────────────────────────────────────────────────────────
+
+const C = {
+  labelColor: '#64748B',
+  border: '#E2E8F0',
+} as const;
 
 interface EditorCanvasProps {
   config: SignatureConfig | null;
@@ -86,9 +92,7 @@ export function EditorCanvas({ config }: EditorCanvasProps) {
 
   return (
     <View style={styles.container}>
-      <Text variant="labelMedium" style={styles.label}>
-        Preview
-      </Text>
+      <Text style={styles.label}>Preview</Text>
       <View style={styles.webViewContainer}>
         <WebView
           ref={webViewRef}
@@ -108,9 +112,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   label: {
+    fontSize: 11,
+    fontWeight: '600',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    color: '#64748B',
+    color: C.labelColor,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   webViewContainer: {
     flex: 1,
@@ -118,7 +126,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: C.border,
   },
   webView: {
     flex: 1,

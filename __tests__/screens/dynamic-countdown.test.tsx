@@ -45,8 +45,9 @@ import CountdownScreen from '../../app/dynamic/countdown';
 
 describe('Countdown Config Screen', () => {
   it('renders target date input', () => {
+    // Input label is uppercased by the Input component
     const { getByText } = render(<CountdownScreen />);
-    expect(getByText('Target Date')).toBeTruthy();
+    expect(getByText('TARGET DATE (ISO 8601)')).toBeTruthy();
   });
 
   it('renders label input', () => {
@@ -55,8 +56,9 @@ describe('Countdown Config Screen', () => {
   });
 
   it('renders create button', () => {
-    const { getAllByText } = render(<CountdownScreen />);
-    expect(getAllByText('Create Countdown').length).toBeGreaterThan(0);
+    // Button component uppercases the label prop
+    const { getByText } = render(<CountdownScreen />);
+    expect(getByText('SAVE COUNTDOWN')).toBeTruthy();
   });
 
   it('calls createBlock on submit', async () => {
@@ -64,11 +66,9 @@ describe('Countdown Config Screen', () => {
     const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
     useDynamicBlockStore.setState({ createBlock, isLoading: false });
 
-    const { getByPlaceholderText, getAllByText } = render(<CountdownScreen />);
+    const { getByPlaceholderText, getByText } = render(<CountdownScreen />);
     fireEvent.changeText(getByPlaceholderText('2026-03-15T00:00:00Z'), '2026-04-01T00:00:00Z');
-    // Button text appears multiple times (header title + button label); press the last one (the button)
-    const matches = getAllByText('Create Countdown');
-    fireEvent.press(matches[matches.length - 1]);
+    fireEvent.press(getByText('SAVE COUNTDOWN'));
 
     await waitFor(() => {
       expect(createBlock).toHaveBeenCalledWith(

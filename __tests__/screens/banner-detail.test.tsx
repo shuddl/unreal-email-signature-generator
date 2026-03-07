@@ -35,6 +35,10 @@ jest.mock('../../lib/stores/banners', () => {
           status: 'active',
           signatureId: null,
           createdAt: '2026-02-23T00:00:00Z',
+          copyHeadline: null,
+          copySubtext: null,
+          copyCta: null,
+          copyVariants: null,
         },
         {
           id: 'b2',
@@ -53,6 +57,10 @@ jest.mock('../../lib/stores/banners', () => {
           status: 'active',
           signatureId: null,
           createdAt: '2026-03-01T00:00:00Z',
+          copyHeadline: null,
+          copySubtext: null,
+          copyCta: null,
+          copyVariants: null,
         },
       ],
       isLoading: false,
@@ -109,19 +117,23 @@ describe('BannerDetailScreen', () => {
   });
 
   it('renders signature assignment chips', () => {
+    // sig.name is uppercased via .toUpperCase() in the chip renderer
     const { getByText } = render(<BannerDetailScreen />);
-    expect(getByText('Work Sig')).toBeTruthy();
+    expect(getByText('WORK SIG')).toBeTruthy();
   });
 
   it('renders toggle and delete buttons', () => {
+    // Button component calls label.toUpperCase()
     const { getByText } = render(<BannerDetailScreen />);
-    expect(getByText('Deactivate')).toBeTruthy();
-    expect(getByText('Delete')).toBeTruthy();
+    expect(getByText('DEACTIVATE')).toBeTruthy();
+    expect(getByText('DELETE BANNER')).toBeTruthy();
   });
 
   it('shows Start A/B Test section when candidates exist', () => {
+    // Section label is rendered via Text component (uppercased in the screen directly)
     const { getByText } = render(<BannerDetailScreen />);
-    expect(getByText('Start A/B Test')).toBeTruthy();
+    expect(getByText('START A/B TEST')).toBeTruthy();
+    // candidate prompt is sliced to 30 chars: 'Winter promo 30% off' (20 chars, no ellipsis)
     expect(getByText('Winter promo 30% off')).toBeTruthy();
   });
 
@@ -146,6 +158,10 @@ describe('BannerDetailScreen', () => {
           status: 'active',
           signatureId: null,
           createdAt: '2026-02-23T00:00:00Z',
+          copyHeadline: null,
+          copySubtext: null,
+          copyCta: null,
+          copyVariants: null,
         },
         {
           id: 'b2',
@@ -164,12 +180,18 @@ describe('BannerDetailScreen', () => {
           status: 'active',
           signatureId: null,
           createdAt: '2026-03-01T00:00:00Z',
+          copyHeadline: null,
+          copySubtext: null,
+          copyCta: null,
+          copyVariants: null,
         },
       ],
     });
 
     const { getByText } = render(<BannerDetailScreen />);
-    expect(getByText('A/B Test')).toBeTruthy();
-    expect(getByText('Check for Winner')).toBeTruthy();
+    // Section label rendered directly as 'A/B TEST' in the screen
+    expect(getByText('A/B TEST')).toBeTruthy();
+    // Button label uppercased by Button component
+    expect(getByText('CHECK FOR WINNER')).toBeTruthy();
   });
 });

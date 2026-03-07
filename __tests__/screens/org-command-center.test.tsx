@@ -107,36 +107,33 @@ describe('OrgCommandCenterScreen', () => {
     expect(getByText('Acme Corp')).toBeTruthy();
   });
 
-  it('renders compliance stat cards', () => {
+  it('renders the ORGANIZATION screen title', () => {
     const { getByText } = render(<OrgCommandCenterScreen />);
-    expect(getByText('2')).toBeTruthy(); // totalMembers
-    expect(getByText('50%')).toBeTruthy(); // adoptionRate
-    expect(getByText('1')).toBeTruthy(); // missingSignatures
+    expect(getByText('ORGANIZATION')).toBeTruthy();
   });
 
-  it('renders department chips', () => {
-    const { getByText } = render(<OrgCommandCenterScreen />);
-    expect(getByText('Departments')).toBeTruthy();
-    expect(getByText(/Engineering/)).toBeTruthy();
-  });
-
-  it('renders member list', () => {
+  it('renders member list with names', () => {
     const { getByText } = render(<OrgCommandCenterScreen />);
     expect(getByText('Alice')).toBeTruthy();
     expect(getByText('Bob')).toBeTruthy();
-    expect(getByText('Owner')).toBeTruthy();
-    expect(getByText('Member')).toBeTruthy();
   });
 
-  it('renders brand kit status', () => {
+  it('renders member role labels (uppercased)', () => {
     const { getByText } = render(<OrgCommandCenterScreen />);
-    expect(getByText('Brand Kit')).toBeTruthy();
-    expect(getByText(/2 required blocks/)).toBeTruthy();
-    expect(getByText('Edit Brand Kit')).toBeTruthy();
+    // ORG_ROLE_LABELS returns 'Owner' and 'Member', then .toUpperCase() is applied
+    expect(getByText('OWNER')).toBeTruthy();
+    expect(getByText('MEMBER')).toBeTruthy();
   });
 
-  it('renders members count in section title', () => {
+  it('renders member email addresses', () => {
     const { getByText } = render(<OrgCommandCenterScreen />);
-    expect(getByText('Members (2)')).toBeTruthy();
+    expect(getByText('alice@acme.com')).toBeTruthy();
+    expect(getByText('bob@acme.com')).toBeTruthy();
+  });
+
+  it('renders invite and brand kit action buttons', () => {
+    const { getByText } = render(<OrgCommandCenterScreen />);
+    expect(getByText('INVITE MEMBER')).toBeTruthy();
+    expect(getByText('BRAND KIT')).toBeTruthy();
   });
 });

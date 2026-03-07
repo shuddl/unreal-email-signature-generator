@@ -1,14 +1,44 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
-import { Text, useTheme } from 'react-native-paper';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { BlockType } from '../../html-generator/types';
 import { BLOCK_METADATA } from '../../editor/block-defaults';
 import { useEditorStore } from '../../stores/editor';
 import { spacing, borderRadius } from '../../constants/theme';
 
-// ─── Category Config ─────────────────────────────────────────────────────────
+// ─── Color palette ────────────────────────────────────────────────────────────
+
+const C = {
+  primary: '#7C3AED',
+  primaryContainer: '#1E0A3C',
+  onSurface: '#0F172A',
+  textSecondary: '#64748B',
+  itemLabel: '#334155',
+} as const;
+
+// ─── Block icon emoji map ─────────────────────────────────────────────────────
+
+const BLOCK_ICONS: Record<string, string> = {
+  account: '👤',
+  'card-account-phone': '📇',
+  'share-variant': '🔗',
+  image: '🖼',
+  'account-circle': '🙂',
+  'cursor-default-click': '👆',
+  'calendar-clock': '📅',
+  'cellphone-arrow-down': '📱',
+  'image-area': '🏞',
+  bullhorn: '📣',
+  'format-quote-close': '💬',
+  video: '🎬',
+  minus: '—',
+  'shield-alert-outline': '⚠️',
+  circle: '🟢',
+  qrcode: '⬛',
+  'timer-sand': '⏳',
+};
+
+// ─── Category Config ──────────────────────────────────────────────────────────
 
 const CATEGORY_ORDER = ['essential', 'actions', 'content', 'utility'] as const;
 
@@ -22,7 +52,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function BlockPicker() {
-  const theme = useTheme();
   const bottomSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ['60%', '90%'], []);
 
@@ -31,7 +60,6 @@ export function BlockPicker() {
   const addBlock = useEditorStore((s) => s.addBlock);
   const selectBlock = useEditorStore((s) => s.selectBlock);
   const openInspector = useEditorStore((s) => s.openInspector);
-  const draft = useEditorStore((s) => s.draft);
 
   // Group blocks by category
   const groupedBlocks = useMemo(() => {
@@ -61,7 +89,6 @@ export function BlockPicker() {
       closeBlockPicker();
 
       // Select the newly added block and open inspector
-      // The new block will be at the end of the blocks array
       setTimeout(() => {
         const currentDraft = useEditorStore.getState().draft;
         if (currentDraft && currentDraft.blocks.length > 0) {
@@ -91,15 +118,11 @@ export function BlockPicker() {
       handleIndicatorStyle={styles.handleIndicator}
     >
       <BottomSheetScrollView contentContainerStyle={styles.scrollContent}>
-        <Text variant="titleMedium" style={styles.title}>
-          Add Block
-        </Text>
+        <Text style={styles.title}>Add Block</Text>
 
         {CATEGORY_ORDER.map((category) => (
           <View key={category} style={styles.categorySection}>
-            <Text variant="labelMedium" style={styles.categoryLabel}>
-              {CATEGORY_LABELS[category]}
-            </Text>
+            <Text style={styles.categoryLabel}>{CATEGORY_LABELS[category]}</Text>
             <View style={styles.grid}>
               {groupedBlocks[category].map((block) => (
                 <TouchableOpacity
@@ -108,19 +131,12 @@ export function BlockPicker() {
                   onPress={() => handleSelect(block.type)}
                   activeOpacity={0.7}
                 >
-                  <View
-                    style={[
-                      styles.iconContainer,
-                      { backgroundColor: theme.colors.primaryContainer },
-                    ]}
-                  >
-                    <MaterialCommunityIcons
-                      name={block.icon as any}
-                      size={24}
-                      color={theme.colors.primary}
-                    />
+                  <View style={styles.iconContainer}>
+                    <Text style={styles.iconEmoji}>
+                      {BLOCK_ICONS[block.icon] ?? '•'}
+                    </Text>
                   </View>
-                  <Text variant="labelSmall" style={styles.itemLabel} numberOfLines={2}>
+                  <Text style={styles.itemLabel} numberOfLines={2}>
                     {block.label}
                   </Text>
                 </TouchableOpacity>
@@ -147,14 +163,18 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   title: {
+    fontSize: 16,
     fontWeight: '600',
     marginBottom: spacing.md,
+    color: C.onSurface,
   },
   categorySection: {
     marginBottom: spacing.lg,
   },
   categoryLabel: {
-    color: '#64748B',
+    fontSize: 11,
+    fontWeight: '600',
+    color: C.textSecondary,
     marginBottom: spacing.sm,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -176,9 +196,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.xs,
+    backgroundColor: C.primaryContainer,
+  },
+  iconEmoji: {
+    fontSize: 22,
   },
   itemLabel: {
     textAlign: 'center',
-    color: '#334155',
+    fontSize: 11,
+    fontWeight: '500',
+    color: C.itemLabel,
   },
 });

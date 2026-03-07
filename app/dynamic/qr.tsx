@@ -1,14 +1,6 @@
 import { useState, useCallback } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
-import {
-  Text,
-  TextInput,
-  Button,
-  Chip,
-  Appbar,
-  ActivityIndicator,
-  Snackbar,
-} from 'react-native-paper';
+import { View, ScrollView, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
 import {
@@ -17,7 +9,12 @@ import {
   type QrType,
   type QrErrorCorrection,
 } from '../../lib/types/dynamic-block';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Divider } from '../../components/ui/Divider';
+import { Input } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
+import { Text } from '../../components/ui/Text';
+import { colors, spacing } from '../../lib/constants/design';
 
 const PLACEHOLDER_MAP: Record<QrType, string> = {
   url: 'Enter URL',
@@ -60,136 +57,146 @@ export default function QrScreen() {
   }, [data, qrType, size, foregroundColor, backgroundColor, errorCorrection, createBlock, router]);
 
   return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Create QR Code" />
-      </Appbar.Header>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScreenHeader title="QR CODE" showBack={true} />
+      <Divider />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          QR Type
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+
+        {/* QR Type selector */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          QR TYPE
         </Text>
         <View style={styles.chipRow}>
           {QR_TYPES.map((type) => (
-            <Chip
+            <Pressable
               key={type.value}
-              selected={qrType === type.value}
               onPress={() => setQrType(type.value)}
-              style={styles.chip}
+              style={[styles.chip, qrType === type.value && styles.chipSelected]}
+              accessibilityRole="button"
             >
-              {type.label}
-            </Chip>
+              <Text
+                variant="caption"
+                color={qrType === type.value ? colors.bg : colors.fg}
+              >
+                {type.label.toUpperCase()}
+              </Text>
+            </Pressable>
           ))}
         </View>
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Data
-        </Text>
-        <TextInput
-          mode="outlined"
+        <Input
+          label="Data"
           placeholder={PLACEHOLDER_MAP[qrType]}
           value={data}
           onChangeText={setData}
           multiline
           numberOfLines={3}
-          style={styles.input}
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Error Correction
+        {/* Error correction selector */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          ERROR CORRECTION
         </Text>
         <View style={styles.chipRow}>
           {QR_ERROR_CORRECTIONS.map((ec) => (
-            <Chip
+            <Pressable
               key={ec.value}
-              selected={errorCorrection === ec.value}
               onPress={() => setErrorCorrection(ec.value)}
-              style={styles.chip}
+              style={[styles.chip, errorCorrection === ec.value && styles.chipSelected]}
+              accessibilityRole="button"
             >
-              {ec.label}
-            </Chip>
+              <Text
+                variant="caption"
+                color={errorCorrection === ec.value ? colors.bg : colors.fg}
+              >
+                {ec.label.toUpperCase()}
+              </Text>
+            </Pressable>
           ))}
         </View>
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Size (px)
-        </Text>
-        <TextInput
-          mode="outlined"
+        <Input
+          label="Size (px)"
           placeholder="200"
           value={size}
           onChangeText={setSize}
           keyboardType="numeric"
-          style={styles.input}
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Foreground Color
-        </Text>
-        <TextInput
-          mode="outlined"
+        <Input
+          label="Foreground Color"
           placeholder="#000000"
           value={foregroundColor}
           onChangeText={setForegroundColor}
           autoCapitalize="none"
-          style={styles.input}
         />
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Background Color
-        </Text>
-        <TextInput
-          mode="outlined"
+        <Input
+          label="Background Color"
           placeholder="#FFFFFF"
           value={backgroundColor}
           onChangeText={setBackgroundColor}
           autoCapitalize="none"
-          style={styles.input}
         />
 
-        <Button
-          mode="contained"
-          onPress={handleGenerate}
-          disabled={!data.trim() || isLoading}
-          style={styles.generateBtn}
-          contentStyle={styles.generateBtnContent}
-        >
-          {isLoading ? 'Generating...' : 'Generate QR Code'}
-        </Button>
+        {error && (
+          <Text variant="caption" color={colors.coral}>
+            {error}
+          </Text>
+        )}
 
         {isLoading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" />
-            <Text variant="bodySmall" style={styles.loadingText}>
-              Generating QR code...
+          <View style={styles.loadingRow}>
+            <ActivityIndicator size="small" color={colors.fg} />
+            <Text variant="caption" color={colors.fgSecondary}>
+              GENERATING QR CODE...
             </Text>
           </View>
         )}
-      </ScrollView>
 
-      <Snackbar visible={!!error} onDismiss={() => setError(null)} duration={4000}>
-        {error}
-      </Snackbar>
-    </View>
+        <Button
+          label={isLoading ? 'GENERATING...' : 'SAVE QR BLOCK'}
+          onPress={handleGenerate}
+          mode="primary"
+          disabled={!data.trim() || isLoading}
+        />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  sectionTitle: { marginTop: spacing.md, marginBottom: spacing.sm },
-  input: { marginBottom: spacing.sm },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { marginBottom: spacing.xs },
-  generateBtn: { marginTop: spacing.lg, borderRadius: borderRadius.md },
-  generateBtnContent: { paddingVertical: spacing.xs },
-  loadingContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    padding: spacing.lg,
+    gap: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  sectionLabel: {
+    letterSpacing: 1.5,
+  },
+  chipRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  loadingText: { color: '#64748B' },
+  chip: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+  },
+  chipSelected: {
+    backgroundColor: colors.fg,
+    borderColor: colors.fg,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
 });

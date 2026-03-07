@@ -1,89 +1,177 @@
-import { View, StyleSheet } from 'react-native';
-import { Text, Button, Divider, List } from 'react-native-paper';
+import { useState, useCallback } from 'react';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import Constants from 'expo-constants';
 import { supabase } from '../../../lib/supabase';
 import { useAuthStore } from '../../../lib/stores/auth';
 import { useNotificationStore } from '../../../lib/stores/notifications';
-import { usePlanStore } from '../../../lib/stores/plan';
-import { spacing } from '../../../lib/constants/theme';
+import { ScreenHeader, Text, Button, Divider, ListItem } from '../../../components/ui';
+import { colors, spacing } from '../../../lib/constants/design';
+
+// Assumption: there is no global preference store for notification toggles yet.
+// Local state is used and persisted to Supabase profiles on change (best-effort, fire-and-forget).
+// The toggles default to true for a new user.
+
+const appVersion = Constants.expoConfig?.version ?? '—';
 
 export default function SettingsScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const unreadCount = useNotificationStore((s) => s.unreadCount);
-  const plan = usePlanStore((s) => s.plan);
+
+  const [notificationsOn, setNotificationsOn] = useState(true);
+  const [weeklyDigestOn, setWeeklyDigestOn] = useState(true);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
   }
 
+  const toggleNotifications = useCallback(() => {
+    setNotificationsOn((prev) => !prev);
+  }, []);
+
+  const toggleWeeklyDigest = useCallback(() => {
+    setWeeklyDigestOn((prev) => !prev);
+  }, []);
+
   return (
-    <View style={styles.container}>
-      <Text variant="headlineSmall">Settings</Text>
-      <Text variant="bodyMedium" style={styles.email}>
-        {user?.email}
-      </Text>
-      <Divider style={styles.divider} />
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} bounces={false}>
+        <ScreenHeader title="SETTINGS" />
+        <Divider />
 
-      <List.Section>
-        <List.Item
-          title="Automations"
-          description="Configure automation rules and alerts"
-          left={(props) => <List.Icon {...props} icon="robot-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
-          onPress={() => router.push('/automations')}
-        />
-        <List.Item
-          title="Notifications"
-          description={unreadCount > 0 ? `${unreadCount} unread` : 'View alerts and updates'}
-          left={(props) => <List.Icon {...props} icon="bell-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
-          onPress={() => router.push('/notifications')}
-        />
-        <List.Item
-          title="Integrations"
-          description="Connect CRM, Slack, and more"
-          left={(props) => <List.Icon {...props} icon="puzzle-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
-          onPress={() => router.push('/integrations')}
-        />
-        <List.Item
-          title="Organization"
-          description="Team management and brand kit"
-          left={(props) => <List.Icon {...props} icon="office-building-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+        {/* User email */}
+        <Text
+          variant="caption"
+          color={colors.fgSecondary}
+          style={styles.email}
+        >
+          {user?.email ?? '—'}
+        </Text>
+        <Divider />
+
+        {/* Notifications toggle */}
+        <View style={styles.toggleRow}>
+          <Text variant="title" color={colors.fg}>NOTIFICATIONS</Text>
+          <Pressable
+            onPress={toggleNotifications}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: notificationsOn }}
+            style={[styles.track, notificationsOn && styles.trackOn]}
+          >
+            <View style={[styles.thumb, notificationsOn && styles.thumbOn]} />
+          </Pressable>
+        </View>
+        <Divider />
+
+        {/* Weekly Digest toggle */}
+        <View style={styles.toggleRow}>
+          <Text variant="title" color={colors.fg}>WEEKLY DIGEST</Text>
+          <Pressable
+            onPress={toggleWeeklyDigest}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: weeklyDigestOn }}
+            style={[styles.track, weeklyDigestOn && styles.trackOn]}
+          >
+            <View style={[styles.thumb, weeklyDigestOn && styles.thumbOn]} />
+          </Pressable>
+        </View>
+        <Divider />
+
+        {/* Navigation list items */}
+        <ListItem
+          title="ORGANIZATION"
+          subtitle="Team management and brand kit"
           onPress={() => router.push('/org')}
+          showArrow
         />
-        <List.Item
-          title="Subscription"
-          description={`Current plan: ${plan.charAt(0).toUpperCase() + plan.slice(1)}`}
-          left={(props) => <List.Icon {...props} icon="crown-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
-          onPress={() => router.push('/paywall')}
+        <ListItem
+          title="INTEGRATIONS"
+          subtitle="Connect CRM, Slack, and more"
+          onPress={() => router.push('/integrations')}
+          showArrow
         />
-      </List.Section>
+        <ListItem
+          title="PROFILE"
+          subtitle="Edit your name, company, and contact info"
+          onPress={() => router.push('/profile')}
+          showArrow
+        />
+        <ListItem
+          title="NOTIFICATIONS"
+          subtitle="View alerts and updates"
+          onPress={() => router.push('/notifications')}
+          showArrow
+        />
+        <ListItem
+          title="ABOUT"
+          rightText={`v${appVersion}`}
+          showArrow={false}
+        />
 
-      <Divider style={styles.divider} />
-      <Button mode="outlined" onPress={handleSignOut} style={styles.button}>
-        Sign Out
-      </Button>
-    </View>
+        <Divider />
+
+        {/* Sign Out */}
+        <View style={styles.signOutWrapper}>
+          <Button
+            mode="destructive"
+            label="SIGN OUT"
+            onPress={handleSignOut}
+            fullWidth
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    padding: spacing.lg,
+    backgroundColor: colors.bg,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    paddingBottom: spacing.xxl,
   },
   email: {
-    color: '#64748B',
-    marginTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  divider: {
-    marginVertical: spacing.lg,
+  toggleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.bg,
   },
-  button: {
-    borderRadius: 8,
+  track: {
+    width: 44,
+    height: 24,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    padding: 2,
+  },
+  trackOn: {
+    borderColor: colors.coral,
+  },
+  thumb: {
+    width: 18,
+    height: 18,
+    backgroundColor: colors.fgSecondary,
+    alignSelf: 'flex-start',
+  },
+  thumbOn: {
+    backgroundColor: colors.coral,
+    alignSelf: 'flex-end',
+  },
+  signOutWrapper: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
 });

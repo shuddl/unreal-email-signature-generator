@@ -1,27 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, ScrollView, StyleSheet, Alert } from 'react-native';
-import {
-  Text,
-  Card,
-  Button,
-  Chip,
-  Appbar,
-  ActivityIndicator,
-  Snackbar,
-  Divider,
-  useTheme,
-} from 'react-native-paper';
+import { View, ScrollView, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCampaignStore } from '../../lib/stores/campaigns';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import {
+  Text,
+  ScreenHeader,
+  Card,
+  Button,
+  Divider,
+} from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 import type { CampaignStatus } from '../../lib/types/campaign';
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function CampaignDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const theme = useTheme();
   const { campaigns, loadCampaigns, updateStatus, deleteCampaign } = useCampaignStore();
-  const [snackbar, setSnackbar] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     loadCampaigns();
@@ -33,7 +31,8 @@ export default function CampaignDetailScreen() {
     async (status: CampaignStatus) => {
       if (!campaign) return;
       await updateStatus(campaign.id, status);
-      setSnackbar(`Campaign ${status}`);
+      setNotice(`CAMPAIGN ${status.toUpperCase()}`);
+      setTimeout(() => setNotice(null), 2500);
     },
     [campaign, updateStatus]
   );
@@ -55,154 +54,210 @@ export default function CampaignDetailScreen() {
 
   if (!campaign) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="CAMPAIGN" showBack={true} />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.coral} />
+        </View>
+      </SafeAreaView>
     );
   }
 
   const rules = campaign.scheduleRules;
 
-  return (
-    <View style={styles.container}>
-      <Appbar.Header>
-        <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title="Campaign Detail" />
-      </Appbar.Header>
+  const formatISO = (iso?: string) =>
+    iso
+      ? new Date(iso).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }).toUpperCase()
+      : '—';
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="headlineSmall">{campaign.name}</Text>
-        {campaign.description && (
-          <Text variant="bodyMedium" style={styles.desc}>
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScreenHeader title="CAMPAIGN" showBack={true} />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── Title ─────────────────────────────────────────────────────── */}
+        <Text variant="headline" style={styles.title}>
+          {campaign.name.toUpperCase()}
+        </Text>
+        {campaign.description ? (
+          <Text variant="body" color={colors.fgSecondary} style={styles.desc}>
             {campaign.description}
+          </Text>
+        ) : null}
+
+        {/* ── Meta row ──────────────────────────────────────────────────── */}
+        <View style={styles.metaRow}>
+          <Text variant="caption" color={colors.fgSecondary}>
+            {campaign.contentType.toUpperCase()}
+          </Text>
+          <Text variant="caption" color={colors.fgSecondary}>{' · '}</Text>
+          <Text variant="caption" color={colors.fgSecondary}>
+            {campaign.scheduleType.replace('_', ' ').toUpperCase()}
+          </Text>
+          <Text variant="caption" color={colors.fgSecondary}>{' · '}</Text>
+          <Text
+            variant="caption"
+            color={campaign.status === 'scheduled' ? colors.coral : colors.fgSecondary}
+          >
+            {campaign.status.toUpperCase()}
+          </Text>
+        </View>
+
+        <Divider />
+
+        {/* ── Schedule card ─────────────────────────────────────────────── */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          SCHEDULE
+        </Text>
+        <Card padding={spacing.md} style={styles.schedCard}>
+          {rules.type === 'one_time' && (
+            <>
+              <Text variant="body">START: {formatISO(rules.startDate)}</Text>
+              <Text variant="body" style={styles.schedLine}>END: {formatISO(rules.endDate)}</Text>
+            </>
+          )}
+          {rules.type === 'recurring' && (
+            <>
+              <Text variant="body">
+                DAYS:{' '}
+                {rules.daysOfWeek
+                  .slice()
+                  .sort()
+                  .map((d) => ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d])
+                  .join(', ')}
+              </Text>
+              {rules.startDate && (
+                <Text variant="body" style={styles.schedLine}>START: {formatISO(rules.startDate)}</Text>
+              )}
+              {rules.endDate && (
+                <Text variant="body" style={styles.schedLine}>END: {formatISO(rules.endDate)}</Text>
+              )}
+            </>
+          )}
+          {rules.type === 'rotating' && (
+            <>
+              <Text variant="body">INTERVAL: {rules.interval.toUpperCase()}</Text>
+              <Text variant="body" style={styles.schedLine}>ITEMS: {rules.items.length}</Text>
+              {rules.startDate && (
+                <Text variant="body" style={styles.schedLine}>START: {formatISO(rules.startDate)}</Text>
+              )}
+            </>
+          )}
+          <Text variant="caption" color={colors.fgSecondary} style={styles.tz}>
+            TZ: {campaign.timezone.toUpperCase()}
+          </Text>
+        </Card>
+
+        <Divider />
+
+        {/* ── Notice ────────────────────────────────────────────────────── */}
+        {notice && (
+          <Text variant="caption" color={colors.coral} style={styles.notice}>
+            {notice}
           </Text>
         )}
 
-        <View style={styles.metaRow}>
-          <Chip>{campaign.contentType}</Chip>
-          <Chip>{campaign.scheduleType.replace('_', ' ')}</Chip>
-          <Chip
-            icon={
-              campaign.status === 'active'
-                ? 'check-circle'
-                : campaign.status === 'paused'
-                  ? 'pause-circle'
-                  : 'clock-outline'
-            }
-          >
-            {campaign.status}
-          </Chip>
-        </View>
-
-        <Divider style={styles.divider} />
-
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Schedule
-        </Text>
-        <Card mode="outlined" style={styles.schedCard}>
-          <Card.Content>
-            {rules.type === 'one_time' && (
-              <>
-                <Text variant="bodySmall">Start: {rules.startDate}</Text>
-                <Text variant="bodySmall">End: {rules.endDate}</Text>
-              </>
-            )}
-            {rules.type === 'recurring' && (
-              <>
-                <Text variant="bodySmall">
-                  Days:{' '}
-                  {rules.daysOfWeek
-                    .sort()
-                    .map((d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d])
-                    .join(', ')}
-                </Text>
-                {rules.startDate && <Text variant="bodySmall">Start: {rules.startDate}</Text>}
-                {rules.endDate && <Text variant="bodySmall">End: {rules.endDate}</Text>}
-              </>
-            )}
-            {rules.type === 'rotating' && (
-              <>
-                <Text variant="bodySmall">Interval: {rules.interval}</Text>
-                <Text variant="bodySmall">Items: {rules.items.length}</Text>
-                {rules.startDate && <Text variant="bodySmall">Start: {rules.startDate}</Text>}
-              </>
-            )}
-            <Text variant="bodySmall" style={styles.tz}>
-              Timezone: {campaign.timezone}
-            </Text>
-          </Card.Content>
-        </Card>
-
-        <Divider style={styles.divider} />
-
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Actions
+        {/* ── Actions ───────────────────────────────────────────────────── */}
+        <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
+          ACTIONS
         </Text>
         <View style={styles.actions}>
           {campaign.status === 'scheduled' && (
             <Button
-              mode="contained"
+              label="ACTIVATE"
+              mode="primary"
+              fullWidth
               onPress={() => handleStatusChange('active')}
-              style={styles.actionBtn}
-            >
-              Activate
-            </Button>
+            />
           )}
           {campaign.status === 'active' && (
             <>
               <Button
-                mode="outlined"
+                label="PAUSE"
+                mode="ghost"
+                fullWidth
                 onPress={() => handleStatusChange('paused')}
-                style={styles.actionBtn}
-              >
-                Pause
-              </Button>
+              />
               <Button
-                mode="outlined"
+                label="COMPLETE"
+                mode="ghost"
+                fullWidth
                 onPress={() => handleStatusChange('completed')}
-                style={styles.actionBtn}
-              >
-                Complete
-              </Button>
+              />
             </>
           )}
           {campaign.status === 'paused' && (
             <Button
-              mode="contained"
+              label="RESUME"
+              mode="primary"
+              fullWidth
               onPress={() => handleStatusChange('active')}
-              style={styles.actionBtn}
-            >
-              Resume
-            </Button>
+            />
           )}
           <Button
-            mode="outlined"
+            label="DELETE CAMPAIGN"
+            mode="destructive"
+            fullWidth
             onPress={handleDelete}
-            textColor={theme.colors.error}
-            style={styles.actionBtn}
-          >
-            Delete
-          </Button>
+          />
         </View>
       </ScrollView>
-
-      <Snackbar visible={!!snackbar} onDismiss={() => setSnackbar(null)} duration={3000}>
-        {snackbar}
-      </Snackbar>
-    </View>
+    </SafeAreaView>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  desc: { color: '#64748B', marginTop: spacing.xs },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.md },
-  divider: { marginVertical: spacing.md },
-  sectionTitle: { marginBottom: spacing.sm },
-  schedCard: { borderRadius: borderRadius.md },
-  tz: { marginTop: spacing.sm, color: '#64748B' },
-  actions: { gap: spacing.sm },
-  actionBtn: { borderRadius: borderRadius.md },
+  safe: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    padding: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  title: {
+    marginBottom: spacing.xs,
+  },
+  desc: {
+    marginBottom: spacing.sm,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    paddingBottom: spacing.sm,
+  },
+  sectionLabel: {
+    paddingVertical: spacing.sm,
+  },
+  schedCard: {
+    gap: spacing.xs,
+  },
+  schedLine: {
+    marginTop: spacing.xs,
+  },
+  tz: {
+    marginTop: spacing.sm,
+  },
+  notice: {
+    paddingVertical: spacing.sm,
+  },
+  actions: {
+    gap: spacing.sm,
+  },
 });
