@@ -93,6 +93,7 @@ interface PlanStore {
   loadPlan: () => Promise<void>;
   syncWithRevenueCat: () => Promise<void>;
   canAccessPremium: () => boolean;
+  canCreateSignature: (currentCount: number) => boolean;
   getLimits: () => TierLimits;
   canUseFeature: (feature: keyof TierLimits) => boolean;
 }
@@ -151,6 +152,9 @@ export const usePlanStore = create<PlanStore>((set, get) => ({
     const { plan } = get();
     return plan !== 'free';
   },
+
+  canCreateSignature: (currentCount: number) =>
+    currentCount < TIER_LIMITS[get().plan].maxSignatures,
 
   getLimits: () => TIER_LIMITS[get().plan],
 

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { generateSignatureHTML } from '../html-generator';
 import { generateChangeSummary } from '../lifecycle/change-summary';
+import { usePlanStore } from './plan';
 import type { SignatureConfig } from '../html-generator/types';
 import type { Json } from '../types/database';
 
@@ -110,6 +111,13 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
 
   createSignature: async (name?: string) => {
     set({ error: null });
+
+    const { signatures } = get();
+    const { canCreateSignature } = usePlanStore.getState();
+    if (!canCreateSignature(signatures.length)) {
+      set({ error: 'plan_limit_exceeded: Free plan allows 1 signature. Upgrade to Pro for unlimited signatures.' });
+      return '';
+    }
 
     const sigName = name ?? 'Untitled Signature';
     const config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as SignatureConfig;

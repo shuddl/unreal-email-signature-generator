@@ -106,6 +106,14 @@ jest.mock('../../lib/lifecycle/change-summary', () => ({
   generateChangeSummary: jest.fn().mockReturnValue('Updated styles'),
 }));
 
+jest.mock('../../lib/stores/plan', () => ({
+  usePlanStore: {
+    getState: jest.fn().mockReturnValue({
+      canCreateSignature: jest.fn().mockReturnValue(true),
+    }),
+  },
+}));
+
 // ─── Import after mocks ────────────────────────────────────────────────────
 
 import { useSignatureStore } from '../../lib/stores/signatures';
@@ -169,6 +177,21 @@ describe('signature store', () => {
 
       const state = useSignatureStore.getState();
       expect(state.signatures[0].name).toBe('Untitled Signature');
+    });
+
+    it('rejects creation when plan limit is exceeded', async () => {
+      const { usePlanStore } = require('../../lib/stores/plan');
+      usePlanStore.getState().canCreateSignature.mockReturnValue(false);
+
+      const store = useSignatureStore.getState();
+      const before = store.signatures.length;
+
+      await store.createSignature('Over Limit');
+
+      expect(useSignatureStore.getState().signatures.length).toBe(before);
+      expect(useSignatureStore.getState().error).toMatch(/limit|plan|upgrade/i);
+
+      usePlanStore.getState().canCreateSignature.mockReturnValue(true);
     });
   });
 
