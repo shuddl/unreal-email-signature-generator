@@ -44,12 +44,15 @@ jest.mock('../../lib/stores/integrations', () => {
       isLoading: false,
       error: null,
       loadIntegrations: jest.fn(),
+      addIntegration: jest.fn().mockResolvedValue('new-id'),
+      updateConfig: jest.fn().mockResolvedValue(undefined),
       toggleIntegration: jest.fn().mockResolvedValue(undefined),
       removeIntegration: jest.fn().mockResolvedValue(undefined),
       testConnection: jest.fn().mockResolvedValue(true),
       startOAuthFlow: jest.fn().mockReturnValue('https://oauth.example.com/authorize'),
       completeOAuthFlow: jest.fn().mockResolvedValue(undefined),
       syncEvents: jest.fn().mockResolvedValue(undefined),
+      autoEnrichContact: jest.fn().mockResolvedValue(undefined),
     })),
   };
 });
@@ -109,5 +112,30 @@ describe('IntegrationHubScreen', () => {
     // Available integrations show '—' instead of 'CONNECTED'
     const dashLabels = getAllByText('\u2014');
     expect(dashLabels.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders LinkedIn as an available enrichment provider', () => {
+    const { getByText } = render(<IntegrationHubScreen />);
+    // LinkedIn is the 10th row — verify it renders
+    expect(getByText('LINKEDIN')).toBeTruthy();
+  });
+
+  it('renders Google Calendar as an available calendar provider', () => {
+    const { getByText } = render(<IntegrationHubScreen />);
+    expect(getByText('GOOGLE CALENDAR')).toBeTruthy();
+  });
+
+  it('renders at least one enrichment category label', () => {
+    const { getAllByText } = render(<IntegrationHubScreen />);
+    // LinkedIn and Clearbit both have category 'enrichment'; at least one should render
+    const enrichmentLabels = getAllByText('ENRICHMENT');
+    expect(enrichmentLabels.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders at least one calendar category label', () => {
+    const { getAllByText } = render(<IntegrationHubScreen />);
+    // Google Calendar and Calendly both have category 'calendar'
+    const calendarLabels = getAllByText('CALENDAR');
+    expect(calendarLabels.length).toBeGreaterThanOrEqual(1);
   });
 });
