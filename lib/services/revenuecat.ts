@@ -18,7 +18,6 @@ export async function initRevenueCat(): Promise<boolean> {
     '';
 
   if (!apiKey) {
-    console.warn('[RevenueCat] API key not configured — purchases disabled');
     return false;
   }
 
@@ -27,7 +26,6 @@ export async function initRevenueCat(): Promise<boolean> {
     configured = true;
     return true;
   } catch (e) {
-    console.error('[RevenueCat] configure failed:', e);
     return false;
   }
 }
@@ -46,7 +44,6 @@ export async function getOfferings(): Promise<PurchasesOfferings | null> {
   try {
     return await Purchases.getOfferings();
   } catch (e) {
-    console.error('[RevenueCat] getOfferings failed:', e);
     return null;
   }
 }
@@ -61,7 +58,6 @@ export async function restorePurchases(): Promise<CustomerInfo | null> {
     const info = await Purchases.restorePurchases();
     return info;
   } catch (e) {
-    console.error('[RevenueCat] restorePurchases failed:', e);
     return null;
   }
 }

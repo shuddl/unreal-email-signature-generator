@@ -142,7 +142,7 @@ export const usePlanStore = create<PlanStore>((set, get) => ({
       const plan = planFromEntitlements(customerInfo);
       set({ plan, isLoading: false });
     } catch (e: any) {
-      console.error('[PlanStore] syncWithRevenueCat failed:', e);
+      // syncWithRevenueCat failed silently — plan stays at default
       set({ isLoading: false, error: e?.message ?? 'Failed to sync purchases' });
     }
   },

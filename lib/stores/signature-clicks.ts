@@ -42,7 +42,7 @@ export const useSignatureClicksStore = create<SignatureClickStore>((set) => ({
   logClick: async (input) => {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) {
-      console.error('Not authenticated');
+      // not authenticated — fire-and-forget no-op
       return;
     }
 
@@ -58,8 +58,7 @@ export const useSignatureClicksStore = create<SignatureClickStore>((set) => ({
     const { error } = await (supabase.from as any)('signature_clicks').insert(row);
 
     if (error) {
-      // This is a fire-and-forget operation, but we can log errors
-      console.error('Failed to log signature click:', error.message);
+      // fire-and-forget — click logging failure is non-critical
     }
   },
 }));

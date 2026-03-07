@@ -52,7 +52,7 @@ export const useAiSignatureGeneratorStore = create<AiSignatureGeneratorStore>((s
     });
 
     if (error) {
-      console.error('[ai-signature-generator] Edge function error:', error.message);
+      // error state set below — no log needed
       set({ isLoading: false, error: error.message });
       return;
     }
@@ -68,9 +68,6 @@ export const useAiSignatureGeneratorStore = create<AiSignatureGeneratorStore>((s
       reasoning: typeof data.reasoning === 'string' ? data.reasoning : null,
     });
 
-    console.log(
-      `[ai-signature-generator] Generated config: layout=${(data.config as SignatureConfig).layout} blocks=${(data.config as SignatureConfig).blocks.length}`,
-    );
   },
 
   clear: () => {

@@ -158,7 +158,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
       });
 
       if (snapshotError) {
-        console.warn('Failed to create version snapshot:', snapshotError.message);
+        // version snapshot failed — non-critical, signature saved successfully
       }
 
       // Enforce 20-version cap: bulk delete oldest if over limit
