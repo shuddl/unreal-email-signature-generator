@@ -407,12 +407,8 @@ function EnrichmentConfigModal({
           When on, contacts are enriched automatically as they open your emails.
         </Text>
 
-        <Button onPress={handleSave} disabled={isSaving}>
-          {isSaving ? 'SAVING...' : 'SAVE'}
-        </Button>
-        <Button variant="ghost" onPress={onClose} style={{ marginTop: spacing.sm }}>
-          CANCEL
-        </Button>
+        <Button label={isSaving ? 'SAVING...' : 'SAVE'} onPress={handleSave} disabled={isSaving} />
+        <Button label="CANCEL" mode="ghost" onPress={onClose} />
       </View>
     </View>
   );
@@ -468,12 +464,8 @@ function CalendlyConfigModal({ onSave, onClose }: CalendlyConfigModalProps) {
           autoCorrect={false}
         />
 
-        <Button onPress={handleSave} disabled={isSaving}>
-          {isSaving ? 'SAVING...' : 'SAVE'}
-        </Button>
-        <Button variant="ghost" onPress={onClose} style={{ marginTop: spacing.sm }}>
-          CANCEL
-        </Button>
+        <Button label={isSaving ? 'SAVING...' : 'SAVE'} onPress={handleSave} disabled={isSaving} />
+        <Button label="CANCEL" mode="ghost" onPress={onClose} />
       </View>
     </View>
   );
