@@ -17,6 +17,9 @@ export interface TierLimits {
   campaignScheduling: boolean;
   integrations: boolean;
   orgFeatures: boolean;
+  agentEnabled: boolean;
+  maxVariants: number;
+  maxCampaignsPerMonth: number;
 }
 
 export const TIER_LIMITS: Record<UserPlan, TierLimits> = {
@@ -31,6 +34,9 @@ export const TIER_LIMITS: Record<UserPlan, TierLimits> = {
     campaignScheduling: false,
     integrations: false,
     orgFeatures: false,
+    agentEnabled: false,
+    maxVariants: 0,
+    maxCampaignsPerMonth: 0,
   },
   pro: {
     maxSignatures: Infinity,
@@ -43,6 +49,9 @@ export const TIER_LIMITS: Record<UserPlan, TierLimits> = {
     campaignScheduling: true,
     integrations: false,
     orgFeatures: false,
+    agentEnabled: true,
+    maxVariants: 3,
+    maxCampaignsPerMonth: 5,
   },
   business: {
     maxSignatures: Infinity,
@@ -55,6 +64,9 @@ export const TIER_LIMITS: Record<UserPlan, TierLimits> = {
     campaignScheduling: true,
     integrations: true,
     orgFeatures: true,
+    agentEnabled: true,
+    maxVariants: Infinity,
+    maxCampaignsPerMonth: Infinity,
   },
   enterprise: {
     maxSignatures: Infinity,
@@ -67,6 +79,9 @@ export const TIER_LIMITS: Record<UserPlan, TierLimits> = {
     campaignScheduling: true,
     integrations: true,
     orgFeatures: true,
+    agentEnabled: true,
+    maxVariants: Infinity,
+    maxCampaignsPerMonth: Infinity,
   },
 };
 
