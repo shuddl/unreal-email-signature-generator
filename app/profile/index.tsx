@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, ScrollView, StyleSheet, Alert, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/stores/auth';
-import { ScreenHeader, Text, Input, Button, Divider } from '../../components/ui';
+import { ScreenHeader, Text, Input, Button, Divider, ListItem } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+
+const PRIVACY_URL = 'https://emailsiggy.app/privacy';
+const TERMS_URL = 'https://emailsiggy.app/terms';
 
 interface ProfileData {
   full_name: string;
@@ -212,6 +215,17 @@ export default function ProfileScreen() {
             />
           </View>
         </View>
+
+        <Divider />
+
+        <ListItem
+          title="PRIVACY POLICY"
+          onPress={() => Linking.openURL(PRIVACY_URL)}
+        />
+        <ListItem
+          title="TERMS OF SERVICE"
+          onPress={() => Linking.openURL(TERMS_URL)}
+        />
 
         <Divider />
 
