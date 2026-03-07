@@ -9,4 +9,7 @@ export const Config = {
   cloudflare: {
     workerUrl: process.env.EXPO_PUBLIC_CLOUDFLARE_WORKER_URL ?? '',
   },
+  cdn: {
+    iconsBase: process.env.EXPO_PUBLIC_CDN_ICONS_BASE ?? 'https://cdn.emailsiggy.app/icons',
+  },
 } as const;

@@ -1,7 +1,8 @@
 import { SignatureBlock, GlobalStyles, SocialBlockConfig } from '../types';
 import { inlineStyle, escapeHtml } from '../utils';
+import { Config } from '../../constants/config';
 
-const CDN_BASE = 'https://cdn.emailsiggy.app/icons';
+const CDN_BASE = Config.cdn.iconsBase;
 
 /**
  * Renders the social media icons block.
