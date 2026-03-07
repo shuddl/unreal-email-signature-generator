@@ -65,6 +65,18 @@ function toRecord(row: IntegrationRow): IntegrationRecord {
   };
 }
 
+// ─── Calendar Types ──────────────────────────────────────────────────────────
+
+export interface CalendarSuggestion {
+  eventName: string;
+  eventStartTime: string;
+  eventProvider: 'google_calendar' | 'calendly';
+  suggestedBannerId?: string;
+  suggestedBannerName?: string;
+  suggestedSignatureId?: string;
+  suggestedSignatureName?: string;
+}
+
 // ─── Store ──────────────────────────────────────────────────────────────────
 
 interface IntegrationStore {
@@ -98,6 +110,16 @@ interface IntegrationStore {
    * Safe to call speculatively — returns early if no matching integration exists.
    */
   autoEnrichContact: (recipientEmail: string) => Promise<void>;
+  /**
+   * Fetches upcoming events from connected calendar integrations and returns
+   * suggestions with fuzzy-matched banners and signatures.
+   */
+  checkCalendarEvents: () => Promise<CalendarSuggestion[]>;
+  /**
+   * Checks upcoming calendar events and sends a push notification for each one
+   * with the best-matched banner and signature suggestion.
+   */
+  sendCalendarSuggestionNotifications: () => Promise<void>;
 }
 
 export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
@@ -295,6 +317,101 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
       });
     } catch {
       // Silently ignore — enrichment is best-effort
+    }
+  },
+
+  checkCalendarEvents: async (): Promise<CalendarSuggestion[]> => {
+    const { data, error } = await supabase.functions.invoke('check-calendar-events', {
+      body: {},
+    });
+
+    if (error || !data?.events) return [];
+
+    const events = data.events as Array<{
+      id: string;
+      name: string;
+      startTime: string;
+      provider: 'google_calendar' | 'calendly';
+    }>;
+
+    if (events.length === 0) return [];
+
+    // Fetch banners and signatures for keyword matching
+    const [bannersRes, signaturesRes] = await Promise.all([
+      (supabase.from as any)('banners').select('id, name').eq('status', 'active'),
+      (supabase.from as any)('signatures').select('id, name').eq('is_active', true),
+    ]);
+
+    const banners: Array<{ id: string; name: string }> = bannersRes.data ?? [];
+    const signatures: Array<{ id: string; name: string }> = signaturesRes.data ?? [];
+
+    /** Returns true if any word (>3 chars) in eventTitle appears in contentName. */
+    function keywordMatch(eventTitle: string, contentName: string): boolean {
+      const eventWords = eventTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]/g, '')
+        .split(' ')
+        .filter((w) => w.length > 3);
+      const contentLower = contentName.toLowerCase().replace(/[^a-z0-9 ]/g, '');
+      return eventWords.some((word) => contentLower.includes(word));
+    }
+
+    return events.map((event) => {
+      const matchedBanner = banners.find((b) => keywordMatch(event.name, b.name));
+      const matchedSignature = signatures.find((s) => keywordMatch(event.name, s.name));
+
+      // Fallback to first available if no keyword match
+      const banner = matchedBanner ?? banners[0];
+      const signature = matchedSignature ?? signatures[0];
+
+      return {
+        eventName: event.name,
+        eventStartTime: event.startTime,
+        eventProvider: event.provider,
+        suggestedBannerId: banner?.id,
+        suggestedBannerName: banner?.name,
+        suggestedSignatureId: signature?.id,
+        suggestedSignatureName: signature?.name,
+      };
+    });
+  },
+
+  sendCalendarSuggestionNotifications: async () => {
+    const suggestions = await get().checkCalendarEvents();
+    if (suggestions.length === 0) return;
+
+    // Lazy import so tests don't require native module
+    let Notifications: typeof import('expo-notifications') | undefined;
+    try {
+      Notifications = await import('expo-notifications');
+    } catch {
+      return; // Not in a native environment
+    }
+
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return;
+
+    for (const suggestion of suggestions) {
+      const eventDate = new Date(suggestion.eventStartTime);
+      const bannerPart = suggestion.suggestedBannerName
+        ? `'${suggestion.suggestedBannerName}' banner`
+        : 'your banner';
+      const signaturePart = suggestion.suggestedSignatureName
+        ? ` + '${suggestion.suggestedSignatureName}' signature`
+        : '';
+
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: `Upcoming: ${suggestion.eventName}`,
+          body: `Activate your ${bannerPart}${signaturePart} for ${eventDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}?`,
+          data: {
+            action: 'smart-suggest',
+            bannerId: suggestion.suggestedBannerId,
+            signatureId: suggestion.suggestedSignatureId,
+          },
+        },
+        trigger: null, // immediate
+      });
     }
   },
 
