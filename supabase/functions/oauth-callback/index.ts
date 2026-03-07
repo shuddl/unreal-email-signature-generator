@@ -125,6 +125,62 @@ async function exchangeSalesforceCode(
   };
 }
 
+// ─── Google Calendar Token Exchange ──────────────────────────────────────────
+
+interface GoogleTokenResponse {
+  access_token: string;
+  refresh_token?: string;
+  expires_in: number;
+  token_type: string;
+}
+
+async function exchangeGoogleCalendarCode(
+  code: string,
+): Promise<{ accessToken: string; refreshToken: string; expiresAt: string }> {
+  const clientId = Deno.env.get('GOOGLE_CLIENT_ID');
+  const clientSecret = Deno.env.get('GOOGLE_CLIENT_SECRET');
+
+  if (!clientId || !clientSecret) {
+    throw new Error('Google OAuth credentials not configured');
+  }
+
+  const body = new URLSearchParams({
+    grant_type: 'authorization_code',
+    code,
+    client_id: clientId,
+    client_secret: clientSecret,
+    redirect_uri: REDIRECT_URI,
+  });
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString(),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Google token exchange failed (${res.status}): ${text}`);
+  }
+
+  const data = (await res.json()) as GoogleTokenResponse;
+
+  // refresh_token only returned on first authorization (prompt=consent ensures it)
+  if (!data.refresh_token) {
+    throw new Error(
+      'Google did not return a refresh_token. Re-authorize with prompt=consent.',
+    );
+  }
+
+  const expiresAt = new Date(Date.now() + data.expires_in * 1000).toISOString();
+
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt,
+  };
+}
+
 // ─── Main Handler ─────────────────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
@@ -171,7 +227,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'Missing required fields: provider, code, userId' }, 400);
     }
 
-    if (provider !== 'hubspot' && provider !== 'salesforce') {
+    if (provider !== 'hubspot' && provider !== 'salesforce' && provider !== 'google_calendar') {
       return json({ error: `Unsupported OAuth provider: ${provider}` }, 400);
     }
 
@@ -190,8 +246,11 @@ Deno.serve(async (req: Request) => {
 
     if (provider === 'hubspot') {
       oauthTokens = await exchangeHubSpotCode(code);
-    } else {
+    } else if (provider === 'salesforce') {
       oauthTokens = await exchangeSalesforceCode(code);
+    } else {
+      // google_calendar
+      oauthTokens = await exchangeGoogleCalendarCode(code);
     }
 
     console.log(`[oauth-callback] ${provider} token exchange succeeded for user ${user.id}`);
@@ -209,14 +268,23 @@ Deno.serve(async (req: Request) => {
       .eq('provider', provider)
       .maybeSingle();
 
-    // Merge oauth tokens into the existing config (preserving syncEvents etc.)
+    // Build provider-appropriate config
     const existingConfig = (existing?.config ?? {}) as Record<string, unknown>;
-    const updatedConfig = {
-      ...existingConfig,
-      oauthTokens,
-      // Persist instanceUrl at the top level for Salesforce (legacy field).
-      ...(oauthTokens.instanceUrl ? { instanceUrl: oauthTokens.instanceUrl } : {}),
-    };
+
+    // Google Calendar stores tokens as CalendarConfig (accessToken/refreshToken/calendarId)
+    // CRM providers store tokens inside oauthTokens nested object
+    const updatedConfig = provider === 'google_calendar'
+      ? {
+          accessToken: oauthTokens.accessToken,
+          refreshToken: oauthTokens.refreshToken,
+          expiresAt: oauthTokens.expiresAt,
+          calendarId: (existingConfig.calendarId as string | undefined) ?? 'primary',
+        }
+      : {
+          ...existingConfig,
+          oauthTokens,
+          ...(oauthTokens.instanceUrl ? { instanceUrl: oauthTokens.instanceUrl } : {}),
+        };
 
     let integrationId: string;
 
@@ -233,15 +301,17 @@ Deno.serve(async (req: Request) => {
 
       integrationId = existing.id;
     } else {
+      // Default config for new integrations
+      const insertConfig = provider === 'google_calendar'
+        ? updatedConfig
+        : { ...updatedConfig, syncEvents: ['open', 'click'] };
+
       const { data: inserted, error: insertError } = await adminClient
         .from('integrations')
         .insert({
           user_id: user.id,
           provider,
-          config: {
-            ...updatedConfig,
-            syncEvents: ['open', 'click'], // sensible default
-          },
+          config: insertConfig,
           status: 'active',
         })
         .select('id')

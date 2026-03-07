@@ -29,6 +29,16 @@ const SALESFORCE_AUTH_URL =
   '&scope=api' +
   '&state=salesforce';
 
+const GOOGLE_CALENDAR_AUTH_URL =
+  'https://accounts.google.com/o/oauth2/v2/auth' +
+  '?client_id={{GOOGLE_CLIENT_ID}}' +
+  '&response_type=code' +
+  '&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcalendar.readonly' +
+  `&redirect_uri=${encodeURIComponent(OAUTH_REDIRECT_URI)}` +
+  '&access_type=offline' +
+  '&prompt=consent' +
+  '&state=google_calendar';
+
 // ─── Row Types ──────────────────────────────────────────────────────────────
 
 interface IntegrationRow {
@@ -71,12 +81,12 @@ interface IntegrationStore {
 
   // ── OAuth actions ────────────────────────────────────────────────────────
   /** Returns the authorization URL to open in the browser for the given provider. */
-  startOAuthFlow: (provider: 'hubspot' | 'salesforce') => string;
+  startOAuthFlow: (provider: 'hubspot' | 'salesforce' | 'google_calendar') => string;
   /**
    * Exchanges the OAuth authorization code for tokens by calling the
    * oauth-callback edge function, then reloads integrations.
    */
-  completeOAuthFlow: (provider: 'hubspot' | 'salesforce', code: string) => Promise<void>;
+  completeOAuthFlow: (provider: 'hubspot' | 'salesforce' | 'google_calendar', code: string) => Promise<void>;
   /**
    * Pushes CRM engagement events to the CRM via the sync-crm-events edge function.
    * One round-trip per call — batch events before calling when possible.
@@ -229,14 +239,15 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
 
   // ── OAuth Actions ──────────────────────────────────────────────────────────
 
-  startOAuthFlow: (provider: 'hubspot' | 'salesforce'): string => {
+  startOAuthFlow: (provider: 'hubspot' | 'salesforce' | 'google_calendar'): string => {
     // Assumption: client IDs are baked into the template strings above.
     // In production these would come from a remote config fetch or build-time env.
     if (provider === 'hubspot') return HUBSPOT_AUTH_URL;
+    if (provider === 'google_calendar') return GOOGLE_CALENDAR_AUTH_URL;
     return SALESFORCE_AUTH_URL;
   },
 
-  completeOAuthFlow: async (provider: 'hubspot' | 'salesforce', code: string) => {
+  completeOAuthFlow: async (provider: 'hubspot' | 'salesforce' | 'google_calendar', code: string) => {
     set({ error: null });
 
     const {
