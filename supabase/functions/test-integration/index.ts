@@ -161,6 +161,139 @@ function testGoogleAnalytics(_config: Record<string, unknown>): TestResult {
   return { success: false, message: 'Provider not yet supported for testing' };
 }
 
+async function testLinkedIn(config: Record<string, unknown>): Promise<TestResult> {
+  const apiKey = config.apiKey as string | undefined;
+  if (!apiKey) {
+    return { success: false, message: 'Missing apiKey in config' };
+  }
+
+  try {
+    const res = await fetchWithTimeout('https://api.linkedin.com/v2/me', {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'X-Restli-Protocol-Version': '2.0.0',
+      },
+    });
+
+    if (res.ok) {
+      return { success: true, message: 'LinkedIn API key is valid' };
+    }
+    if (res.status === 401) {
+      return { success: false, message: 'LinkedIn: invalid or expired API key' };
+    }
+    const body = await res.text();
+    return { success: false, message: `LinkedIn returned ${res.status}: ${body}` };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return { success: false, message: 'LinkedIn API timed out after 10 seconds' };
+    }
+    return { success: false, message: `LinkedIn error: ${(err as Error).message}` };
+  }
+}
+
+async function testClearbit(config: Record<string, unknown>): Promise<TestResult> {
+  const apiKey = config.apiKey as string | undefined;
+  if (!apiKey) {
+    return { success: false, message: 'Missing apiKey in config' };
+  }
+
+  // Clearbit uses HTTP Basic auth: apiKey as username, empty password
+  const credentials = btoa(`${apiKey}:`);
+
+  try {
+    const res = await fetchWithTimeout(
+      'https://person-stream.clearbit.com/v2/combined/find?email=test@example.com',
+      {
+        headers: { Authorization: `Basic ${credentials}` },
+      },
+    );
+
+    // 200 = found, 202 = queued (both mean key is valid)
+    if (res.ok || res.status === 202) {
+      return { success: true, message: 'Clearbit API key is valid' };
+    }
+    if (res.status === 401) {
+      return { success: false, message: 'Clearbit: invalid API key' };
+    }
+    // 404 = not found for test email but key is valid
+    if (res.status === 404) {
+      return { success: true, message: 'Clearbit API key is valid (test email not found, which is expected)' };
+    }
+    const body = await res.text();
+    return { success: false, message: `Clearbit returned ${res.status}: ${body}` };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return { success: false, message: 'Clearbit API timed out after 10 seconds' };
+    }
+    return { success: false, message: `Clearbit error: ${(err as Error).message}` };
+  }
+}
+
+async function testGoogleCalendar(config: Record<string, unknown>): Promise<TestResult> {
+  const accessToken = config.accessToken as string | undefined;
+  if (!accessToken) {
+    return { success: false, message: 'Missing accessToken in config. Reconnect via OAuth.' };
+  }
+
+  try {
+    const res = await fetchWithTimeout(
+      'https://www.googleapis.com/calendar/v3/calendars/primary',
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+
+    if (res.ok) {
+      const data = await res.json() as { summary?: string };
+      return {
+        success: true,
+        message: `Google Calendar connected${data.summary ? ` (${data.summary})` : ''}`,
+      };
+    }
+    if (res.status === 401) {
+      return { success: false, message: 'Google Calendar: access token expired. Reconnect via OAuth.' };
+    }
+    const body = await res.text();
+    return { success: false, message: `Google Calendar returned ${res.status}: ${body}` };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return { success: false, message: 'Google Calendar API timed out after 10 seconds' };
+    }
+    return { success: false, message: `Google Calendar error: ${(err as Error).message}` };
+  }
+}
+
+async function testCalendly(config: Record<string, unknown>): Promise<TestResult> {
+  const accessToken = config.accessToken as string | undefined;
+  if (!accessToken) {
+    return { success: false, message: 'Missing accessToken (Personal Access Token) in config' };
+  }
+
+  try {
+    const res = await fetchWithTimeout('https://api.calendly.com/users/me', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (res.ok) {
+      const data = await res.json() as { resource?: { name?: string } };
+      return {
+        success: true,
+        message: `Calendly connected${data.resource?.name ? ` as ${data.resource.name}` : ''}`,
+      };
+    }
+    if (res.status === 401) {
+      return { success: false, message: 'Calendly: invalid or expired Personal Access Token' };
+    }
+    const body = await res.text();
+    return { success: false, message: `Calendly returned ${res.status}: ${body}` };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return { success: false, message: 'Calendly API timed out after 10 seconds' };
+    }
+    return { success: false, message: `Calendly error: ${(err as Error).message}` };
+  }
+}
+
 function unsupportedProvider(provider: string): TestResult {
   return { success: false, message: `Provider "${provider}" not yet supported for testing` };
 }
@@ -237,14 +370,22 @@ Deno.serve(async (req: Request) => {
       case 'google_analytics':
         result = testGoogleAnalytics(config);
         break;
-      // CRM, calendar, enrichment providers — not yet testable
+      case 'linkedin':
+        result = await testLinkedIn(config);
+        break;
+      case 'clearbit':
+        result = await testClearbit(config);
+        break;
+      case 'google_calendar':
+        result = await testGoogleCalendar(config);
+        break;
+      case 'calendly':
+        result = await testCalendly(config);
+        break;
+      // CRM providers — not yet testable via test-integration
       case 'hubspot':
       case 'salesforce':
       case 'pipedrive':
-      case 'google_calendar':
-      case 'calendly':
-      case 'linkedin':
-      case 'clearbit':
       default:
         result = unsupportedProvider(provider);
         break;
