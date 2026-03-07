@@ -299,8 +299,8 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     }
 
     const activeMembers = members.filter((m) => m.isActive);
-    const activeWithSignature = activeMembers.filter((m) => m.signatureId !== null).length;
-    const missing = activeMembers.length - activeWithSignature;
+    const withSignature = members.filter((m) => m.signatureId !== null).length;
+    const missing = Math.max(0, activeMembers.length - withSignature);
 
     set({
       compliance: {
@@ -308,7 +308,7 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
         activeMembers: activeMembers.length,
         adoptionRate:
           activeMembers.length > 0
-            ? Math.round((activeWithSignature / activeMembers.length) * 100)
+            ? Math.round((withSignature / activeMembers.length) * 100)
             : 0,
         staleSignatures: 0, // Would need updated_at comparison — computed server-side
         missingSignatures: missing,
