@@ -168,7 +168,7 @@ export default function CampaignCreateScreen() {
         scheduleType,
         scheduleRules: buildScheduleRules(),
       });
-      router.replace(`/campaign/${id}` as any);
+      router.replace(`/campaign/${id}`);
     } catch (err: any) {
       setError((err.message ?? 'FAILED TO CREATE CAMPAIGN').toUpperCase());
     } finally {

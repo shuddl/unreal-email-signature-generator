@@ -97,25 +97,25 @@ export default function AgentDashboardScreen() {
           title="INBOX"
           subtitle={pendingCount > 0 ? `${pendingCount} PENDING` : undefined}
           rightText={pendingCount > 0 ? String(pendingCount) : undefined}
-          onPress={() => router.push('/agent/inbox' as any)}
+          onPress={() => router.push('/agent/inbox')}
           showArrow
         />
         <Divider />
         <ListItem
           title="DAILY BRIEF"
-          onPress={() => router.push('/agent/brief' as any)}
+          onPress={() => router.push('/agent/brief')}
           showArrow
         />
         <Divider />
         <ListItem
           title="SIGNATURE LAB"
-          onPress={() => router.push('/agent/signature-lab' as any)}
+          onPress={() => router.push('/agent/signature-lab')}
           showArrow
         />
         <Divider />
         <ListItem
           title="PROFILE"
-          onPress={() => router.push('/agent/profile' as any)}
+          onPress={() => router.push('/agent/profile')}
           showArrow
         />
       </ScrollView>

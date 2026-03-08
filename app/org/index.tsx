@@ -106,7 +106,7 @@ export default function OrgScreen() {
       <Button
         mode="ghost"
         label="INVITE MEMBER"
-        onPress={() => router.push('/org/invite' as any)}
+        onPress={() => router.push('/org/invite')}
         fullWidth
       />
       <View style={styles.footerGap} />

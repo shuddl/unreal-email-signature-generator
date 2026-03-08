@@ -13,9 +13,9 @@ export default function AgentTabEntry() {
   useEffect(() => {
     if (!isLoading) {
       if (profile) {
-        router.replace('/agent/dashboard' as any);
+        router.replace('/agent/dashboard');
       } else {
-        router.replace('/agent/index' as any);
+        router.replace('/agent');
       }
     }
   }, [isLoading, profile]);

@@ -696,7 +696,7 @@ export default function AgentSetupScreen() {
     }
 
     if (profile) {
-      router.replace({ pathname: '/agent/dashboard' } as any);
+      router.replace('/agent/dashboard');
     }
   }, [hasChecked, profile, isPlanLoading, canUseFeature]);
 
@@ -715,7 +715,7 @@ export default function AgentSetupScreen() {
   };
 
   const handleStart = () => {
-    router.replace({ pathname: '/agent/dashboard' } as any);
+    router.replace('/agent/dashboard');
   };
 
   const stepMeta = STEP_META[step];

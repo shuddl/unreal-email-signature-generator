@@ -177,7 +177,7 @@ export default function CampaignsScreen() {
         renderItem={({ item }) => (
           <CampaignCard
             item={item}
-            onPress={() => router.push(`/campaign/${item.id}` as any)}
+            onPress={() => router.push(`/campaign/${item.id}`)}
             onLongPress={() => handleDelete(item.id, item.name)}
           />
         )}
