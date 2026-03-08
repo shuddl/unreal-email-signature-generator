@@ -28,7 +28,7 @@ function formatDate(iso: string): string {
 }
 
 function getTopVariantName(tasks: AgentTask[]): string {
-  const variants = tasks.filter((t) => t.type === 'variant' && t.status === 'completed');
+  const variants = tasks.filter((t) => t.type === 'variant_rollout' && t.status === 'completed');
   if (variants.length === 0) return '—';
   const sorted = [...variants].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()

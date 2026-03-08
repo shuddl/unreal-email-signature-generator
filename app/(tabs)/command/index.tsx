@@ -11,8 +11,8 @@ export default function CommandScreen() {
       <ScreenHeader title="COMMAND." />
       <Divider />
       <ListItem title="Agent" subtitle="AI operations hub" onPress={() => router.push('/agent/dashboard')} />
-      <ListItem title="Analytics" subtitle="Opens, clicks, performance" onPress={() => router.push('/(tabs)/analytics/index')} />
-      <ListItem title="Campaigns" subtitle="Scheduled email campaigns" onPress={() => router.push('/(tabs)/campaigns/index')} />
+      <ListItem title="Analytics" subtitle="Opens, clicks, performance" onPress={() => router.push('/analytics')} />
+      <ListItem title="Campaigns" subtitle="Scheduled email campaigns" onPress={() => router.push('/campaigns')} />
       <ListItem title="Automations" subtitle="Trigger-based rules" onPress={() => router.push('/automations')} />
     </SafeAreaView>
   );

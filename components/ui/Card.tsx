@@ -1,14 +1,26 @@
-import { View, StyleSheet, ViewProps } from 'react-native';
+import { View, Pressable, StyleSheet, ViewProps, ViewStyle } from 'react-native';
 import { colors, spacing } from '../../lib/constants/design';
 
 interface Props extends ViewProps {
   padding?: number;
   highlighted?: boolean;
+  onPress?: () => void;
+  onLongPress?: () => void;
 }
 
-export function Card({ padding = spacing.md, highlighted, style, children, ...props }: Props) {
+export function Card({ padding = spacing.md, highlighted, style, children, onPress, onLongPress, ...props }: Props) {
+  const cardStyle = [styles.card, highlighted && styles.highlighted, { padding }, style] as ViewStyle[];
+
+  if (onPress || onLongPress) {
+    return (
+      <Pressable onPress={onPress} onLongPress={onLongPress} style={cardStyle} {...props}>
+        {children}
+      </Pressable>
+    );
+  }
+
   return (
-    <View style={[styles.card, highlighted && styles.highlighted, { padding }, style]} {...props}>
+    <View style={cardStyle} {...props}>
       {children}
     </View>
   );

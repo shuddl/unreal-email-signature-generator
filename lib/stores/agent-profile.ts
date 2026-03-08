@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { AgentProfile } from '../types/agent';
+export type { AgentProfile };
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

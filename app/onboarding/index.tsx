@@ -43,14 +43,14 @@ export default function OnboardingScreen() {
 
   function handleNext() {
     if (isLast) {
-      router.replace('/' as any);
+      router.replace('/');
     } else {
       setStep(step + 1);
     }
   }
 
   function handleSkip() {
-    router.replace('/' as any);
+    router.replace('/');
   }
 
   return (

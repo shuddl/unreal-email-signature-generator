@@ -122,7 +122,7 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
     }
 
     set({
-      banners: (data ?? []).map(toRecord),
+      banners: ((data ?? []) as unknown as BannerRow[]).map(toRecord),
       isLoading: false,
     });
   },

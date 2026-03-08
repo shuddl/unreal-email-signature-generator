@@ -25,6 +25,10 @@ describe('Banner types', () => {
       clicks: 0,
       status: 'active',
       signatureId: null,
+      copyHeadline: null,
+      copySubtext: null,
+      copyCta: null,
+      copyVariants: null,
       createdAt: '2026-02-23T00:00:00Z',
     };
     expect(banner.id).toBe('b_1');
@@ -56,6 +60,10 @@ describe('Banner types', () => {
       clicks: 25,
       status: 'active',
       signatureId: null,
+      copyHeadline: null,
+      copySubtext: null,
+      copyCta: null,
+      copyVariants: null,
       createdAt: '2026-03-03T00:00:00Z',
     };
     expect(banner.abVariant).toBe('A');

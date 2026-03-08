@@ -428,7 +428,7 @@ export default function CampaignConsoleScreen() {
     await updateStatus(id, 'active'); setSnackbar('Campaign launched');
   }, [updateStatus]);
 
-  const handleEdit = useCallback((id: string) => { router.push(`/campaign/${id}` as any); }, [router]);
+  const handleEdit = useCallback((id: string) => { router.push(`/campaign/${id}`); }, [router]);
 
   const handleCancelScheduled = useCallback((id: string, name: string) => {
     Alert.alert('Cancel Campaign', `Cancel "${name}"?`, [

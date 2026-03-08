@@ -11,7 +11,7 @@ export default function CreateScreen() {
       <ScreenHeader title="CREATE." />
       <Divider />
       <ListItem title="Editor" subtitle="Build a signature from blocks" onPress={() => router.push('/editor/new')} />
-      <ListItem title="Banners" subtitle="Promotional image banners" onPress={() => router.push('/(tabs)/banners/index')} />
+      <ListItem title="Banners" subtitle="Promotional image banners" onPress={() => router.push('/banners')} />
       <ListItem title="Dynamic Blocks" subtitle="QR codes, countdowns, live content" onPress={() => router.push('/dynamic')} />
     </SafeAreaView>
   );

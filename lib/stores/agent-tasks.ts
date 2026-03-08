@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { AgentTask, AgentTaskStatus, AgentTaskType } from '../types/agent';
+export type { AgentTask, AgentTaskStatus, AgentTaskType };
 import { executeApprovedTask } from '../agent/approval-engine';
 import { useAgentProfileStore } from './agent-profile';
 
@@ -102,7 +103,7 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
     const task = updated.find((t) => t.id === id);
     const profile = useAgentProfileStore.getState().profile;
     if (task) {
-      executeApprovedTask(task, profile).catch(console.error);
+      executeApprovedTask(task, profile).catch(() => {});
     }
   },
 

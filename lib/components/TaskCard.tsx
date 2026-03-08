@@ -20,6 +20,7 @@ const C = {
 const TYPE_LABELS: Record<AgentTaskType, string> = {
   signature_update: 'Signature',
   campaign_draft: 'Campaign',
+  variant_rollout: 'Variant',
   brief: 'Brief',
   experiment: 'Experiment',
   recommendation: 'Recommendation',
@@ -28,6 +29,7 @@ const TYPE_LABELS: Record<AgentTaskType, string> = {
 const TYPE_EMOJIS: Record<AgentTaskType, string> = {
   signature_update: '✉',
   campaign_draft: '📅',
+  variant_rollout: '🔄',
   brief: '⚡',
   experiment: '🧪',
   recommendation: '💡',
@@ -36,6 +38,7 @@ const TYPE_EMOJIS: Record<AgentTaskType, string> = {
 const TYPE_ACCENT: Record<AgentTaskType, string> = {
   signature_update: '#7C3AED',
   campaign_draft: '#06B6D4',
+  variant_rollout: '#EC4899',
   brief: '#A855F7',
   experiment: '#F59E0B',
   recommendation: '#10B981',

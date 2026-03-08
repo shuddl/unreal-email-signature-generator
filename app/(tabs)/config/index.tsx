@@ -10,7 +10,7 @@ export default function ConfigScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScreenHeader title="CONFIG." />
       <Divider />
-      <ListItem title="Settings" onPress={() => router.push('/(tabs)/settings/index')} />
+      <ListItem title="Settings" onPress={() => router.push('/settings')} />
       <ListItem title="Organization" onPress={() => router.push('/org')} />
       <ListItem title="Integrations" onPress={() => router.push('/integrations')} />
       <ListItem title="Profile" onPress={() => router.push('/profile')} />

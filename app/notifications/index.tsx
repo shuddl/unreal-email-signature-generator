@@ -42,7 +42,7 @@ export default function NotificationsScreen() {
         markRead(item.id);
       }
       if (item.actionUrl) {
-        router.push(item.actionUrl as any);
+        router.push(item.actionUrl as '/');
       }
     },
     [markRead, router]
