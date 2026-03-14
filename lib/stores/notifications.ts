@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import type { Database, Json } from '../types/database';
 import type {
   NotificationRecord,
   NotificationType,
@@ -8,15 +9,9 @@ import type {
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-interface NotificationRow {
-  id: string;
-  type: string;
-  title: string;
-  body: string | null;
-  action_url: string | null;
-  is_read: boolean;
-  created_at: string;
-}
+type NotificationRow = Database['public']['Tables']['notifications']['Row'];
+type NotificationInsert = Database['public']['Tables']['notifications']['Insert'];
+type NotificationUpdate = Database['public']['Tables']['notifications']['Update'];
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -60,7 +55,8 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
   loadNotifications: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('notifications')
+    const { data, error } = await supabase
+      .from('notifications')
       .select()
       .order('created_at', { ascending: false })
       .limit(50);
@@ -87,17 +83,18 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
       return;
     }
 
-    const row = {
+    const row: NotificationInsert = {
       user_id: userData.user.id,
       type: input.type,
       title: input.title,
       body: input.body ?? null,
       action_url: input.actionUrl ?? null,
-      metadata: input.metadata ?? {},
+      metadata: (input.metadata ?? {}) as unknown as Json,
       is_read: false,
     };
 
-    const { data, error } = await (supabase.from as any)('notifications')
+    const { data, error } = await supabase
+      .from('notifications')
       .insert(row)
       .select()
       .single();
@@ -119,8 +116,10 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
   markRead: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('notifications')
-      .update({ is_read: true })
+    const updates: NotificationUpdate = { is_read: true };
+    const { error } = await supabase
+      .from('notifications')
+      .update(updates)
       .eq('id', id);
 
     if (error) {
@@ -146,8 +145,10 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
 
     if (unreadIds.length === 0) return;
 
-    const { error } = await (supabase.from as any)('notifications')
-      .update({ is_read: true })
+    const updates: NotificationUpdate = { is_read: true };
+    const { error } = await supabase
+      .from('notifications')
+      .update(updates)
       .in('id', unreadIds);
 
     if (error) {
@@ -164,7 +165,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
   deleteNotification: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('notifications').delete().eq('id', id);
+    const { error } = await supabase.from('notifications').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });

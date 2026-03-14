@@ -41,11 +41,10 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-import CountdownScreen from '../../app/dynamic/countdown';
+const CountdownScreen = require('../../app/dynamic/countdown').default;
 
 describe('Countdown Config Screen', () => {
   it('renders target date input', () => {
-    // Input label is uppercased by the Input component
     const { getByText } = render(<CountdownScreen />);
     expect(getByText('TARGET DATE (ISO 8601)')).toBeTruthy();
   });
@@ -55,8 +54,12 @@ describe('Countdown Config Screen', () => {
     expect(getByPlaceholderText('e.g., Product Launch')).toBeTruthy();
   });
 
+  it('renders disabled-state guidance before a target date is entered', () => {
+    const { getByText } = render(<CountdownScreen />);
+    expect(getByText('Enter a target date to save this countdown block.')).toBeTruthy();
+  });
+
   it('renders create button', () => {
-    // Button component uppercases the label prop
     const { getByText } = render(<CountdownScreen />);
     expect(getByText('SAVE COUNTDOWN')).toBeTruthy();
   });
@@ -75,6 +78,22 @@ describe('Countdown Config Screen', () => {
         'countdown',
         expect.objectContaining({ targetDate: '2026-04-01T00:00:00Z' })
       );
+    });
+  });
+
+  it('shows an inline error card when createBlock rejects', async () => {
+    const createBlock = jest.fn().mockRejectedValue(new Error('Creation failed from API'));
+    const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
+    useDynamicBlockStore.setState({ createBlock, isLoading: false });
+
+    const { getByPlaceholderText, getByText } = render(<CountdownScreen />);
+    fireEvent.changeText(getByPlaceholderText('2026-03-15T00:00:00Z'), '2026-04-01T00:00:00Z');
+    fireEvent.press(getByText('SAVE COUNTDOWN'));
+
+    await waitFor(() => {
+      expect(createBlock).toHaveBeenCalled();
+      expect(getByText('Countdown creation failed')).toBeTruthy();
+      expect(getByText('Creation failed from API')).toBeTruthy();
     });
   });
 });

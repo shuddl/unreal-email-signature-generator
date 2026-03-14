@@ -14,19 +14,19 @@ import { colors, spacing } from '../../lib/constants/design';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const AUTHORITY_OPTIONS: Array<{
+const AUTHORITY_OPTIONS: {
   value: AgentProfile['authorityLevel'];
   label: string;
-}> = [
+}[] = [
   { value: 'suggest', label: 'SUGGEST' },
   { value: 'semi-auto', label: 'SEMI-AUTO' },
   { value: 'auto', label: 'FULL AUTO' },
 ];
 
-const TONE_OPTIONS: Array<{
+const TONE_OPTIONS: {
   value: AgentProfile['tone'];
   label: string;
-}> = [
+}[] = [
   { value: 'direct', label: 'DIRECT' },
   { value: 'warm', label: 'WARM' },
   { value: 'minimal', label: 'MINIMAL' },
@@ -41,7 +41,7 @@ function SelectorRow<T extends string>({
   value,
   onChange,
 }: {
-  options: Array<{ value: T; label: string }>;
+  options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -69,6 +69,33 @@ function SelectorRow<T extends string>({
           )}
         </Pressable>
       ))}
+    </View>
+  );
+}
+
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+      </View>
+      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <View style={styles.routeStateActionWrap}>
+        <Button label={actionLabel} mode="primary" onPress={onAction} />
+      </View>
     </View>
   );
 }
@@ -116,6 +143,23 @@ export default function AgentProfileScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && !profile) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="AGENT PROFILE" showBack={true} />
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Agent profile failed to load"
+          body="We could not restore your tone, authority, and role settings. Retry to reload the profile before making changes."
+          actionLabel="Retry profile"
+          onAction={() => {
+            void loadProfile();
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -207,6 +251,30 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  routeState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.coralMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateTitle: {
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    marginTop: spacing.sm,
+    width: '100%',
   },
   content: {
     padding: spacing.md,

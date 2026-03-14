@@ -28,28 +28,28 @@ import { evaluateExperiment, ExperimentResult } from '../../lib/agent/ab-testing
 import { useSignatureVariantsStore, SignatureVariant } from '../../lib/stores/signature-variants';
 import { useLinkTrackingStore } from '../../lib/stores/link-tracking';
 import { useExperimentResultsStore } from '../../lib/stores/experiment-results';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { colors, radius, spacing, touchTarget } from '../../lib/constants/design';
 
 // ─── Colors ───────────────────────────────────────────────────────────────────
 
 const C = {
-  bg: '#080810',
-  surface: '#0F0F18',
-  surfaceVariant: '#1A1A2E',
-  card: '#12121E',
-  border: '#2A2A4A',
-  text: '#F0F0FF',
-  textMuted: '#8888AA',
-  textTertiary: '#555577',
-  primary: '#7C3AED',
-  primaryContainer: '#1E0A3C',
-  secondary: '#06B6D4',
-  tertiary: '#10B981',
-  error: '#FF4D6A',
-  warning: '#F59E0B',
-  success: '#10B981',
-  white: '#FFFFFF',
-  onSurface: '#F0F0FF',
+  bg: colors.bg,
+  surface: colors.surface,
+  surfaceVariant: colors.surface,
+  card: colors.surface,
+  border: colors.border,
+  text: colors.fg,
+  textMuted: colors.fgSecondary,
+  textTertiary: colors.fgTertiary,
+  primary: colors.fg,
+  primaryContainer: colors.coralMuted,
+  secondary: colors.coral,
+  tertiary: colors.success,
+  error: colors.coral,
+  warning: colors.warning,
+  success: colors.success,
+  white: colors.white,
+  onSurface: colors.fg,
 } as const;
 
 // ─── Filter types ─────────────────────────────────────────────────────────────
@@ -87,6 +87,37 @@ interface ExperimentCardProps {
   onPickWinner: (exp: Experiment) => void;
 }
 
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text style={styles.routeStateBadgeText}>{eyebrow}</Text>
+      </View>
+      <Text style={styles.routeStateTitle}>{title}</Text>
+      <Text style={styles.routeStateBody}>{body}</Text>
+      <TouchableOpacity
+        style={styles.routeStateAction}
+        onPress={onAction}
+        accessibilityLabel={actionLabel}
+      >
+        <Text style={styles.routeStateActionText}>{actionLabel}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCardProps) {
   const { clicks } = useLinkTrackingStore();
 
@@ -112,7 +143,7 @@ function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCard
   const isDecidable = result.isSignificant && result.hasSufficientSample;
 
   return (
-    <View style={styles.card}>
+    <View style={styles.card} testID={`experiment-results-card-${experiment.signatureId}`}>
       {/* Header */}
       <View style={styles.cardHeader}>
         <Text style={styles.cardTitle} numberOfLines={1}>
@@ -176,12 +207,15 @@ function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCard
 
 export default function ExperimentResultsScreen() {
   const router = useRouter();
-  const { variants, isLoading: variantsLoading, loadVariants } = useSignatureVariantsStore();
+  const { variants, isLoading: variantsLoading, error: variantsError } = useSignatureVariantsStore();
   const { loadClicksForVariant } = useLinkTrackingStore();
   const { promoteWinner } = useExperimentResultsStore();
 
   const [filter, setFilter] = useState<FilterTab>('all');
   const [promoting, setPromoting] = useState(false);
+  const handleOpenSignatureLab = useCallback(() => {
+    router.push('/agent/signature-lab');
+  }, [router]);
 
   useEffect(() => {
     // loadVariants requires a signatureId — rely on store state populated by other screens
@@ -317,6 +351,28 @@ export default function ExperimentResultsScreen() {
     );
   }
 
+  if (variantsError && variants.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+            <Text style={styles.backText}>{'<'} Back</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Experiments</Text>
+          <View style={styles.backBtn} />
+        </View>
+
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Experiments failed to load"
+          body="Variant data did not come through. Open Signature Lab to re-enter the experiment flow from the source."
+          actionLabel="Open Signature Lab"
+          onAction={handleOpenSignatureLab}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -337,6 +393,7 @@ export default function ExperimentResultsScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Filter by ${tab}`}
             style={[styles.filterChip, filter === tab && styles.filterChipActive]}
+            testID={`experiment-results-filter-${tab}`}
           >
             <Text style={[styles.filterChipText, filter === tab && styles.filterChipTextActive]}>
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -349,12 +406,22 @@ export default function ExperimentResultsScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {filteredExperiments.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>No experiments found.</Text>
-            <Text style={styles.emptyHint}>
-              Create two or more active variants for a signature to start an experiment.
-            </Text>
-          </View>
+          experiments.length === 0 ? (
+            <RouteStatePanel
+              eyebrow="Experiment ready"
+              title="No experiments running yet"
+              body="Create two or more active variants for a signature, then compare winners from live click data."
+              actionLabel="Open Signature Lab"
+              onAction={handleOpenSignatureLab}
+            />
+          ) : (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>No {filter} experiments yet.</Text>
+              <Text style={styles.emptyHint}>
+                Try a different filter or keep collecting clicks until a winner is ready.
+              </Text>
+            </View>
+          )
         ) : (
           filteredExperiments.map((exp) => (
             <ExperimentCard
@@ -382,6 +449,50 @@ export default function ExperimentResultsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: C.bg },
+  routeState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: radius.pill,
+    backgroundColor: C.primaryContainer,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.coral,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  routeStateTitle: {
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '700',
+    color: C.text,
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: C.textMuted,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateAction: {
+    marginTop: spacing.sm,
+    backgroundColor: C.primary,
+    borderRadius: radius.none,
+    minHeight: touchTarget.min,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    justifyContent: 'center',
+  },
+  routeStateActionText: { color: C.white, fontSize: 15, fontWeight: '700' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -406,17 +517,19 @@ const styles = StyleSheet.create({
   filterChip: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     backgroundColor: C.surfaceVariant,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
   },
   filterChipActive: { backgroundColor: C.primaryContainer },
   filterChipText: { fontSize: 13, color: C.textMuted, fontWeight: '500' },
-  filterChipTextActive: { color: C.primary, fontWeight: '700' },
+  filterChipTextActive: { color: colors.coral, fontWeight: '700' },
   divider: { height: 1, backgroundColor: C.border },
   scrollContent: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
   card: {
     backgroundColor: C.card,
-    borderRadius: borderRadius.md,
+    borderRadius: radius.none,
     borderWidth: 1,
     borderColor: C.border,
     padding: spacing.md,
@@ -431,7 +544,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: { flex: 1, fontWeight: '700', color: C.onSurface, fontSize: 14 },
   statusChip: {
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
@@ -450,7 +563,7 @@ const styles = StyleSheet.create({
   comparisonDivider: { width: 1, alignSelf: 'stretch', backgroundColor: C.border },
   upliftRow: { flexDirection: 'row' },
   upliftChip: {
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
@@ -459,15 +572,19 @@ const styles = StyleSheet.create({
   actionBtnOutline: {
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: borderRadius.sm,
+    borderRadius: radius.none,
     paddingVertical: 6,
     paddingHorizontal: spacing.md,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
   },
   actionBtnFilled: {
     backgroundColor: C.primary,
-    borderRadius: borderRadius.sm,
+    borderRadius: radius.none,
     paddingVertical: 6,
     paddingHorizontal: spacing.md,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
   },
   actionBtnText: { fontSize: 13, fontWeight: '600', color: C.text },
   emptyState: { paddingTop: spacing.xxl, alignItems: 'center', gap: spacing.sm },

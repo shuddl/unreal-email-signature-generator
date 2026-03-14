@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { usePlanStore } from '../../lib/stores/plan';
+import { emitRouteEvent } from '../../lib/analytics/route-events';
 import {
   initRevenueCat,
   isRevenueCatConfigured,
@@ -108,6 +109,7 @@ export default function PaywallScreen() {
 
   // Initialise RevenueCat and fetch live pricing
   useEffect(() => {
+    emitRouteEvent({ name: 'paywall_view', route: '/paywall' });
     let cancelled = false;
 
     async function loadOfferings() {

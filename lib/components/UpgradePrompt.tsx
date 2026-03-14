@@ -1,5 +1,5 @@
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { spacing, borderRadius } from '../constants/theme';
+import { colors, radius, spacing, touchTarget, type } from '../constants/design';
 
 interface UpgradePromptProps {
   visible: boolean;
@@ -56,10 +56,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   container: {
-    backgroundColor: '#1A1A2E',
+    backgroundColor: colors.surface,
     marginHorizontal: spacing.lg,
     padding: spacing.lg,
-    borderRadius: borderRadius.lg,
+    borderRadius: radius.lg,
     alignItems: 'center',
     width: '85%',
   },
@@ -70,46 +70,48 @@ const styles = StyleSheet.create({
     fontSize: 32,
   },
   heading: {
-    fontSize: 20,
-    fontWeight: '700',
+    ...type.headline,
     marginBottom: spacing.xs,
     textAlign: 'center',
-    color: '#F0F0FF',
+    color: colors.fg,
   },
   templateName: {
-    fontSize: 16,
-    fontWeight: '500',
+    ...type.title,
     marginBottom: spacing.md,
     textAlign: 'center',
-    color: '#F0F0FF',
+    color: colors.fg,
   },
   description: {
-    fontSize: 14,
+    ...type.body,
     textAlign: 'center',
     marginBottom: spacing.lg,
-    color: '#8888AA',
+    color: colors.fgSecondary,
   },
   upgradeButton: {
     width: '100%',
     marginBottom: spacing.sm,
-    backgroundColor: '#7C3AED',
-    borderRadius: borderRadius.sm,
+    backgroundColor: colors.fg,
+    borderRadius: radius.md,
     paddingVertical: spacing.sm,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   upgradeButtonText: {
-    fontSize: 14,
+    ...type.body,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: colors.white,
   },
   browseButton: {
     width: '100%',
     paddingVertical: spacing.sm,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   browseButtonText: {
-    fontSize: 14,
+    ...type.body,
     fontWeight: '500',
-    color: '#7C3AED',
+    color: colors.coral,
   },
 });

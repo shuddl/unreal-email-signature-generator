@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { View, ScrollView, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -14,7 +14,8 @@ import { Divider } from '../../components/ui/Divider';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
-import { colors, spacing } from '../../lib/constants/design';
+import { colors, spacing, radius, touchTarget } from '../../lib/constants/design';
+import { emitRouteEvent } from '../../lib/analytics/route-events';
 
 const PLACEHOLDER_MAP: Record<QrType, string> = {
   url: 'Enter URL',
@@ -34,8 +35,15 @@ export default function QrScreen() {
   const [backgroundColor, setBackgroundColor] = useState('#FFFFFF');
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    emitRouteEvent({ name: 'dynamic_qr_create_view', route: '/dynamic/qr' });
+  }, []);
+
   const handleGenerate = useCallback(async () => {
-    if (!data.trim()) return;
+    if (!data.trim()) {
+      return;
+    }
+
     setError(null);
 
     try {
@@ -51,10 +59,10 @@ export default function QrScreen() {
       if (id) {
         router.replace(`/dynamic/${id}`);
       }
-    } catch (err: any) {
-      setError(err.message ?? 'Generation failed');
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : 'Generation failed');
     }
-  }, [data, qrType, size, foregroundColor, backgroundColor, errorCorrection, createBlock, router]);
+  }, [backgroundColor, createBlock, data, errorCorrection, foregroundColor, qrType, router, size]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -62,24 +70,25 @@ export default function QrScreen() {
       <Divider />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-
-        {/* QR Type selector */}
         <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
           QR TYPE
         </Text>
         <View style={styles.chipRow}>
-          {QR_TYPES.map((type) => (
+          {QR_TYPES.map((item) => (
             <Pressable
-              key={type.value}
-              onPress={() => setQrType(type.value)}
-              style={[styles.chip, qrType === type.value && styles.chipSelected]}
-              accessibilityRole="button"
+              key={item.value}
+              onPress={() => {
+                setError(null);
+                setQrType(item.value);
+              }}
+              style={[styles.chip, qrType === item.value && styles.chipSelected]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: qrType === item.value, disabled: isLoading }}
+              accessibilityLabel={item.label}
+              disabled={isLoading}
             >
-              <Text
-                variant="caption"
-                color={qrType === type.value ? colors.bg : colors.fg}
-              >
-                {type.label.toUpperCase()}
+              <Text variant="caption" color={qrType === item.value ? colors.bg : colors.fg}>
+                {item.label.toUpperCase()}
               </Text>
             </Pressable>
           ))}
@@ -89,28 +98,34 @@ export default function QrScreen() {
           label="Data"
           placeholder={PLACEHOLDER_MAP[qrType]}
           value={data}
-          onChangeText={setData}
+          onChangeText={(value) => {
+            setError(null);
+            setData(value);
+          }}
           multiline
           numberOfLines={3}
+          editable={!isLoading}
         />
 
-        {/* Error correction selector */}
         <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
           ERROR CORRECTION
         </Text>
         <View style={styles.chipRow}>
-          {QR_ERROR_CORRECTIONS.map((ec) => (
+          {QR_ERROR_CORRECTIONS.map((item) => (
             <Pressable
-              key={ec.value}
-              onPress={() => setErrorCorrection(ec.value)}
-              style={[styles.chip, errorCorrection === ec.value && styles.chipSelected]}
-              accessibilityRole="button"
+              key={item.value}
+              onPress={() => {
+                setError(null);
+                setErrorCorrection(item.value);
+              }}
+              style={[styles.chip, errorCorrection === item.value && styles.chipSelected]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: errorCorrection === item.value, disabled: isLoading }}
+              accessibilityLabel={item.label}
+              disabled={isLoading}
             >
-              <Text
-                variant="caption"
-                color={errorCorrection === ec.value ? colors.bg : colors.fg}
-              >
-                {ec.label.toUpperCase()}
+              <Text variant="caption" color={errorCorrection === item.value ? colors.bg : colors.fg}>
+                {item.label.toUpperCase()}
               </Text>
             </Pressable>
           ))}
@@ -120,31 +135,48 @@ export default function QrScreen() {
           label="Size (px)"
           placeholder="200"
           value={size}
-          onChangeText={setSize}
+          onChangeText={(value) => {
+            setError(null);
+            setSize(value);
+          }}
           keyboardType="numeric"
+          editable={!isLoading}
         />
 
         <Input
           label="Foreground Color"
           placeholder="#000000"
           value={foregroundColor}
-          onChangeText={setForegroundColor}
+          onChangeText={(value) => {
+            setError(null);
+            setForegroundColor(value);
+          }}
           autoCapitalize="none"
+          editable={!isLoading}
         />
 
         <Input
           label="Background Color"
           placeholder="#FFFFFF"
           value={backgroundColor}
-          onChangeText={setBackgroundColor}
+          onChangeText={(value) => {
+            setError(null);
+            setBackgroundColor(value);
+          }}
           autoCapitalize="none"
+          editable={!isLoading}
         />
 
-        {error && (
-          <Text variant="caption" color={colors.coral}>
-            {error}
+        {error ? (
+          <View style={styles.errorCard}>
+            <Text variant="title" style={styles.errorTitle}>QR block creation failed</Text>
+            <Text variant="body" color={colors.fgSecondary}>{error}</Text>
+          </View>
+        ) : !data.trim() ? (
+          <Text variant="body" color={colors.fgSecondary} style={styles.helperText}>
+            Enter QR data to save this block.
           </Text>
-        )}
+        ) : null}
 
         {isLoading && (
           <View style={styles.loadingRow}>
@@ -185,14 +217,32 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   chip: {
+    minHeight: touchTarget.min,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
-    borderWidth: 0.5,
+    borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: radius.none,
+    justifyContent: 'center',
   },
   chipSelected: {
     backgroundColor: colors.fg,
     borderColor: colors.fg,
+  },
+  errorCard: {
+    backgroundColor: colors.coralMuted,
+    borderWidth: 1,
+    borderColor: colors.coral,
+    borderRadius: radius.none,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  errorTitle: {
+    color: colors.fg,
+    fontWeight: '700',
+  },
+  helperText: {
+    marginTop: -spacing.xs,
   },
   loadingRow: {
     flexDirection: 'row',

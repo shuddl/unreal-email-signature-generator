@@ -1,6 +1,8 @@
 import React from 'react';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { UpgradePrompt } from '../../lib/components/UpgradePrompt';
+import { colors as designColors } from '../../lib/constants/design';
 
 describe('UpgradePrompt', () => {
   const defaultProps = {
@@ -45,5 +47,15 @@ describe('UpgradePrompt', () => {
   it('displays the provided template name', () => {
     const { getByText } = render(<UpgradePrompt {...defaultProps} templateName="Bold Creative" />);
     expect(getByText('Bold Creative')).toBeTruthy();
+  });
+
+  it('uses the canonical primary CTA styling for the upgrade action', () => {
+    const { UNSAFE_getAllByType } = render(<UpgradePrompt {...defaultProps} />);
+    const [upgradeButton] = UNSAFE_getAllByType(TouchableOpacity);
+    const style = StyleSheet.flatten(upgradeButton.props.style);
+
+    expect(style.backgroundColor).toBe(designColors.fg);
+    expect(style.borderRadius).toBe(0);
+    expect(style.minHeight).toBe(44);
   });
 });

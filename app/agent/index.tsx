@@ -12,26 +12,26 @@ import {
 import { router } from 'expo-router';
 import { useAgentProfileStore } from '../../lib/stores/agent-profile';
 import { usePlanStore } from '../../lib/stores/plan';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { colors, radius, spacing, touchTarget } from '../../lib/constants/design';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 
 const C = {
-  bg: '#080810',
-  surface: '#0F0F18',
-  card: '#12121E',
-  cardHover: '#1A1A2E',
-  violet: '#7C3AED',
-  violetLight: '#1E0A3C',
-  violetGlow: 'rgba(124, 58, 237, 0.15)',
-  violetBorder: '#7C3AED',
-  border: '#2A2A4A',
-  textPrimary: '#F0F0FF',
-  textMuted: '#8888AA',
-  textTertiary: '#555577',
-  white: '#FFFFFF',
-  success: '#10B981',
-  warning: '#F59E0B',
+  bg: colors.bg,
+  surface: colors.surface,
+  card: colors.surface,
+  cardHover: colors.surface,
+  violet: colors.coral,
+  violetLight: colors.coralMuted,
+  violetGlow: colors.coralMuted,
+  violetBorder: colors.coral,
+  border: colors.border,
+  textPrimary: colors.fg,
+  textMuted: colors.fgSecondary,
+  textTertiary: colors.fgTertiary,
+  white: colors.white,
+  success: colors.success,
+  warning: colors.warning,
 } as const;
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
@@ -114,6 +114,37 @@ const STEP_META = [
   { emoji: '🛡', title: 'How much control?', subtitle: "Set your agent's autonomy level" },
 ];
 
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text style={styles.routeStateBadgeText}>{eyebrow}</Text>
+      </View>
+      <Text style={styles.routeStateTitle}>{title}</Text>
+      <Text style={styles.routeStateBody}>{body}</Text>
+      <Pressable
+        onPress={onAction}
+        accessibilityLabel={actionLabel}
+        style={({ pressed }) => [styles.routeStateAction, pressed && styles.btnPressed]}
+      >
+        <Text style={styles.routeStateActionText}>{actionLabel}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 type RoleValue = 'founder' | 'coach' | 'agency' | 'recruiter';
@@ -126,12 +157,21 @@ interface SelectionCardProps {
   accessibilityLabel: string;
   children: React.ReactNode;
   style?: object;
+  testID?: string;
 }
 
-function SelectionCard({ selected, onPress, accessibilityLabel, children, style }: SelectionCardProps) {
+function SelectionCard({
+  selected,
+  onPress,
+  accessibilityLabel,
+  children,
+  style,
+  testID,
+}: SelectionCardProps) {
   return (
     <Pressable
       onPress={onPress}
+      testID={testID}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
@@ -151,11 +191,12 @@ function SelectionCard({ selected, onPress, accessibilityLabel, children, style 
 const cardStyles = StyleSheet.create({
   base: {
     backgroundColor: C.card,
-    borderRadius: borderRadius.md,
+    borderRadius: radius.none,
     borderWidth: 1,
     borderColor: C.border,
     overflow: 'hidden',
     marginBottom: spacing.sm,
+    minHeight: touchTarget.min,
   },
   selected: {
     backgroundColor: C.violetGlow,
@@ -171,8 +212,8 @@ const cardStyles = StyleSheet.create({
     bottom: 0,
     width: 3,
     backgroundColor: C.violet,
-    borderTopLeftRadius: borderRadius.md,
-    borderBottomLeftRadius: borderRadius.md,
+    borderTopLeftRadius: radius.none,
+    borderBottomLeftRadius: radius.none,
   },
 });
 
@@ -192,6 +233,7 @@ function StepRole({ value, onChange }: StepRoleProps) {
           selected={value === opt.value}
           onPress={() => onChange(opt.value)}
           accessibilityLabel={`${opt.label}: ${opt.description}`}
+          testID={`agent-setup-role-${opt.value}`}
         >
           <View style={stepStyles.roleRow}>
             <View style={[stepStyles.iconCircle, value === opt.value && stepStyles.iconCircleActive]}>
@@ -220,7 +262,7 @@ interface StepToneProps {
 
 function StepTone({ value, onChange }: StepToneProps) {
   // 2-column grid
-  const rows: Array<typeof TONE_OPTIONS> = [];
+  const rows: typeof TONE_OPTIONS[] = [];
   for (let i = 0; i < TONE_OPTIONS.length; i += 2) {
     rows.push(TONE_OPTIONS.slice(i, i + 2));
   }
@@ -377,7 +419,7 @@ function CompletionScreen({
         Animated.timing(glowAnim, { toValue: 0, duration: 1800, useNativeDriver: true }),
       ])
     ).start();
-  }, []);
+  }, [glowAnim]);
 
   const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.85] });
   const roleTitle = ROLE_TITLES[roleTemplate] ?? 'Ops Agent';
@@ -487,7 +529,7 @@ const completionStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: C.violetLight,
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderWidth: 1,
@@ -503,11 +545,12 @@ const completionStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: C.violet,
-    borderRadius: borderRadius.md,
+    backgroundColor: C.textPrimary,
+    borderRadius: radius.none,
     paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.xxl,
     minWidth: 220,
+    minHeight: touchTarget.min,
   },
   startBtnPressed: { opacity: 0.8 },
   startBtnEmoji: { fontSize: 18, color: C.white },
@@ -582,7 +625,7 @@ const stepStyles = StyleSheet.create({
   },
   offerInputWrapper: {
     backgroundColor: C.card,
-    borderRadius: borderRadius.md,
+    borderRadius: radius.none,
     borderWidth: 1,
     borderColor: C.border,
     padding: spacing.md,
@@ -616,7 +659,7 @@ const stepStyles = StyleSheet.create({
   },
   suggestionChip: {
     backgroundColor: C.violetLight,
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderWidth: 1,
@@ -642,7 +685,7 @@ const stepStyles = StyleSheet.create({
   },
   badge: {
     backgroundColor: C.violet,
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
@@ -669,7 +712,7 @@ const stepStyles = StyleSheet.create({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AgentSetupScreen() {
-  const { profile, isLoading, loadProfile, createDefaultProfile, saveProfile } =
+  const { profile, isLoading, error, loadProfile, createDefaultProfile, saveProfile } =
     useAgentProfileStore();
   const { canUseFeature, isLoading: isPlanLoading } = usePlanStore();
 
@@ -685,7 +728,7 @@ export default function AgentSetupScreen() {
 
   useEffect(() => {
     loadProfile().then(() => setHasChecked(true));
-  }, []);
+  }, [loadProfile]);
 
   useEffect(() => {
     if (!hasChecked || isPlanLoading) return;
@@ -704,6 +747,22 @@ export default function AgentSetupScreen() {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color={C.violet} />
+      </View>
+    );
+  }
+
+  if (hasChecked && error && !profile) {
+    return (
+      <View style={styles.root}>
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Agent setup failed to load"
+          body="We could not load your agent profile. Retry to restore setup before choosing tone, offer, and control rules."
+          actionLabel="Retry agent setup"
+          onAction={() => {
+            void loadProfile();
+          }}
+        />
       </View>
     );
   }
@@ -826,8 +885,57 @@ const styles = StyleSheet.create({
     backgroundColor: C.bg,
   },
   centered: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  routeState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: radius.pill,
+    backgroundColor: C.violetLight,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: C.violet,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  routeStateTitle: {
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '700',
+    color: C.textPrimary,
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: C.textMuted,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateAction: {
+    marginTop: spacing.sm,
+    backgroundColor: C.textPrimary,
+    borderRadius: radius.none,
+    minHeight: touchTarget.min,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    justifyContent: 'center',
+  },
+  routeStateActionText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: C.white,
   },
   scroll: {
     flexGrow: 1,
@@ -919,10 +1027,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: C.violet,
-    borderRadius: borderRadius.md,
+    backgroundColor: C.textPrimary,
+    borderRadius: radius.none,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
+    minHeight: touchTarget.min,
   },
   nextBtnText: {
     fontSize: 15,

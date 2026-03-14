@@ -9,6 +9,16 @@ email-signature-generator-analytics-too-ios
 **Build Tool:** Claude Code
 **Platform:** iOS (React Native w/ Expo) → Web → Android
 
+## Current Implementation Snapshot (March 12, 2026)
+
+This document contains both product vision and implementation details. For release and execution decisions, use the implementation-truth docs first:
+
+- `docs/FEATURE_STATUS_MATRIX.md`
+- `docs/EDGE_FUNCTION_PARITY_MATRIX.md`
+- `docs/SUPABASE_FUNCTIONS_RUNBOOK.md`
+
+Canonical project tracker for implementation status: Linear `DRA-130` (Phase 3 gate) and linked issues.
+
 ---
 
 ## 1. EXECUTIVE SUMMARY
@@ -1166,56 +1176,60 @@ CREATE TABLE automation_rules (
 );
 ```
 
-### 5.3 API Endpoints
+### 5.3 API Endpoints (Current Canonical Runtime Surface)
 
-#### Supabase Edge Functions
+Canonical runtime source of truth:
+
+- `supabase/functions/*`
+- `docs/EDGE_FUNCTION_PARITY_MATRIX.md`
+- `docs/FEATURE_STATUS_MATRIX.md`
+
+#### Supabase Edge Functions (Canonical Names)
 ```
 -- Signature
-POST   /functions/v1/generate-html          -- Config → HTML
-POST   /functions/v1/generate-html-batch     -- Batch re-render for org deploy
+POST   /functions/v1/generate-signature
+POST   /functions/v1/send-test-email
 
--- Nano Banana
-POST   /functions/v1/generate-banner         -- Prompt → 4 banner images
-POST   /functions/v1/approve-banner          -- Org admin approves member banner
+-- Enrichment & Integrations
+POST   /functions/v1/enrich
+POST   /functions/v1/enrich-contact
+POST   /functions/v1/test-integration
+POST   /functions/v1/oauth-callback
+POST   /functions/v1/check-calendar-events
+POST   /functions/v1/sync-crm-events
 
--- Social Intelligence
-POST   /functions/v1/enrich-profile          -- Email → social/company data
-POST   /functions/v1/enrich-company          -- Domain → company data
-GET    /functions/v1/check-enrichment        -- Re-check for updates (monthly cron)
+-- Analytics & Automation
+POST   /functions/v1/analytics-summary
+POST   /functions/v1/generate-analytics-insights
+POST   /functions/v1/evaluate-automations
+POST   /functions/v1/weekly-digest
+POST   /functions/v1/compute-daily-agg
+POST   /functions/v1/agent-daily-brief
+POST   /functions/v1/agent-orchestrator
 
--- Animated Logo
-POST   /functions/v1/animate-logo            -- Static PNG → animated GIF options
+-- Banners & Campaigns
+POST   /functions/v1/generate-banner
+POST   /functions/v1/generate-banner-copy
+POST   /functions/v1/resolve-ab-winner
+POST   /functions/v1/execute-campaigns
 
--- Analytics
-GET    /functions/v1/analytics/summary       -- Dashboard summary
-GET    /functions/v1/analytics/timeseries    -- Time series data
-GET    /functions/v1/analytics/breakdown     -- Device/client/geo breakdown
-GET    /functions/v1/analytics/team          -- Team-level analytics (Business)
-POST   /functions/v1/analytics/export        -- CSV/PDF export
-POST   /functions/v1/analytics/digest        -- Trigger weekly digest email
-
--- Campaigns
-POST   /functions/v1/campaigns/create        -- Create scheduled campaign
-POST   /functions/v1/campaigns/evaluate      -- Check what should be active now (cron)
-
--- Automations
-POST   /functions/v1/automations/evaluate    -- Run automation rules check (cron)
-POST   /functions/v1/automations/execute     -- Execute a triggered automation
-
--- Organization
-POST   /functions/v1/org/deploy              -- Mass signature deploy
-POST   /functions/v1/org/invite              -- Invite team member
-GET    /functions/v1/org/compliance          -- Compliance dashboard data
-
--- Integrations
-POST   /functions/v1/integrations/push-event -- Push event to CRM/Slack/webhook
-POST   /functions/v1/integrations/sync       -- Sync calendar/scheduler data
-
--- Misc
-POST   /functions/v1/extract-brand           -- Logo → brand colors
-POST   /functions/v1/generate-qr             -- Generate QR code PNG
-POST   /functions/v1/send-test-email         -- Send signature test email to self
+-- Dynamic Content
+POST   /functions/v1/create-dynamic-block
 ```
+
+#### Legacy PRD Endpoint Names (Non-Canonical, Mapping Only)
+```
+generate-html               -> generate-signature
+enrich-profile              -> enrich
+enrich-company              -> enrich-contact (+ enrich)
+analytics/digest            -> weekly-digest
+campaigns/evaluate          -> execute-campaigns
+automations/evaluate        -> evaluate-automations
+integrations/push-event     -> sync-crm-events
+integrations/sync           -> check-calendar-events (+ sync-crm-events)
+```
+
+Legacy names above are maintained here only for migration context. Endpoints still referenced in old PRD text but not implemented are deferred and tracked in Linear (`DRA-136`, `DRA-140`, `DRA-142`).
 
 #### Cloudflare Workers (Edge)
 ```
@@ -1664,22 +1678,26 @@ emailsiggy/
 │   └── useDynamicBlocks.ts
 │
 ├── supabase/functions/
+│   ├── agent-daily-brief/
+│   ├── agent-orchestrator/
+│   ├── analytics-summary/
+│   ├── check-calendar-events/
+│   ├── compute-daily-agg/
+│   ├── create-dynamic-block/
+│   ├── enrich/
+│   ├── enrich-contact/
+│   ├── evaluate-automations/
+│   ├── execute-campaigns/
+│   ├── generate-analytics-insights/
 │   ├── generate-banner/
-│   ├── generate-html/
-│   ├── generate-html-batch/
-│   ├── extract-brand/
-│   ├── animate-logo/
-│   ├── enrich-profile/
-│   ├── enrich-company/
-│   ├── analytics-aggregate/
-│   ├── analytics-digest/
-│   ├── campaign-evaluate/
-│   ├── automation-evaluate/
-│   ├── org-deploy/
-│   ├── org-compliance/
-│   ├── integration-push/
-│   ├── generate-qr/
-│   └── send-test-email/
+│   ├── generate-banner-copy/
+│   ├── generate-signature/
+│   ├── oauth-callback/
+│   ├── resolve-ab-winner/
+│   ├── send-test-email/
+│   ├── sync-crm-events/
+│   ├── test-integration/
+│   └── weekly-digest/
 │
 ├── workers/
 │   ├── tracking/src/index.ts

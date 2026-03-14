@@ -1,18 +1,44 @@
 import { useEffect } from 'react';
-import { View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAgentProfileStore } from '../../lib/stores/agent-profile';
 import { useAgentTasksStore } from '../../lib/stores/agent-tasks';
 import type { AgentTask } from '../../lib/stores/agent-tasks';
 import {
-  Text,
   ScreenHeader,
   Stat,
   Divider,
   ListItem,
 } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text style={styles.routeStateBadgeText}>{eyebrow}</Text>
+      </View>
+      <Text style={styles.routeStateTitle}>{title}</Text>
+      <Text style={styles.routeStateBody}>{body}</Text>
+      <TouchableOpacity style={styles.routeStateAction} onPress={onAction} accessibilityLabel={actionLabel}>
+        <Text style={styles.routeStateActionText}>{actionLabel}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -39,8 +65,8 @@ function getTopVariantName(tasks: AgentTask[]): string {
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AgentDashboardScreen() {
-  const { profile, isLoading: profileLoading, loadProfile } = useAgentProfileStore();
-  const { tasks, pendingCount, isLoading: tasksLoading, loadTasks } = useAgentTasksStore();
+  const { profile, isLoading: profileLoading, error: profileError, loadProfile } = useAgentProfileStore();
+  const { tasks, pendingCount, isLoading: tasksLoading, error: tasksError, loadTasks } = useAgentTasksStore();
 
   useEffect(() => {
     loadProfile();
@@ -64,6 +90,24 @@ export default function AgentDashboardScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if ((profileError || tasksError) && !profile && tasks.length === 0) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="AGENT" showBack={true} />
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Agent dashboard failed to load"
+          body="We could not restore your agent overview. Retry to reload profile context, task counts, and the navigation shortcuts."
+          actionLabel="Retry dashboard"
+          onAction={() => {
+            void loadProfile();
+            void loadTasks();
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -134,6 +178,53 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  routeState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.coralMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateBadgeText: {
+    color: colors.coral,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  routeStateTitle: {
+    color: colors.fg,
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    color: colors.fgSecondary,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateAction: {
+    marginTop: spacing.sm,
+    minHeight: 44,
+    backgroundColor: colors.fg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    justifyContent: 'center',
+  },
+  routeStateActionText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '700',
   },
   content: {
     paddingBottom: spacing.xxl,

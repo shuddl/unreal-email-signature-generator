@@ -41,11 +41,10 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-import QrScreen from '../../app/dynamic/qr';
+const QrScreen = require('../../app/dynamic/qr').default;
 
 describe('QR Code Config Screen', () => {
   it('renders QR type selector', () => {
-    // QR type chips render labels uppercased via .toUpperCase()
     const { getByText } = render(<QrScreen />);
     expect(getByText('URL')).toBeTruthy();
     expect(getByText('VCARD (CONTACT)')).toBeTruthy();
@@ -57,8 +56,12 @@ describe('QR Code Config Screen', () => {
     expect(getByPlaceholderText('Enter URL')).toBeTruthy();
   });
 
+  it('renders disabled-state guidance before data is entered', () => {
+    const { getByText } = render(<QrScreen />);
+    expect(getByText('Enter QR data to save this block.')).toBeTruthy();
+  });
+
   it('renders create button', () => {
-    // Button component uppercases the label prop
     const { getByText } = render(<QrScreen />);
     expect(getByText('SAVE QR BLOCK')).toBeTruthy();
   });
@@ -77,6 +80,22 @@ describe('QR Code Config Screen', () => {
         'qr_code',
         expect.objectContaining({ data: 'https://example.com', qrType: 'url' })
       );
+    });
+  });
+
+  it('shows an inline error card when createBlock rejects', async () => {
+    const createBlock = jest.fn().mockRejectedValue(new Error('Generation failed from API'));
+    const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
+    useDynamicBlockStore.setState({ createBlock, isLoading: false });
+
+    const { getByPlaceholderText, getByText } = render(<QrScreen />);
+    fireEvent.changeText(getByPlaceholderText('Enter URL'), 'https://example.com');
+    fireEvent.press(getByText('SAVE QR BLOCK'));
+
+    await waitFor(() => {
+      expect(createBlock).toHaveBeenCalled();
+      expect(getByText('QR block creation failed')).toBeTruthy();
+      expect(getByText('Generation failed from API')).toBeTruthy();
     });
   });
 });

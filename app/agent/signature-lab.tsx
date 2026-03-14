@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, Alert, Clipboard, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useSignatureVariantsStore } from '../../lib/stores/signature-variants';
 import { useLinkTrackingStore } from '../../lib/stores/link-tracking';
 import {
@@ -10,7 +11,6 @@ import {
   Stat,
   Button,
   Divider,
-  EmptyState,
 } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
@@ -104,10 +104,38 @@ function VariantCard({
   );
 }
 
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+      </View>
+      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <View style={styles.routeStateActionWrap}>
+        <Button label={actionLabel} mode="primary" onPress={onAction} />
+      </View>
+    </View>
+  );
+}
+
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function SignatureLabScreen() {
-  const { variants, isLoading, loadVariants, toggleVariant, deleteVariant } =
+  const router = useRouter();
+  const { variants, isLoading, error, loadVariants, toggleVariant, deleteVariant } =
     useSignatureVariantsStore();
   const { clicks, loadClicksForVariant } = useLinkTrackingStore();
   const [notice, setNotice] = useState<string | null>(null);
@@ -167,6 +195,23 @@ export default function SignatureLabScreen() {
     );
   }
 
+  if (error && variants.length === 0) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="LAB" showBack={true} />
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Signature Lab failed to load"
+          body="We could not restore your live variants. Retry to reload the control set, experiment arms, and tracking links."
+          actionLabel="Retry lab"
+          onAction={() => {
+            void loadVariants('');
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       <ScreenHeader title="LAB" showBack={true} />
@@ -176,20 +221,13 @@ export default function SignatureLabScreen() {
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <EmptyState message="NO VARIANTS." />
-        }
-        ListFooterComponent={
-          <View style={styles.footer}>
-            <Button
-              label="NEW VARIANT"
-              mode="ghost"
-              fullWidth
-              onPress={() => {
-                // Assumption: new variant creation navigated to editor or modal
-                // kept as no-op stub — add navigation when variant create screen exists
-              }}
-            />
-          </View>
+          <RouteStatePanel
+            eyebrow="Variant lab"
+            title="No signature variants yet"
+            body="Your experiment library is empty. Return to the dashboard to build momentum, then come back here once variants are ready to compare."
+            actionLabel="Open dashboard"
+            onAction={() => router.push('/agent/dashboard')}
+          />
         }
         renderItem={({ item }) => {
           const clickData = clicks[item.id];
@@ -227,6 +265,30 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  routeState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.coralMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateTitle: {
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    marginTop: spacing.sm,
+    width: '100%',
   },
   list: {
     padding: spacing.md,
@@ -270,9 +332,6 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: spacing.md,
-  },
-  footer: {
-    paddingTop: spacing.md,
   },
   toast: {
     position: 'absolute',

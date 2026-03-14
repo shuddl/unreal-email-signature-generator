@@ -1,18 +1,7 @@
-import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Switch, Text, TouchableOpacity } from 'react-native';
 import type { SignatureBlock } from '../../html-generator/types';
 import { BLOCK_METADATA } from '../../editor/block-defaults';
-import { spacing, borderRadius } from '../../constants/theme';
-
-// ─── Color palette ────────────────────────────────────────────────────────────
-
-const C = {
-  primary: '#7C3AED',
-  primaryContainer: '#1E0A3C',
-  onSurface: '#F0F0FF',
-  border: '#E2E8F0',
-  dragHandle: '#94A3B8',
-  deleteColor: '#FF4D6A',
-} as const;
+import { colors, radius, spacing, touchTarget, type } from '../../constants/design';
 
 // ─── Block icon emoji map ─────────────────────────────────────────────────────
 
@@ -60,13 +49,14 @@ export function BlockListItem({
 
   return (
     <TouchableOpacity
+      testID="block-list-item"
       onPress={onPress}
       onLongPress={drag}
       delayLongPress={150}
       style={[
         styles.container,
-        isSelected && { borderColor: C.primary, borderWidth: 2 },
-        isActive && { backgroundColor: C.primaryContainer },
+        isSelected && { borderColor: colors.coral, borderWidth: 2 },
+        isActive && { backgroundColor: colors.coralMuted },
       ]}
       activeOpacity={0.7}
     >
@@ -77,6 +67,7 @@ export function BlockListItem({
       </Text>
       <Switch value={block.enabled} onValueChange={onToggle} style={styles.toggle} />
       <TouchableOpacity
+        testID="block-list-item-delete"
         onPress={onDelete}
         style={styles.deleteButton}
         accessibilityLabel={`Delete ${meta.label} block`}
@@ -95,14 +86,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     marginHorizontal: spacing.md,
     marginVertical: spacing.xs / 2,
-    borderRadius: borderRadius.sm,
-    backgroundColor: '#FFFFFF',
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.border,
   },
   dragHandle: {
     fontSize: 18,
-    color: C.dragHandle,
+    color: colors.fgTertiary,
     marginRight: spacing.sm,
   },
   blockIcon: {
@@ -111,19 +102,23 @@ const styles = StyleSheet.create({
   },
   label: {
     flex: 1,
-    fontSize: 14,
-    color: '#0F172A',
+    ...type.body,
+    color: colors.fg,
   },
   toggle: {
     marginHorizontal: spacing.xs,
   },
   deleteButton: {
-    padding: spacing.xs,
-    margin: 0,
+    minWidth: touchTarget.min,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: spacing.xs,
+    borderRadius: radius.sm,
   },
   deleteIcon: {
     fontSize: 14,
-    color: C.deleteColor,
+    color: colors.coral,
     fontWeight: '700',
   },
 });

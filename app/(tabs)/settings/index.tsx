@@ -5,7 +5,6 @@ import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { supabase } from '../../../lib/supabase';
 import { useAuthStore } from '../../../lib/stores/auth';
-import { useNotificationStore } from '../../../lib/stores/notifications';
 import { ScreenHeader, Text, Button, Divider, ListItem } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
 

@@ -13,15 +13,48 @@ import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useSignatureStore } from '../../../lib/stores/signatures';
 import { useInstallStore } from '../../../lib/stores/install';
 import { Text, Button, Divider, EmptyState, ScreenHeader } from '../../../components/ui';
-import { colors, spacing, type } from '../../../lib/constants/design';
+import { colors, spacing } from '../../../lib/constants/design';
 import type { SignatureRecord } from '../../../lib/stores/signatures';
 
 // Assumption: per-signature opens/clicks are not exposed at list level — show 0.
 // When a dedicated per-signature analytics endpoint is added, replace with real values.
 
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
+      </View>
+      <Text variant="headline" color={colors.fg} style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
+      <View style={styles.routeStateActionWrap}>
+        <Button label={actionLabel} onPress={onAction} mode="primary" />
+      </View>
+    </View>
+  );
+}
+
 export default function SignaturesScreen() {
   const router = useRouter();
-  const { signatures, isLoading, loadSignatures, createSignature, deleteSignature } =
+  const { signatures, isLoading, error, loadSignatures, createSignature, deleteSignature } =
     useSignatureStore();
   const copySignatureHTML = useInstallStore((s) => s.copySignatureHTML);
 
@@ -138,7 +171,27 @@ export default function SignaturesScreen() {
         <ScreenHeader title="SIGNATURES" action={{ label: 'NEW', onPress: handleCreate }} />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.fg} />
+          <Text variant="caption" color={colors.fgSecondary} style={styles.loadingLabel}>
+            LOADING SIGNATURES...
+          </Text>
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && signatures.length === 0) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="SIGNATURES" action={{ label: 'NEW', onPress: handleCreate }} />
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Signatures failed to load"
+          body="We could not restore your saved signatures. Retry to recover your editor entry points, installs, and version history before creating something new."
+          actionLabel="RETRY SIGNATURES"
+          onAction={() => {
+            void loadSignatures();
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -236,6 +289,11 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  loadingLabel: {
+    letterSpacing: 0.6,
   },
   list: {
     paddingBottom: spacing.xl,
@@ -287,5 +345,30 @@ const styles = StyleSheet.create({
   sheetAction: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+  },
+  routeState: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xxl,
+  },
+  routeStateBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    marginBottom: spacing.md,
+  },
+  routeStateTitle: {
+    marginBottom: spacing.sm,
+  },
+  routeStateBody: {
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    marginTop: spacing.lg,
+    alignSelf: 'flex-start',
   },
 });

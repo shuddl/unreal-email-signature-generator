@@ -1,5 +1,49 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+
+const mockLoadProfile = jest.fn();
+const mockLoadTasks = jest.fn();
+const mockProfileState = {
+  profile: {
+    id: 'p-1',
+    userId: 'u-1',
+    roleTitle: 'Founder',
+    roleTemplate: 'founder',
+    tone: 'direct',
+    authorityLevel: 'suggest',
+    workHours: { frequency: 'daily', timezone: 'UTC' },
+    brandVoice: null,
+    bannedPhrases: [],
+    icpDefinitions: [],
+    primaryOffer: 'Free trial',
+    guardrails: {
+      maxSendsPerDay: 100,
+      requireApprovalForSignature: true,
+      requireApprovalForCampaign: true,
+    },
+  } as any,
+  isLoading: false,
+  error: null as string | null,
+};
+const mockTasksState = {
+  tasks: [
+    {
+      id: 't-1',
+      userId: 'u-1',
+      type: 'signature_update',
+      title: 'Update signature CTA',
+      description: null,
+      status: 'pending',
+      priority: 1,
+      payload: {},
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  pendingCount: 1,
+  isLoading: false,
+  error: null as string | null,
+};
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -8,57 +52,27 @@ jest.mock('../../lib/supabase', () => ({
 }));
 
 jest.mock('../../lib/stores/agent-profile', () => {
-  const { create } = require('zustand');
+  const useAgentProfileStore = jest.fn(() => ({
+    profile: mockProfileState.profile,
+    isLoading: mockProfileState.isLoading,
+    error: mockProfileState.error,
+    loadProfile: mockLoadProfile,
+  }));
   return {
-    useAgentProfileStore: create(() => ({
-      profile: {
-        id: 'p-1',
-        userId: 'u-1',
-        roleTitle: 'Founder',
-        roleTemplate: 'founder',
-        tone: 'direct',
-        authorityLevel: 'suggest',
-        workHours: { frequency: 'daily', timezone: 'UTC' },
-        brandVoice: null,
-        bannedPhrases: [],
-        icpDefinitions: [],
-        primaryOffer: 'Free trial',
-        guardrails: {
-          maxSendsPerDay: 100,
-          requireApprovalForSignature: true,
-          requireApprovalForCampaign: true,
-        },
-      },
-      isLoading: false,
-      error: null,
-      loadProfile: jest.fn(),
-    })),
+    useAgentProfileStore,
   };
 });
 
 jest.mock('../../lib/stores/agent-tasks', () => {
-  const { create } = require('zustand');
+  const useAgentTasksStore = jest.fn(() => ({
+    tasks: mockTasksState.tasks,
+    pendingCount: mockTasksState.pendingCount,
+    isLoading: mockTasksState.isLoading,
+    error: mockTasksState.error,
+    loadTasks: mockLoadTasks,
+  }));
   return {
-    useAgentTasksStore: create(() => ({
-      tasks: [
-        {
-          id: 't-1',
-          userId: 'u-1',
-          type: 'signature_update',
-          title: 'Update signature CTA',
-          description: null,
-          status: 'pending',
-          priority: 1,
-          payload: {},
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-      ],
-      pendingCount: 1,
-      isLoading: false,
-      error: null,
-      loadTasks: jest.fn(),
-    })),
+    useAgentTasksStore,
   };
 });
 
@@ -78,7 +92,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 
 jest.mock('../../components/ui', () => {
-  const { Text: RNText, View, TouchableOpacity } = require('react-native');
+  const { Text: RNText, View } = require('react-native');
   return {
     Text: ({ children }: any) => <RNText>{children}</RNText>,
     Button: ({ label, onPress }: any) => <RNText onPress={onPress}>{label}</RNText>,
@@ -94,9 +108,50 @@ jest.mock('../../components/ui', () => {
   };
 });
 
-import AgentDashboardScreen from '../../app/agent/dashboard';
+const AgentDashboardScreen = require('../../app/agent/dashboard').default;
 
 describe('AgentDashboardScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockProfileState.profile = {
+      id: 'p-1',
+      userId: 'u-1',
+      roleTitle: 'Founder',
+      roleTemplate: 'founder',
+      tone: 'direct',
+      authorityLevel: 'suggest',
+      workHours: { frequency: 'daily', timezone: 'UTC' },
+      brandVoice: null,
+      bannedPhrases: [],
+      icpDefinitions: [],
+      primaryOffer: 'Free trial',
+      guardrails: {
+        maxSendsPerDay: 100,
+        requireApprovalForSignature: true,
+        requireApprovalForCampaign: true,
+      },
+    };
+    mockProfileState.isLoading = false;
+    mockProfileState.error = null;
+    mockTasksState.tasks = [
+      {
+        id: 't-1',
+        userId: 'u-1',
+        type: 'signature_update',
+        title: 'Update signature CTA',
+        description: null,
+        status: 'pending',
+        priority: 1,
+        payload: {},
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ];
+    mockTasksState.pendingCount = 1;
+    mockTasksState.isLoading = false;
+    mockTasksState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { toJSON } = render(<AgentDashboardScreen />);
     expect(toJSON()).toBeTruthy();
@@ -116,5 +171,21 @@ describe('AgentDashboardScreen', () => {
     const { getByText } = render(<AgentDashboardScreen />);
     expect(getByText('INBOX')).toBeTruthy();
     expect(getByText('DAILY BRIEF')).toBeTruthy();
+  });
+
+  it('renders a retryable route-level error state when dashboard data fails to load', async () => {
+    mockProfileState.profile = null;
+    mockProfileState.error = 'Load failed';
+    mockTasksState.tasks = [];
+    mockTasksState.pendingCount = 0;
+    mockTasksState.error = 'Load failed';
+
+    const screen = render(<AgentDashboardScreen />);
+
+    await waitFor(() => expect(screen.getByText('Agent dashboard failed to load')).toBeTruthy());
+    fireEvent.press(screen.getByText('Retry dashboard'));
+
+    expect(mockLoadProfile).toHaveBeenCalledTimes(2);
+    expect(mockLoadTasks).toHaveBeenCalledTimes(2);
   });
 });

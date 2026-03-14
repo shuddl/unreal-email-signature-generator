@@ -1,9 +1,10 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { View, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../lib/stores/campaigns';
+import { classifyRouteError, emitRouteEvent } from '../../lib/analytics/route-events';
 import {
   CONTENT_TYPES,
   SCHEDULE_TYPES,
@@ -29,7 +30,7 @@ function OptionRow<T extends string>({
   onChange,
 }: {
   label: string;
-  options: Array<{ value: T; label: string }>;
+  options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -130,6 +131,10 @@ export default function CampaignCreateScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
+  useEffect(() => {
+    emitRouteEvent({ name: 'campaign_create_view', route: '/campaign/create' });
+  }, []);
+
   const toggleDay = useCallback((day: number) => {
     setDaysOfWeek((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
@@ -144,7 +149,7 @@ export default function CampaignCreateScreen() {
     if (date) setEndDate(date);
   }, []);
 
-  const buildScheduleRules = (): ScheduleRules => {
+  const buildScheduleRules = useCallback((): ScheduleRules => {
     switch (scheduleType) {
       case 'one_time':
         return { type: 'one_time', startDate: startDate.toISOString(), endDate: endDate.toISOString() };
@@ -153,12 +158,39 @@ export default function CampaignCreateScreen() {
       case 'rotating':
         return { type: 'rotating', interval: 'weekly', items: [], startDate: startDate.toISOString() };
     }
-  };
+  }, [scheduleType, startDate, endDate, daysOfWeek]);
+
+  const validateCreate = useCallback((): string | null => {
+    if (!name.trim()) {
+      return 'NAME IS REQUIRED.';
+    }
+
+    if ((scheduleType === 'one_time' || scheduleType === 'recurring') && endDate <= startDate) {
+      return 'END DATE MUST BE AFTER START DATE.';
+    }
+
+    if (scheduleType === 'recurring' && daysOfWeek.length === 0) {
+      return 'SELECT AT LEAST ONE ACTIVE DAY.';
+    }
+
+    return null;
+  }, [name, scheduleType, startDate, endDate, daysOfWeek]);
 
   const handleCreate = useCallback(async () => {
-    if (!name.trim()) { setError('NAME IS REQUIRED.'); return; }
+    const validationError = validateCreate();
+    if (validationError) {
+      setError(validationError);
+      emitRouteEvent({
+        name: 'campaign_create_failure',
+        route: '/campaign/create',
+        errorCode: 'validation',
+      });
+      return;
+    }
+
     setIsCreating(true);
     setError(null);
+    emitRouteEvent({ name: 'campaign_create_submit', route: '/campaign/create' });
     try {
       const id = await createCampaign({
         name: name.trim(),
@@ -168,13 +200,22 @@ export default function CampaignCreateScreen() {
         scheduleType,
         scheduleRules: buildScheduleRules(),
       });
+      emitRouteEvent({ name: 'campaign_create_success', route: '/campaign/create', entityId: id });
       router.replace(`/campaign/${id}`);
     } catch (err: any) {
-      setError((err.message ?? 'FAILED TO CREATE CAMPAIGN').toUpperCase());
+      const message = err?.message ?? 'FAILED TO CREATE CAMPAIGN';
+      emitRouteEvent({
+        name: 'campaign_create_failure',
+        route: '/campaign/create',
+        errorCode: classifyRouteError(message),
+      });
+      setError(message.toUpperCase());
     } finally {
       setIsCreating(false);
     }
-  }, [name, description, contentType, scheduleType, startDate, endDate, daysOfWeek, createCampaign, router]);
+  }, [validateCreate, name, description, contentType, scheduleType, buildScheduleRules, createCampaign, router]);
+
+  const submitDisabled = isCreating || validateCreate() !== null;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -305,7 +346,7 @@ export default function CampaignCreateScreen() {
               mode="primary"
               fullWidth
               onPress={handleCreate}
-              disabled={!name.trim() || isCreating}
+              disabled={submitDisabled}
             />
           )}
         </View>

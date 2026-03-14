@@ -1,6 +1,10 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 
+const mockBack = jest.fn();
+const mockPush = jest.fn();
+const mockLoadSignatures = jest.fn();
+
 jest.mock('../../lib/supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn().mockResolvedValue({ data: { session: null } }) },
@@ -46,7 +50,7 @@ jest.mock('../../lib/stores/signatures', () => {
 });
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({ back: mockBack, push: mockPush }),
   useLocalSearchParams: () => ({ id: 'db-1' }),
 }));
 
@@ -62,9 +66,18 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-import DynamicDetailScreen from '../../app/dynamic/[id]';
+const DynamicDetailScreen = require('../../app/dynamic/[id]').default;
 
 describe('Dynamic Block Detail Screen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    const { useSignatureStore } = require('../../lib/stores/signatures');
+    useSignatureStore.setState({
+      signatures: [{ id: 'sig-1', name: 'Work Sig' }],
+      loadSignatures: mockLoadSignatures,
+    });
+  });
+
   it('renders block type chip', () => {
     // typeLabel is "QR Code", rendered as .toUpperCase() → "QR CODE"
     const { getByText } = render(<DynamicDetailScreen />);
@@ -94,10 +107,43 @@ describe('Dynamic Block Detail Screen', () => {
     expect(getByText('ASSIGN TO SIGNATURE')).toBeTruthy();
   });
 
-  it('shows not found for missing block', () => {
+  it('shows a recoverable route state for a missing block', () => {
     const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
     useDynamicBlockStore.setState({ blocks: [] });
     const { getByText } = render(<DynamicDetailScreen />);
-    expect(getByText(/not found/i)).toBeTruthy();
+    expect(getByText('Dynamic block not found')).toBeTruthy();
+
+    fireEvent.press(getByText('BACK TO BLOCKS'));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an actionable empty assign state when no signatures exist', () => {
+    const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
+    useDynamicBlockStore.setState({
+      blocks: [
+        {
+          id: 'db-1',
+          userId: 'u1',
+          signatureId: null,
+          blockType: 'qr_code',
+          config: { data: 'https://example.com', qrType: 'url', size: 200 },
+          cacheTtl: 300,
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+    });
+
+    const { useSignatureStore } = require('../../lib/stores/signatures');
+    useSignatureStore.setState({ signatures: [], loadSignatures: mockLoadSignatures });
+
+    const { getByText } = render(<DynamicDetailScreen />);
+    fireEvent.press(getByText('ASSIGN TO SIGNATURE'));
+
+    expect(getByText('NO SIGNATURES YET')).toBeTruthy();
+    fireEvent.press(getByText('OPEN SIGNATURE SETUP'));
+
+    expect(mockPush).toHaveBeenCalledWith('/setup');
   });
 });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { View, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useAgentTasksStore } from '../../lib/stores/agent-tasks';
 import type { AgentTask } from '../../lib/stores/agent-tasks';
 import {
@@ -9,7 +10,6 @@ import {
   Card,
   Button,
   Divider,
-  EmptyState,
 } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
@@ -79,10 +79,38 @@ function SectionHeader({ title }: { title: string }) {
   );
 }
 
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+      </View>
+      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <View style={styles.routeStateActionWrap}>
+        <Button label={actionLabel} mode="primary" onPress={onAction} />
+      </View>
+    </View>
+  );
+}
+
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AgentInboxScreen() {
-  const { tasks, pendingCount, isLoading, loadTasks, approveTask, rejectTask } =
+  const router = useRouter();
+  const { tasks, pendingCount, isLoading, error, loadTasks, approveTask, rejectTask } =
     useAgentTasksStore();
 
   useEffect(() => {
@@ -129,6 +157,23 @@ export default function AgentInboxScreen() {
     );
   }
 
+  if (error && tasks.length === 0) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="INBOX" showBack={true} />
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Inbox failed to load"
+          body="We could not restore your approval queue. Retry to reload pending actions and completed task history."
+          actionLabel="Retry inbox"
+          onAction={() => {
+            void loadTasks();
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       <ScreenHeader title="INBOX" showBack={true} />
@@ -138,7 +183,13 @@ export default function AgentInboxScreen() {
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <EmptyState message={'INBOX\nCLEAR.'} />
+          <RouteStatePanel
+            eyebrow="All clear"
+            title="Inbox is clear"
+            body="There is nothing waiting for approval right now. Jump back to the dashboard to review agent activity and recent wins."
+            actionLabel="Open dashboard"
+            onAction={() => router.push('/agent/dashboard')}
+          />
         }
         renderItem={({ item }) => {
           if (item.kind === 'header') {
@@ -169,6 +220,30 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  routeState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.coralMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateTitle: {
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    marginTop: spacing.sm,
+    width: '100%',
   },
   list: {
     padding: spacing.md,

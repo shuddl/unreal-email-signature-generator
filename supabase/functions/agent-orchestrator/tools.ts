@@ -394,20 +394,27 @@ async function executeDraftCampaign(
   const hook = (input.hook as string | undefined) ?? null;
   const ctaLabel = (input.ctaLabel as string | undefined) ?? null;
 
-  // Assumption: agent_campaigns table follows the schema defined in Phase 1 migrations.
+  // Store creative fields in campaign audience metadata so the draft can be reviewed
+  // without dispatching any messages.
+  const audience = {
+    source: 'llm_brief',
+    subject_line: subjectLine,
+    body_copy: bodyCopy,
+    hook,
+    cta_label: ctaLabel,
+  };
+
   // status='draft' ensures the campaign is never dispatched until explicitly approved.
-  const { data, error } = await (db as any)
+  const { data, error } = await db
     .from('agent_campaigns')
     .insert({
       user_id: userId,
       name,
       channel,
       status: 'draft',
-      subject_line: subjectLine,
-      body_copy: bodyCopy,
-      hook,
-      cta_label: ctaLabel,
-      created_by: 'llm_brief',
+      goals: { target_ctr: 0.05, target_replies: 10 },
+      audience,
+      schedule: {},
     })
     .select('id')
     .single();

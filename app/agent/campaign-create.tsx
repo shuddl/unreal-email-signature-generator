@@ -7,28 +7,11 @@ import {
   TouchableOpacity,
   Text,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAgentCampaignsStore } from '../../lib/stores/agent-campaigns';
 import type { AgentCampaignChannel } from '../../lib/types/agent';
-
-// ─── Colors ───────────────────────────────────────────────────────────────────
-
-const C = {
-  bg: '#080810',
-  surface: '#0F0F18',
-  card: '#12121E',
-  border: '#2A2A4A',
-  text: '#F0F0FF',
-  textMuted: '#8888AA',
-  primary: '#7C3AED',
-  primaryContainer: '#1E0A3C',
-  error: '#FF4D6A',
-  success: '#10B981',
-} as const;
-
-// ─── Step Config ──────────────────────────────────────────────────────────────
+import { colors, spacing, radius, touchTarget, type } from '../../lib/constants/design';
 
 const STEPS = [
   { title: 'NAME & CHANNEL', subtitle: 'What are you launching?' },
@@ -39,13 +22,11 @@ const STEPS = [
   { title: 'GOALS', subtitle: 'Define success metrics' },
 ] as const;
 
-const CHANNELS: Array<{ value: AgentCampaignChannel; label: string }> = [
+const CHANNELS: { value: AgentCampaignChannel; label: string }[] = [
   { value: 'email', label: 'Email' },
   { value: 'social_x', label: 'X / Twitter' },
   { value: 'social_linkedin', label: 'LinkedIn' },
 ];
-
-// ─── Component ────────────────────────────────────────────────────────────────
 
 export default function CampaignCreateScreen() {
   const router = useRouter();
@@ -53,31 +34,27 @@ export default function CampaignCreateScreen() {
 
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Step 0 — name + channel
   const [name, setName] = useState('');
   const [channel, setChannel] = useState<AgentCampaignChannel>('email');
 
-  // Step 1 — Variant A
   const [variantASubject, setVariantASubject] = useState('');
   const [variantABody, setVariantABody] = useState('');
   const [variantAHook, setVariantAHook] = useState('');
 
-  // Step 2 — Variant B (optional)
   const [variantBEnabled, setVariantBEnabled] = useState(false);
   const [variantBSubject, setVariantBSubject] = useState('');
   const [variantBBody, setVariantBBody] = useState('');
   const [variantBHook, setVariantBHook] = useState('');
 
-  // Step 3 — Audience
   const [audience, setAudience] = useState('');
-
-  // Step 4 — Schedule
   const [schedule, setSchedule] = useState('');
 
-  // Step 5 — Goals
   const [targetCtr, setTargetCtr] = useState('5');
   const [targetReplies, setTargetReplies] = useState('10');
+
+  const currentStep = STEPS[step];
 
   const canAdvance = (): boolean => {
     switch (step) {
@@ -90,16 +67,49 @@ export default function CampaignCreateScreen() {
     }
   };
 
+  const stepGuidance =
+    !canAdvance() && step === 0
+      ? 'Enter a campaign name to continue.'
+      : !canAdvance() && step === 1
+        ? 'Write variant A before continuing.'
+        : null;
+
+  const clearSubmitError = () => setSubmitError(null);
+
   const handleNext = () => {
-    if (step < STEPS.length - 1) {
-      setStep((s) => s + 1);
-    } else {
-      handleLaunch();
+    if (!canAdvance() || isLoading) {
+      return;
     }
+
+    clearSubmitError();
+
+    if (step < STEPS.length - 1) {
+      setStep((current) => current + 1);
+      return;
+    }
+
+    void handleLaunch();
+  };
+
+  const handleBack = () => {
+    if (isLoading) {
+      return;
+    }
+
+    clearSubmitError();
+
+    if (step > 0) {
+      setStep((current) => current - 1);
+      return;
+    }
+
+    router.back();
   };
 
   const handleLaunch = async () => {
     setIsLoading(true);
+    clearSubmitError();
+
     try {
       const campaignId = await createCampaign({
         name: name.trim(),
@@ -112,7 +122,6 @@ export default function CampaignCreateScreen() {
         schedule: schedule.trim() ? { description: schedule.trim() } : {},
       });
 
-      // Add variant A (control)
       await addVariant({
         campaignId,
         name: 'Variant A',
@@ -123,7 +132,6 @@ export default function CampaignCreateScreen() {
         weight: variantBEnabled ? 50 : 100,
       });
 
-      // Add variant B if enabled
       if (variantBEnabled && variantBBody.trim()) {
         await addVariant({
           campaignId,
@@ -137,20 +145,24 @@ export default function CampaignCreateScreen() {
       }
 
       router.back();
-    } catch (err) {
-      Alert.alert('Error', err instanceof Error ? err.message : 'Failed to create campaign');
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Failed to create campaign');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const currentStep = STEPS[step];
-
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => (step > 0 ? setStep((s) => s - 1) : router.back())}>
+        <TouchableOpacity
+          style={styles.backPressable}
+          onPress={handleBack}
+          accessibilityRole="button"
+          accessibilityLabel={step > 0 ? 'Go to previous step' : 'Cancel campaign creation'}
+          accessibilityState={{ disabled: isLoading }}
+          disabled={isLoading}
+        >
           <Text style={styles.backBtn}>{step > 0 ? '← BACK' : '✕ CANCEL'}</Text>
         </TouchableOpacity>
         <Text style={styles.stepIndicator}>
@@ -158,44 +170,56 @@ export default function CampaignCreateScreen() {
         </Text>
       </View>
 
-      {/* Progress bar */}
       <View style={styles.progressBar}>
         <View style={[styles.progressFill, { width: `${((step + 1) / STEPS.length) * 100}%` }]} />
       </View>
 
-      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={styles.stepTitle}>{currentStep.title}</Text>
         <Text style={styles.stepSubtitle}>{currentStep.subtitle}</Text>
 
-        {/* Step 0 — Name + Channel */}
         {step === 0 && (
           <View style={styles.stepContent}>
             <Text style={styles.label}>CAMPAIGN NAME</Text>
             <TextInput
               style={styles.input}
               value={name}
-              onChangeText={setName}
+              onChangeText={(value) => {
+                clearSubmitError();
+                setName(value);
+              }}
               placeholder="e.g. Q2 Outbound Push"
-              placeholderTextColor={C.textMuted}
+              placeholderTextColor={colors.fgSecondary}
               autoFocus
+              editable={!isLoading}
             />
 
-            <Text style={[styles.label, { marginTop: 24 }]}>CHANNEL</Text>
-            {CHANNELS.map((ch) => (
+            <Text style={[styles.label, styles.sectionSpacer]}>CHANNEL</Text>
+            {CHANNELS.map((item) => (
               <TouchableOpacity
-                key={ch.value}
-                style={[styles.option, channel === ch.value && styles.optionSelected]}
-                onPress={() => setChannel(ch.value)}
+                key={item.value}
+                style={[styles.option, channel === item.value && styles.optionSelected]}
+                onPress={() => {
+                  clearSubmitError();
+                  setChannel(item.value);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: channel === item.value, disabled: isLoading }}
+                accessibilityLabel={item.label}
+                disabled={isLoading}
               >
-                <Text style={[styles.optionText, channel === ch.value && styles.optionTextSelected]}>
-                  {ch.label}
+                <Text style={[styles.optionText, channel === item.value && styles.optionTextSelected]}>
+                  {item.label}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
         )}
 
-        {/* Step 1 — Variant A */}
         {step === 1 && (
           <View style={styles.stepContent}>
             {channel === 'email' && (
@@ -204,41 +228,57 @@ export default function CampaignCreateScreen() {
                 <TextInput
                   style={styles.input}
                   value={variantASubject}
-                  onChangeText={setVariantASubject}
+                  onChangeText={(value) => {
+                    clearSubmitError();
+                    setVariantASubject(value);
+                  }}
                   placeholder="Email subject..."
-                  placeholderTextColor={C.textMuted}
+                  placeholderTextColor={colors.fgSecondary}
+                  editable={!isLoading}
                 />
               </>
             )}
-            <Text style={[styles.label, channel === 'email' ? { marginTop: 16 } : {}]}>
-              MESSAGE BODY
-            </Text>
+            <Text style={[styles.label, channel === 'email' ? styles.fieldSpacer : null]}>MESSAGE BODY</Text>
             <TextInput
               style={[styles.input, styles.inputMultiline]}
               value={variantABody}
-              onChangeText={setVariantABody}
+              onChangeText={(value) => {
+                clearSubmitError();
+                setVariantABody(value);
+              }}
               placeholder="Write your message..."
-              placeholderTextColor={C.textMuted}
+              placeholderTextColor={colors.fgSecondary}
               multiline
               numberOfLines={6}
+              editable={!isLoading}
             />
-            <Text style={[styles.label, { marginTop: 16 }]}>HOOK (OPTIONAL)</Text>
+            <Text style={[styles.label, styles.fieldSpacer]}>HOOK (OPTIONAL)</Text>
             <TextInput
               style={styles.input}
               value={variantAHook}
-              onChangeText={setVariantAHook}
+              onChangeText={(value) => {
+                clearSubmitError();
+                setVariantAHook(value);
+              }}
               placeholder="Opening line or value prop..."
-              placeholderTextColor={C.textMuted}
+              placeholderTextColor={colors.fgSecondary}
+              editable={!isLoading}
             />
           </View>
         )}
 
-        {/* Step 2 — Variant B */}
         {step === 2 && (
           <View style={styles.stepContent}>
             <TouchableOpacity
               style={[styles.option, variantBEnabled && styles.optionSelected]}
-              onPress={() => setVariantBEnabled((v) => !v)}
+              onPress={() => {
+                clearSubmitError();
+                setVariantBEnabled((value) => !value);
+              }}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: variantBEnabled, disabled: isLoading }}
+              accessibilityLabel="Enable A/B test"
+              disabled={isLoading}
             >
               <Text style={[styles.optionText, variantBEnabled && styles.optionTextSelected]}>
                 {variantBEnabled ? '✓ A/B TEST ENABLED' : 'ENABLE A/B TEST'}
@@ -249,105 +289,142 @@ export default function CampaignCreateScreen() {
               <>
                 {channel === 'email' && (
                   <>
-                    <Text style={[styles.label, { marginTop: 20 }]}>SUBJECT LINE</Text>
+                    <Text style={[styles.label, styles.sectionSpacer]}>SUBJECT LINE</Text>
                     <TextInput
                       style={styles.input}
                       value={variantBSubject}
-                      onChangeText={setVariantBSubject}
+                      onChangeText={(value) => {
+                        clearSubmitError();
+                        setVariantBSubject(value);
+                      }}
                       placeholder="Alternative subject..."
-                      placeholderTextColor={C.textMuted}
+                      placeholderTextColor={colors.fgSecondary}
+                      editable={!isLoading}
                     />
                   </>
                 )}
-                <Text style={[styles.label, { marginTop: 16 }]}>MESSAGE BODY</Text>
+                <Text style={[styles.label, styles.fieldSpacer]}>MESSAGE BODY</Text>
                 <TextInput
                   style={[styles.input, styles.inputMultiline]}
                   value={variantBBody}
-                  onChangeText={setVariantBBody}
+                  onChangeText={(value) => {
+                    clearSubmitError();
+                    setVariantBBody(value);
+                  }}
                   placeholder="Alternative message..."
-                  placeholderTextColor={C.textMuted}
+                  placeholderTextColor={colors.fgSecondary}
                   multiline
                   numberOfLines={6}
+                  editable={!isLoading}
                 />
-                <Text style={[styles.label, { marginTop: 16 }]}>HOOK (OPTIONAL)</Text>
+                <Text style={[styles.label, styles.fieldSpacer]}>HOOK (OPTIONAL)</Text>
                 <TextInput
                   style={styles.input}
                   value={variantBHook}
-                  onChangeText={setVariantBHook}
+                  onChangeText={(value) => {
+                    clearSubmitError();
+                    setVariantBHook(value);
+                  }}
                   placeholder="Alternative hook..."
-                  placeholderTextColor={C.textMuted}
+                  placeholderTextColor={colors.fgSecondary}
+                  editable={!isLoading}
                 />
               </>
             )}
           </View>
         )}
 
-        {/* Step 3 — Audience */}
         {step === 3 && (
           <View style={styles.stepContent}>
             <Text style={styles.label}>AUDIENCE DESCRIPTION</Text>
             <TextInput
               style={[styles.input, styles.inputMultiline]}
               value={audience}
-              onChangeText={setAudience}
+              onChangeText={(value) => {
+                clearSubmitError();
+                setAudience(value);
+              }}
               placeholder="e.g. Founders at Series A startups in SaaS..."
-              placeholderTextColor={C.textMuted}
+              placeholderTextColor={colors.fgSecondary}
               multiline
               numberOfLines={4}
+              editable={!isLoading}
             />
           </View>
         )}
 
-        {/* Step 4 — Schedule */}
         {step === 4 && (
           <View style={styles.stepContent}>
             <Text style={styles.label}>SCHEDULE DESCRIPTION</Text>
             <TextInput
               style={[styles.input, styles.inputMultiline]}
               value={schedule}
-              onChangeText={setSchedule}
+              onChangeText={(value) => {
+                clearSubmitError();
+                setSchedule(value);
+              }}
               placeholder="e.g. Weekday mornings 9–11am EST, run for 2 weeks..."
-              placeholderTextColor={C.textMuted}
+              placeholderTextColor={colors.fgSecondary}
               multiline
               numberOfLines={4}
+              editable={!isLoading}
             />
           </View>
         )}
 
-        {/* Step 5 — Goals */}
         {step === 5 && (
           <View style={styles.stepContent}>
             <Text style={styles.label}>TARGET CTR (%)</Text>
             <TextInput
               style={styles.input}
               value={targetCtr}
-              onChangeText={setTargetCtr}
+              onChangeText={(value) => {
+                clearSubmitError();
+                setTargetCtr(value);
+              }}
               placeholder="5"
-              placeholderTextColor={C.textMuted}
+              placeholderTextColor={colors.fgSecondary}
               keyboardType="decimal-pad"
+              editable={!isLoading}
             />
-            <Text style={[styles.label, { marginTop: 16 }]}>TARGET REPLIES</Text>
+            <Text style={[styles.label, styles.fieldSpacer]}>TARGET REPLIES</Text>
             <TextInput
               style={styles.input}
               value={targetReplies}
-              onChangeText={setTargetReplies}
+              onChangeText={(value) => {
+                clearSubmitError();
+                setTargetReplies(value);
+              }}
               placeholder="10"
-              placeholderTextColor={C.textMuted}
+              placeholderTextColor={colors.fgSecondary}
               keyboardType="number-pad"
+              editable={!isLoading}
             />
           </View>
         )}
       </ScrollView>
 
-      {/* Footer CTA */}
       <View style={styles.footer}>
+        {submitError ? (
+          <View testID="agent-campaign-create-error" style={styles.errorCard}>
+            <Text style={styles.errorTitle}>Campaign launch failed</Text>
+            <Text style={styles.errorBody}>{submitError}</Text>
+          </View>
+        ) : stepGuidance ? (
+          <Text style={styles.footerHint}>{stepGuidance}</Text>
+        ) : null}
+
         <TouchableOpacity
-          style={[styles.ctaBtn, !canAdvance() && styles.ctaBtnDisabled]}
+          testID="agent-campaign-create-cta"
+          style={[styles.ctaBtn, (!canAdvance() || isLoading) && styles.ctaBtnDisabled]}
           onPress={handleNext}
           disabled={!canAdvance() || isLoading}
+          accessibilityRole="button"
+          accessibilityLabel={step < STEPS.length - 1 ? 'Go to next campaign step' : 'Launch campaign'}
+          accessibilityState={{ disabled: !canAdvance() || isLoading, busy: isLoading }}
         >
           {isLoading ? (
-            <ActivityIndicator color={C.text} />
+            <ActivityIndicator color={colors.white} />
           ) : (
             <Text style={styles.ctaBtnText}>
               {step < STEPS.length - 1 ? 'NEXT →' : 'LAUNCH CAMPAIGN'}
@@ -359,70 +436,144 @@ export default function CampaignCreateScreen() {
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
+  container: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 56,
-    paddingBottom: 12,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xl + spacing.md,
+    paddingBottom: spacing.sm,
   },
-  backBtn: { color: C.textMuted, fontSize: 13, letterSpacing: 1 },
-  stepIndicator: { color: C.textMuted, fontSize: 13, letterSpacing: 1 },
-  progressBar: { height: 2, backgroundColor: C.border, marginHorizontal: 20 },
-  progressFill: { height: 2, backgroundColor: C.primary },
+  backPressable: {
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
+  },
+  backBtn: {
+    ...type.caption,
+    color: colors.fgSecondary,
+  },
+  stepIndicator: {
+    ...type.caption,
+    color: colors.fgSecondary,
+  },
+  progressBar: {
+    height: 2,
+    backgroundColor: colors.border,
+    marginHorizontal: spacing.md,
+  },
+  progressFill: {
+    height: 2,
+    backgroundColor: colors.fg,
+  },
   body: { flex: 1 },
-  bodyContent: { padding: 24 },
+  bodyContent: { padding: spacing.lg },
   stepTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: C.text,
-    letterSpacing: 2,
-    marginBottom: 6,
+    ...type.headline,
+    color: colors.fg,
+    marginBottom: spacing.xs,
   },
-  stepSubtitle: { fontSize: 14, color: C.textMuted, marginBottom: 28 },
-  stepContent: { gap: 4 },
-  label: { fontSize: 11, letterSpacing: 1.5, color: C.textMuted, marginBottom: 8 },
+  stepSubtitle: {
+    ...type.body,
+    color: colors.fgSecondary,
+    marginBottom: spacing.lg + spacing.xs,
+  },
+  stepContent: { gap: spacing.xs },
+  label: {
+    ...type.caption,
+    color: colors.fgSecondary,
+    marginBottom: spacing.sm,
+  },
+  sectionSpacer: {
+    marginTop: spacing.lg,
+  },
+  fieldSpacer: {
+    marginTop: spacing.md,
+  },
   input: {
-    backgroundColor: C.card,
+    minHeight: touchTarget.min,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: C.text,
-    fontSize: 15,
-    marginBottom: 4,
+    borderColor: colors.border,
+    borderRadius: radius.none,
+    paddingHorizontal: spacing.md - 2,
+    paddingVertical: spacing.sm + 4,
+    color: colors.fg,
+    ...type.body,
+    marginBottom: spacing.xs,
   },
-  inputMultiline: { minHeight: 120, textAlignVertical: 'top' },
+  inputMultiline: {
+    minHeight: 120,
+    textAlignVertical: 'top',
+  },
   option: {
-    backgroundColor: C.card,
+    minHeight: touchTarget.min,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 8,
+    borderColor: colors.border,
+    borderRadius: radius.none,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 6,
+    marginBottom: spacing.sm,
+    justifyContent: 'center',
   },
-  optionSelected: { borderColor: C.primary, backgroundColor: C.primaryContainer },
-  optionText: { color: C.textMuted, fontSize: 13, letterSpacing: 1 },
-  optionTextSelected: { color: C.text },
+  optionSelected: {
+    borderColor: colors.fg,
+    backgroundColor: colors.coralMuted,
+  },
+  optionText: {
+    ...type.body,
+    color: colors.fgSecondary,
+    fontWeight: '500',
+  },
+  optionTextSelected: {
+    color: colors.fg,
+    fontWeight: '700',
+  },
   footer: {
-    padding: 20,
-    paddingBottom: 40,
+    padding: spacing.md,
+    paddingBottom: spacing.xl,
     borderTopWidth: 1,
-    borderTopColor: C.border,
+    borderTopColor: colors.border,
+  },
+  footerHint: {
+    ...type.body,
+    color: colors.fgSecondary,
+    marginBottom: spacing.sm,
+  },
+  errorCard: {
+    backgroundColor: colors.coralMuted,
+    borderWidth: 1,
+    borderColor: colors.coral,
+    borderRadius: radius.none,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    gap: spacing.xs,
+  },
+  errorTitle: {
+    ...type.title,
+    color: colors.fg,
+    fontWeight: '700',
+  },
+  errorBody: {
+    ...type.body,
+    color: colors.fgSecondary,
   },
   ctaBtn: {
-    backgroundColor: C.primary,
-    borderRadius: 10,
-    paddingVertical: 16,
+    minHeight: touchTarget.min,
+    backgroundColor: colors.fg,
+    borderRadius: radius.none,
+    paddingVertical: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  ctaBtnDisabled: { opacity: 0.4 },
-  ctaBtnText: { color: C.text, fontSize: 14, fontWeight: '700', letterSpacing: 1.5 },
+  ctaBtnDisabled: {
+    opacity: 0.35,
+  },
+  ctaBtnText: {
+    ...type.title,
+    color: colors.white,
+    fontWeight: '700',
+  },
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -39,14 +39,33 @@ jest.mock('expo-router', () => ({
   }),
 }));
 
-import BannersScreen from '../../app/(tabs)/banners/index';
-import { useBannerStore } from '../../lib/stores/banners';
+const BannersScreen = require('../../app/(tabs)/banners/index').default;
+const { useBannerStore } = require('../../lib/stores/banners');
 
 describe('BannersScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useBannerStore.setState({
+      banners: [],
+      isLoading: false,
+      isGenerating: false,
+      isCopyGenerating: false,
+      error: null,
+      loadBanners: jest.fn(),
+      generateBanner: jest.fn(),
+      deleteBanner: jest.fn(),
+      toggleActive: jest.fn(),
+      assignToSignature: jest.fn(),
+      generateCopy: jest.fn().mockResolvedValue([]),
+      saveCopyVariant: jest.fn().mockResolvedValue(undefined),
+    });
+  });
+
   it('renders loading state', () => {
     useBannerStore.setState({ isLoading: true, banners: [] });
-    const { getByTestId } = render(<BannersScreen />);
+    const { getByTestId, getByText } = render(<BannersScreen />);
     expect(getByTestId('banners-loading')).toBeTruthy();
+    expect(getByText('LOADING BANNERS...')).toBeTruthy();
   });
 
   it('renders empty state when no banners', () => {
@@ -89,10 +108,18 @@ describe('BannersScreen', () => {
     expect(getByText('Summer sale')).toBeTruthy();
   });
 
-  it('renders error state', () => {
-    useBannerStore.setState({ isLoading: false, banners: [], error: 'Something broke' });
+  it('renders a retryable route-level error state', () => {
+    const loadBanners = jest.fn();
+    useBannerStore.setState({
+      isLoading: false,
+      banners: [],
+      error: 'Something broke',
+      loadBanners,
+    });
     const { getByText } = render(<BannersScreen />);
-    // Error renders item text directly
-    expect(getByText('Something broke')).toBeTruthy();
+    expect(getByText('Banners failed to load')).toBeTruthy();
+    fireEvent.press(getByText('RETRY BANNERS'));
+
+    expect(loadBanners).toHaveBeenCalledTimes(2);
   });
 });

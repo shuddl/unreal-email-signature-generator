@@ -13,6 +13,7 @@
 
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import type { Database } from '../types/database';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -36,22 +37,9 @@ export interface ExperimentResultRecord {
   createdAt: string;
 }
 
-interface ExperimentResultRow {
-  id: string;
-  user_id: string;
-  experiment_type: string;
-  experiment_id: string;
-  control_variant_id: string;
-  winner_variant_id: string | null;
-  control_ctr: number;
-  variant_ctr: number;
-  uplift: number;
-  is_significant: boolean;
-  sample_size: number;
-  evaluated_at: string;
-  status: string;
-  created_at: string;
-}
+type ExperimentResultRow = Database['public']['Tables']['experiment_results']['Row'];
+type ExperimentResultInsert = Database['public']['Tables']['experiment_results']['Insert'];
+type SignatureVariantUpdate = Database['public']['Tables']['signature_variants']['Update'];
 
 export interface SaveResultInput {
   experimentId: string;
@@ -72,14 +60,14 @@ export interface SaveResultInput {
 function toRecord(row: ExperimentResultRow): ExperimentResultRecord {
   return {
     id: row.id,
-    userId: row.user_id,
+    userId: row.user_id ?? '',
     experimentType: row.experiment_type as ExperimentType,
     experimentId: row.experiment_id,
-    controlVariantId: row.control_variant_id,
+    controlVariantId: row.control_variant_id ?? '',
     winnerVariantId: row.winner_variant_id,
-    controlCtr: row.control_ctr,
-    variantCtr: row.variant_ctr,
-    uplift: row.uplift,
+    controlCtr: row.control_ctr ?? 0,
+    variantCtr: row.variant_ctr ?? 0,
+    uplift: row.uplift ?? 0,
     isSignificant: row.is_significant,
     sampleSize: row.sample_size ?? 0,
     evaluatedAt: row.evaluated_at,
@@ -122,7 +110,8 @@ export const useExperimentResultsStore = create<ExperimentResultsStore>((set, ge
   loadResults: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('experiment_results')
+    const { data, error } = await supabase
+      .from('experiment_results')
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -144,7 +133,7 @@ export const useExperimentResultsStore = create<ExperimentResultsStore>((set, ge
       data: { user },
     } = await supabase.auth.getUser();
 
-    const row = {
+    const row: ExperimentResultInsert = {
       user_id: user?.id ?? null,
       experiment_type: data.experimentType,
       experiment_id: data.experimentId,
@@ -159,7 +148,8 @@ export const useExperimentResultsStore = create<ExperimentResultsStore>((set, ge
       status: data.status,
     };
 
-    const { data: inserted, error } = await (supabase.from as any)('experiment_results')
+    const { data: inserted, error } = await supabase
+      .from('experiment_results')
       .insert(row)
       .select()
       .single();
@@ -185,8 +175,13 @@ export const useExperimentResultsStore = create<ExperimentResultsStore>((set, ge
     const loserIds = allVariantIds.filter((id) => id !== winnerVariantId);
 
     if (loserIds.length > 0) {
-      const { error: loserErr } = await (supabase.from as any)('signature_variants')
-        .update({ weight: 0, updated_at: new Date().toISOString() })
+      const loserUpdates: SignatureVariantUpdate = {
+        weight: 0,
+        updated_at: new Date().toISOString(),
+      };
+      const { error: loserErr } = await supabase
+        .from('signature_variants')
+        .update(loserUpdates)
         .in('id', loserIds);
 
       if (loserErr) {
@@ -195,8 +190,13 @@ export const useExperimentResultsStore = create<ExperimentResultsStore>((set, ge
       }
     }
 
-    const { error: winnerErr } = await (supabase.from as any)('signature_variants')
-      .update({ weight: 100, updated_at: new Date().toISOString() })
+    const winnerUpdates: SignatureVariantUpdate = {
+      weight: 100,
+      updated_at: new Date().toISOString(),
+    };
+    const { error: winnerErr } = await supabase
+      .from('signature_variants')
+      .update(winnerUpdates)
       .eq('id', winnerVariantId);
 
     if (winnerErr) {

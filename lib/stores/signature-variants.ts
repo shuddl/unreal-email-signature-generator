@@ -1,6 +1,7 @@
 // lib/stores/signature-variants.ts
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import type { Database } from '../types/database';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -24,22 +25,9 @@ export interface SignatureVariant {
   createdAt: string;
 }
 
-interface SignatureVariantRow {
-  id: string;
-  user_id: string;
-  signature_id: string;
-  name: string;
-  variant_type: string;
-  html: string;
-  cta_type: string | null;
-  cta_label: string | null;
-  cta_destination_url: string | null;
-  tracking_slug: string | null;
-  is_active: boolean;
-  is_control: boolean;
-  weight: number;
-  created_at: string;
-}
+type SignatureVariantRow = Database['public']['Tables']['signature_variants']['Row'];
+type SignatureVariantInsert = Database['public']['Tables']['signature_variants']['Insert'];
+type SignatureVariantUpdate = Database['public']['Tables']['signature_variants']['Update'];
 
 export type CreateVariantInput = Omit<SignatureVariant, 'id' | 'createdAt'>;
 
@@ -84,7 +72,8 @@ export const useSignatureVariantsStore = create<SignatureVariantsStore>((set, ge
   loadVariants: async (signatureId: string) => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('signature_variants')
+    const { data, error } = await supabase
+      .from('signature_variants')
       .select('*')
       .eq('signature_id', signatureId)
       .order('created_at', { ascending: false });
@@ -100,7 +89,7 @@ export const useSignatureVariantsStore = create<SignatureVariantsStore>((set, ge
   createVariant: async (data: CreateVariantInput) => {
     set({ isLoading: true, error: null });
 
-    const row = {
+    const row: SignatureVariantInsert = {
       user_id: data.userId,
       signature_id: data.signatureId,
       name: data.name,
@@ -115,7 +104,7 @@ export const useSignatureVariantsStore = create<SignatureVariantsStore>((set, ge
       weight: data.weight,
     };
 
-    const { error } = await (supabase.from as any)('signature_variants').insert(row);
+    const { error } = await supabase.from('signature_variants').insert(row);
 
     if (error) {
       set({ isLoading: false, error: error.message });
@@ -128,8 +117,13 @@ export const useSignatureVariantsStore = create<SignatureVariantsStore>((set, ge
   toggleVariant: async (id: string, isActive: boolean) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('signature_variants')
-      .update({ is_active: isActive, updated_at: new Date().toISOString() })
+    const updates: SignatureVariantUpdate = {
+      is_active: isActive,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await supabase
+      .from('signature_variants')
+      .update(updates)
       .eq('id', id);
 
     if (error) {
@@ -145,7 +139,7 @@ export const useSignatureVariantsStore = create<SignatureVariantsStore>((set, ge
   deleteVariant: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('signature_variants').delete().eq('id', id);
+    const { error } = await supabase.from('signature_variants').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });

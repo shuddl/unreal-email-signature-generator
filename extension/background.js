@@ -9,8 +9,10 @@
  * Assumptions:
  *   - Supabase JWT is stored as { access_token, refresh_token, expires_at }
  *   - Only signatures with is_active = true are fetched
- *   - Token refresh is handled by re-login (no silent refresh in MVP)
+ *   - Token refresh is handled by re-login (silent refresh not implemented here)
  */
+
+/* global chrome */
 
 // TODO: Replace these placeholders with values from your iOS app's .env
 // SUPABASE_URL: found in supabase/config.toml or EXPO_PUBLIC_SUPABASE_URL

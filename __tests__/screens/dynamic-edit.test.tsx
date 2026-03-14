@@ -1,5 +1,10 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { colors as designColors } from '../../lib/constants/design';
+import EditDynamicBlockScreen from '../../app/dynamic/edit';
+
+const mockBack = jest.fn();
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -60,7 +65,7 @@ jest.mock('../../lib/stores/dynamic-blocks', () => {
 });
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn() }),
+  useRouter: () => ({ back: mockBack }),
   useLocalSearchParams: () => ({ id: 'db-qr' }),
 }));
 
@@ -76,10 +81,9 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-import EditDynamicBlockScreen from '../../app/dynamic/edit';
-
 describe('Edit Dynamic Block Screen', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     jest.requireMock('expo-router').useLocalSearchParams = () => ({ id: 'db-qr' });
   });
 
@@ -100,10 +104,14 @@ describe('Edit Dynamic Block Screen', () => {
     expect(getByText('Plain Text')).toBeTruthy();
   });
 
-  it('shows not found for missing block', () => {
+  it('shows a recoverable route state for a missing block', () => {
     jest.requireMock('expo-router').useLocalSearchParams = () => ({ id: 'nonexistent' });
     const { getByText } = render(<EditDynamicBlockScreen />);
-    expect(getByText('Not Found')).toBeTruthy();
+    expect(getByText('Dynamic block not found')).toBeTruthy();
+
+    fireEvent.press(getByText('Back to blocks'));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it('renders countdown edit form when block is countdown', () => {
@@ -111,5 +119,22 @@ describe('Edit Dynamic Block Screen', () => {
     const { getByDisplayValue } = render(<EditDynamicBlockScreen />);
     expect(getByDisplayValue('2026-06-01T00:00:00Z')).toBeTruthy();
     expect(getByDisplayValue('Launch')).toBeTruthy();
+  });
+
+  it('uses canonical input and save button styling', () => {
+    const screen = render(<EditDynamicBlockScreen />);
+
+    const input = screen.getByTestId('dynamic-edit-input-data');
+    const saveButton = screen.getByTestId('dynamic-edit-save-button');
+    const inputStyle = StyleSheet.flatten(input.props.style);
+    const saveIdleStyle = StyleSheet.flatten(saveButton.props.style);
+
+    expect(inputStyle.borderRadius).toBe(0);
+    expect(inputStyle.borderColor).toBe(designColors.border);
+    expect(saveIdleStyle.backgroundColor).toBe(designColors.fg);
+    expect(saveIdleStyle.borderRadius).toBe(0);
+    expect(saveIdleStyle.minHeight).toBe(44);
+
+    fireEvent.press(screen.getByTestId('dynamic-edit-qr-type-url'));
   });
 });

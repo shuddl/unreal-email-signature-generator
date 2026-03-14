@@ -37,6 +37,6 @@ const styles = StyleSheet.create({
   },
   back: { marginBottom: spacing.xs },
   backText: { ...type.caption, color: colors.fgSecondary },
-  title: { fontFamily: 'Syne_800ExtraBold', fontSize: 56, lineHeight: 60, letterSpacing: -2, color: colors.fg },
+  title: { ...type.displayPage, color: colors.fg },
   action: { ...type.caption, color: colors.coral },
 });

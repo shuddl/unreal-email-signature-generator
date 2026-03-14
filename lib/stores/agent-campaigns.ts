@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { usePlanStore } from './plan';
+import type { Database, Json } from '../types/database';
 import {
   AgentCampaign,
   AgentCampaignChannel,
@@ -13,35 +14,20 @@ import {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface AgentCampaignRow {
-  id: string;
-  user_id: string;
-  agent_task_id: string | null;
-  name: string;
-  channel: string;
-  status: string;
-  goals: Record<string, unknown>;
-  audience: Record<string, unknown>;
-  schedule: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}
-
-interface CampaignVariantRow {
-  id: string;
-  campaign_id: string;
-  user_id: string;
-  name: string;
-  subject_line: string | null;
-  body_copy: string;
-  hook: string | null;
-  cta_signature_variant_id: string | null;
-  is_control: boolean;
-  weight: number;
-  created_at: string;
-}
+type AgentCampaignRow = Database['public']['Tables']['agent_campaigns']['Row'];
+type AgentCampaignInsert = Database['public']['Tables']['agent_campaigns']['Insert'];
+type AgentCampaignUpdate = Database['public']['Tables']['agent_campaigns']['Update'];
+type CampaignVariantRow = Database['public']['Tables']['campaign_variants']['Row'];
+type CampaignVariantInsert = Database['public']['Tables']['campaign_variants']['Insert'];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function asObject(value: Json): Record<string, unknown> {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as unknown as Record<string, unknown>;
+  }
+  return {};
+}
 
 function toCampaign(row: AgentCampaignRow): AgentCampaign {
   return {
@@ -51,9 +37,9 @@ function toCampaign(row: AgentCampaignRow): AgentCampaign {
     name: row.name,
     channel: row.channel as AgentCampaignChannel,
     status: row.status as AgentCampaignStatus,
-    goals: row.goals as unknown as AgentCampaignGoals,
-    audience: row.audience,
-    schedule: row.schedule,
+    goals: asObject(row.goals) as unknown as AgentCampaignGoals,
+    audience: asObject(row.audience),
+    schedule: asObject(row.schedule),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -106,7 +92,8 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
   loadCampaigns: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('agent_campaigns')
+    const { data, error } = await supabase
+      .from('agent_campaigns')
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -122,7 +109,8 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
   },
 
   loadVariants: async (campaignId: string) => {
-    const { data, error } = await (supabase.from as any)('campaign_variants')
+    const { data, error } = await supabase
+      .from('campaign_variants')
       .select('*')
       .eq('campaign_id', campaignId)
       .order('created_at', { ascending: true });
@@ -149,7 +137,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
       throw new Error('Not authenticated');
     }
 
-    const row = {
+    const row: AgentCampaignInsert = {
       user_id: userData.user.id,
       agent_task_id: input.agentTaskId ?? null,
       name: input.name,
@@ -159,11 +147,12 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
         target_ctr: input.goals?.target_ctr ?? 0.05,
         target_replies: input.goals?.target_replies ?? 10,
       },
-      audience: input.audience ?? {},
-      schedule: input.schedule ?? {},
+      audience: (input.audience ?? {}) as unknown as Json,
+      schedule: (input.schedule ?? {}) as unknown as Json,
     };
 
-    const { data, error } = await (supabase.from as any)('agent_campaigns')
+    const { data, error } = await supabase
+      .from('agent_campaigns')
       .insert(row)
       .select()
       .single();
@@ -193,8 +182,10 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
   updateStatus: async (id: string, status: AgentCampaignStatus) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('agent_campaigns')
-      .update({ status, updated_at: new Date().toISOString() })
+    const updates: AgentCampaignUpdate = { status, updated_at: new Date().toISOString() };
+    const { error } = await supabase
+      .from('agent_campaigns')
+      .update(updates)
       .eq('id', id);
 
     if (error) {
@@ -210,7 +201,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
   deleteCampaign: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('agent_campaigns').delete().eq('id', id);
+    const { error } = await supabase.from('agent_campaigns').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -247,7 +238,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
       throw new Error(msg);
     }
 
-    const row = {
+    const row: CampaignVariantInsert = {
       campaign_id: input.campaignId,
       user_id: userData.user.id,
       name: input.name,
@@ -259,7 +250,8 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
       weight: input.weight ?? 50,
     };
 
-    const { data, error } = await (supabase.from as any)('campaign_variants')
+    const { data, error } = await supabase
+      .from('campaign_variants')
       .insert(row)
       .select()
       .single();
@@ -287,7 +279,8 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
   removeVariant: async (variantId: string, campaignId: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('campaign_variants')
+    const { error } = await supabase
+      .from('campaign_variants')
       .delete()
       .eq('id', variantId);
 

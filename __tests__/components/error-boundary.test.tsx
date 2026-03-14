@@ -1,7 +1,8 @@
 import React from 'react';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { render } from '@testing-library/react-native';
-import { Text } from 'react-native';
 import { ErrorBoundary } from '../../lib/components/ErrorBoundary';
+import { colors as designColors } from '../../lib/constants/design';
 
 // Suppress console.error from componentDidCatch during tests
 const originalError = console.error;
@@ -44,6 +45,20 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
     expect(getByText('Try Again')).toBeTruthy();
+  });
+
+  it('uses the canonical primary action styling for the retry button', () => {
+    const { UNSAFE_getByType } = render(
+      <ErrorBoundary>
+        <ThrowingChild shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    const retryButton = UNSAFE_getByType(TouchableOpacity);
+    const style = StyleSheet.flatten(retryButton.props.style);
+
+    expect(style.backgroundColor).toBe(designColors.fg);
+    expect(style.borderRadius).toBe(0);
   });
 
   it('renders custom fallback when provided', () => {

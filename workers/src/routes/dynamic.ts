@@ -5,6 +5,7 @@ import { createQrJsx } from '../renderers/qr';
 import { parseUserAgent } from '../utils/parse-user-agent';
 import { extractGeo } from '../utils/extract-geo';
 import { logEvent } from '../utils/log-event';
+import { jsonError } from '../utils/http';
 
 export async function handleDynamic(request: Request, id: string, env: Env): Promise<Response> {
   // 1. Check KV cache
@@ -29,18 +30,18 @@ export async function handleDynamic(request: Request, id: string, env: Env): Pro
   });
 
   if (!lookupRes.ok) {
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   const rows: DynamicBlockRow[] = await lookupRes.json();
   if (!rows.length) {
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   const block = rows[0];
 
   // 3. Route by block type
-  let jsx: React.ReactElement;
+  let jsx: React.ReactNode;
   let width: number;
   let height: number;
 
@@ -57,7 +58,7 @@ export async function handleDynamic(request: Request, id: string, env: Env): Pro
         height?: number;
       };
       if (!config.targetDate) {
-        return new Response('Invalid config', { status: 400 });
+        return jsonError(400, 'INVALID_CONFIG', 'Invalid config');
       }
       const result = createCountdownJsx(config as { targetDate: string } & typeof config);
       jsx = result.jsx;
@@ -74,7 +75,7 @@ export async function handleDynamic(request: Request, id: string, env: Env): Pro
         errorCorrection?: string;
       };
       if (!qrConfig.data) {
-        return new Response('Invalid config', { status: 400 });
+        return jsonError(400, 'INVALID_CONFIG', 'Invalid config');
       }
       const qrResult = createQrJsx({
         data: qrConfig.data,
@@ -89,7 +90,7 @@ export async function handleDynamic(request: Request, id: string, env: Env): Pro
       break;
     }
     default:
-      return new Response(`Block type "${block.block_type}" not yet supported`, { status: 501 });
+      return jsonError(501, 'UNSUPPORTED_BLOCK_TYPE', `Block type "${block.block_type}" not yet supported`);
   }
 
   // 4. Render to PNG

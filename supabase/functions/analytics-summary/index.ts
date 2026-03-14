@@ -1,4 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { parseAnalyticsSummaryRequest } from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,29 +8,32 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, content-type',
 };
 
+function json(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const {
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_ANON_KEY: supabaseAnonKey,
+      SUPABASE_SERVICE_ROLE_KEY: supabaseServiceKey,
+    } = getRequiredEnv(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'] as const);
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -37,14 +42,16 @@ Deno.serve(async (req: Request) => {
 
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
-    const { signatureId, days = 30 } = await req.json();
-    const daysNum = typeof days === 'number' && days > 0 && days <= 365 ? days : 30;
+    const parsedBody = parseAnalyticsSummaryRequest(await req.json().catch(() => null));
+    if ('error' in parsedBody) {
+      return json({ error: parsedBody.error, code: parsedBody.code }, parsedBody.status);
+    }
+
+    const { signatureId, days } = parsedBody;
+    const daysNum = days;
     const since = new Date();
     since.setDate(since.getDate() - daysNum);
     const sinceISO = since.toISOString();
@@ -54,10 +61,7 @@ Deno.serve(async (req: Request) => {
     if (signatureId) {
       const { data: sig } = await userClient.from('signatures').select('id').eq('id', signatureId).single();
       if (!sig) {
-        return new Response(JSON.stringify({ error: 'Signature not found' }), {
-          status: 404,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders },
-        });
+        return json({ error: 'Signature not found', code: 'SIGNATURE_NOT_FOUND' }, 404);
       }
       signatureIds = [signatureId];
     } else {
@@ -76,9 +80,7 @@ Deno.serve(async (req: Request) => {
     };
 
     if (signatureIds.length === 0) {
-      return new Response(JSON.stringify(emptyResponse), {
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json(emptyResponse);
     }
 
     // Service-role client to query analytics_events (inserted by workers via service role)
@@ -177,7 +179,7 @@ Deno.serve(async (req: Request) => {
       clicks: l.clicks,
     }));
 
-    return new Response(JSON.stringify({
+    return json({
       totals,
       dailySeries,
       topLinks,
@@ -185,13 +187,11 @@ Deno.serve(async (req: Request) => {
       emailClientBreakdown,
       geoBreakdown,
       bannerPerformance,
-    }), {
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
     });
-  } catch {
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+  } catch (error) {
+    if (isMissingEnvError(error)) {
+      return json({ error: 'Server configuration error', code: 'MISSING_ENV', missing: error.keys }, 500);
+    }
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

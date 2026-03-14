@@ -6,6 +6,7 @@ import { useTemplateStore } from '../../lib/stores/templates';
 import { usePlanStore } from '../../lib/stores/plan';
 import { generateSignatureHTML } from '../../lib/html-generator';
 import { UpgradePrompt } from '../../lib/components/UpgradePrompt';
+import { classifyRouteError, emitRouteEvent } from '../../lib/analytics/route-events';
 import { Text, Card, Button, Divider, ScreenHeader } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
@@ -34,6 +35,11 @@ export default function TemplatePreviewScreen() {
     }
   }, [loadPlan, loadTemplates, templates.length]);
 
+  useEffect(() => {
+    if (!id) return;
+    emitRouteEvent({ name: 'template_detail_view', route: '/template/[id]', entityId: id });
+  }, [id]);
+
   // Generate a plain-text HTML preview snippet (first 200 chars of raw HTML)
   const htmlSnippet = useMemo(() => {
     if (!template) return '';
@@ -51,12 +57,21 @@ export default function TemplatePreviewScreen() {
 
     setApplying(true);
     setError(null);
+    emitRouteEvent({ name: 'template_use_submit', route: '/template/[id]', entityId: template.id });
     try {
       const newId = await applyTemplate(template.id);
+      emitRouteEvent({ name: 'template_use_success', route: '/template/[id]', entityId: template.id });
       router.replace(`/editor/${newId}`);
     } catch (err) {
       setApplying(false);
-      setError(err instanceof Error ? err.message : 'Failed to apply template');
+      const message = err instanceof Error ? err.message : 'Failed to apply template';
+      emitRouteEvent({
+        name: 'template_use_failure',
+        route: '/template/[id]',
+        entityId: template.id,
+        errorCode: classifyRouteError(message),
+      });
+      setError(message);
     }
   };
 

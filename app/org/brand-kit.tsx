@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { View, ScrollView, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -6,6 +6,7 @@ import { useOrganizationStore } from '../../lib/stores/organization';
 import type { BrandKit } from '../../lib/types/organization';
 import { ScreenHeader, Text, Input, Button, Divider, ListItem } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { emitRouteEvent } from '../../lib/analytics/route-events';
 
 export default function BrandKitScreen() {
   const router = useRouter();
@@ -20,6 +21,10 @@ export default function BrandKitScreen() {
   // Fonts stored as comma-separated string
   const [fonts, setFonts] = useState((existing?.allowedFonts ?? []).join(', '));
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    emitRouteEvent({ name: 'org_brand_kit_view', route: '/org/brand-kit' });
+  }, []);
 
   // Derive parsed arrays for swatch/font list previews
   const colorList = primaryColors

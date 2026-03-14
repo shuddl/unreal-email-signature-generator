@@ -1,21 +1,19 @@
 import type { Env } from '../types';
+import { jsonError, jsonResponse } from '../utils/http';
 
 export async function handleUpload(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') {
-    return new Response('Method Not Allowed', { status: 405 });
+    return jsonError(405, 'METHOD_NOT_ALLOWED', 'Method not allowed');
   }
 
   const auth = request.headers.get('Authorization');
   if (auth !== `Bearer ${env.UPLOAD_SECRET}`) {
-    return new Response('Unauthorized', { status: 401 });
+    return jsonError(401, 'UNAUTHORIZED', 'Unauthorized');
   }
 
   const filename = request.headers.get('x-filename');
   if (!filename) {
-    return new Response(JSON.stringify({ error: 'x-filename header required' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return jsonError(400, 'MISSING_FILENAME_HEADER', 'x-filename header required');
   }
 
   const contentType = request.headers.get('Content-Type') ?? 'image/png';
@@ -25,7 +23,5 @@ export async function handleUpload(request: Request, env: Env): Promise<Response
     httpMetadata: { contentType },
   });
 
-  return new Response(JSON.stringify({ key: filename }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return jsonResponse({ key: filename });
 }

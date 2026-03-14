@@ -1,13 +1,6 @@
 import { View, Text, TextInput, StyleSheet } from 'react-native';
-import { spacing } from '../../../constants/theme';
-
-// ─── Color palette ────────────────────────────────────────────────────────────
-
-const C = {
-  inputBorder: '#CBD5E1',
-  inputText: '#0F172A',
-  labelColor: '#64748B',
-} as const;
+import { colors } from '../../../constants/design';
+import { editorFormStyles } from './shared';
 
 interface FormProps {
   config: Record<string, unknown>;
@@ -26,7 +19,7 @@ export function LogoForm({ config, onChange }: FormProps) {
           keyboardType="url"
           autoCapitalize="none"
           placeholder="https://example.com/logo.png"
-          placeholderTextColor={C.labelColor}
+          placeholderTextColor={colors.fgSecondary}
         />
       </View>
       <View style={styles.field}>
@@ -38,7 +31,7 @@ export function LogoForm({ config, onChange }: FormProps) {
           keyboardType="url"
           autoCapitalize="none"
           placeholder="https://example.com"
-          placeholderTextColor={C.labelColor}
+          placeholderTextColor={colors.fgSecondary}
         />
       </View>
       <View style={styles.field}>
@@ -49,7 +42,7 @@ export function LogoForm({ config, onChange }: FormProps) {
           style={styles.input}
           keyboardType="numeric"
           placeholder="120"
-          placeholderTextColor={C.labelColor}
+          placeholderTextColor={colors.fgSecondary}
         />
       </View>
       <View style={styles.field}>
@@ -59,7 +52,7 @@ export function LogoForm({ config, onChange }: FormProps) {
           onChangeText={(v) => onChange({ altText: v })}
           style={styles.input}
           placeholder="Company logo"
-          placeholderTextColor={C.labelColor}
+          placeholderTextColor={colors.fgSecondary}
         />
       </View>
     </View>
@@ -67,27 +60,8 @@ export function LogoForm({ config, onChange }: FormProps) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.sm,
-  },
-  field: {
-    gap: 4,
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: C.labelColor,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: C.inputBorder,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 14,
-    color: C.inputText,
-  },
+  container: editorFormStyles.container,
+  field: editorFormStyles.field,
+  label: editorFormStyles.label,
+  input: editorFormStyles.input,
 });

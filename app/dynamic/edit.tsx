@@ -4,27 +4,46 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
 import { QR_TYPES, QR_ERROR_CORRECTIONS, DYNAMIC_BLOCK_TYPES } from '../../lib/types/dynamic-block';
 import type { QrType, QrErrorCorrection } from '../../lib/types/dynamic-block';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { colors, radius, spacing, touchTarget, type } from '../../lib/constants/design';
+import { emitRouteEvent } from '../../lib/analytics/route-events';
 
-const C = {
-  bg: '#080810',
-  surface: '#0F0F18',
-  card: '#12121E',
-  border: '#2A2A4A',
-  text: '#F0F0FF',
-  textMuted: '#8888AA',
-  textPlaceholder: '#555577',
-  error: '#FF4D6A',
-  primary: '#7C3AED',
-  primaryLight: '#1E0A3C',
-  white: '#FFFFFF',
-} as const;
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text style={styles.routeStateBadgeText}>{eyebrow}</Text>
+      </View>
+      <Text style={styles.routeStateTitle}>{title}</Text>
+      <Text style={styles.routeStateBody}>{body}</Text>
+      <TouchableOpacity style={styles.routeStateAction} onPress={onAction} accessibilityLabel={actionLabel}>
+        <Text style={styles.routeStateActionText}>{actionLabel}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export default function EditDynamicBlockScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { blocks, updateBlock, isLoading } = useDynamicBlockStore();
   const block = blocks.find((b) => b.id === id);
+
+  useEffect(() => {
+    if (!id) return;
+    emitRouteEvent({ name: 'dynamic_edit_view', route: '/dynamic/edit', entityId: id });
+  }, [id]);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,8 +141,21 @@ export default function EditDynamicBlockScreen() {
 
   if (!block) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.headlineSmall}>Not Found</Text>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+            <Text style={styles.backText}>{'<'} Back</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Edit Block</Text>
+          <View style={styles.backBtn} />
+        </View>
+        <RouteStatePanel
+          eyebrow="Missing block"
+          title="Dynamic block not found"
+          body="This block is no longer available to edit. Return to the dynamic block list and pick another live block."
+          actionLabel="Back to blocks"
+          onAction={() => router.back()}
+        />
       </View>
     );
   }
@@ -149,6 +181,7 @@ export default function EditDynamicBlockScreen() {
             <View style={styles.chipRow}>
               {QR_TYPES.map((type) => (
                 <Pressable
+                  testID={`dynamic-edit-qr-type-${type.value}`}
                   key={type.value}
                   onPress={() => setQrType(type.value)}
                   style={[styles.chip, qrType === type.value && styles.chipSelected]}
@@ -165,9 +198,10 @@ export default function EditDynamicBlockScreen() {
 
             <Text style={styles.sectionTitle}>Data</Text>
             <TextInput
+              testID="dynamic-edit-input-data"
               style={styles.input}
               placeholder="Enter data"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
               value={data}
               onChangeText={setData}
               multiline
@@ -198,7 +232,7 @@ export default function EditDynamicBlockScreen() {
               value={size}
               onChangeText={setSize}
               keyboardType="numeric"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
             />
 
             <Text style={styles.fieldLabel}>Foreground Color</Text>
@@ -207,7 +241,7 @@ export default function EditDynamicBlockScreen() {
               value={foregroundColor}
               onChangeText={setForegroundColor}
               autoCapitalize="none"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
             />
             <Text style={styles.fieldLabel}>Background Color</Text>
             <TextInput
@@ -215,7 +249,7 @@ export default function EditDynamicBlockScreen() {
               value={qrBackgroundColor}
               onChangeText={setQrBackgroundColor}
               autoCapitalize="none"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
             />
           </>
         ) : (
@@ -224,7 +258,7 @@ export default function EditDynamicBlockScreen() {
             <TextInput
               style={styles.input}
               placeholder="2026-03-15T00:00:00Z"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
               value={targetDate}
               onChangeText={setTargetDate}
               autoCapitalize="none"
@@ -234,7 +268,7 @@ export default function EditDynamicBlockScreen() {
             <TextInput
               style={styles.input}
               placeholder="e.g., Product Launch"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
               value={label}
               onChangeText={setLabel}
             />
@@ -243,7 +277,7 @@ export default function EditDynamicBlockScreen() {
             <TextInput
               style={styles.input}
               placeholder="LIVE NOW"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
               value={expiredText}
               onChangeText={setExpiredText}
             />
@@ -255,7 +289,7 @@ export default function EditDynamicBlockScreen() {
               value={cdBackgroundColor}
               onChangeText={setCdBackgroundColor}
               autoCapitalize="none"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
             />
             <Text style={styles.fieldLabel}>Text</Text>
             <TextInput
@@ -263,7 +297,7 @@ export default function EditDynamicBlockScreen() {
               value={textColor}
               onChangeText={setTextColor}
               autoCapitalize="none"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
             />
             <Text style={styles.fieldLabel}>Accent</Text>
             <TextInput
@@ -271,19 +305,20 @@ export default function EditDynamicBlockScreen() {
               value={accentColor}
               onChangeText={setAccentColor}
               autoCapitalize="none"
-              placeholderTextColor={C.textPlaceholder}
+              placeholderTextColor={colors.fgSecondary}
             />
           </>
         )}
 
         <Pressable
+          testID="dynamic-edit-save-button"
           style={({ pressed }) => [styles.saveBtn, (saving || isLoading) && styles.saveBtnDisabled, pressed && styles.saveBtnPressed]}
           onPress={handleSave}
           disabled={saving}
           accessibilityLabel="Save Changes"
         >
           {saving ? (
-            <ActivityIndicator color={C.white} size="small" />
+            <ActivityIndicator color={colors.white} size="small" />
           ) : (
             <Text style={styles.saveBtnText}>{saving ? 'Saving...' : 'Save Changes'}</Text>
           )}
@@ -312,13 +347,56 @@ export default function EditDynamicBlockScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
+  container: { flex: 1, backgroundColor: colors.bg },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.lg,
-    backgroundColor: C.bg,
+    backgroundColor: colors.bg,
+  },
+  routeState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: radius.pill,
+    backgroundColor: colors.coralMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateBadgeText: {
+    ...type.caption,
+    color: colors.coral,
+    fontWeight: '700',
+  },
+  routeStateTitle: {
+    ...type.headline,
+    color: colors.fg,
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    ...type.body,
+    color: colors.fgSecondary,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateAction: {
+    marginTop: spacing.sm,
+    minHeight: touchTarget.min,
+    backgroundColor: colors.fg,
+    borderRadius: radius.none,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    justifyContent: 'center',
+  },
+  routeStateActionText: {
+    ...type.body,
+    color: colors.white,
+    fontWeight: '700',
   },
   header: {
     flexDirection: 'row',
@@ -327,75 +405,81 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xl,
     paddingBottom: spacing.md,
-    backgroundColor: C.surface,
+    backgroundColor: colors.bg,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: colors.border,
   },
-  backBtn: { width: 60 },
-  backText: { color: C.primary, fontSize: 15 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: C.text },
-  headlineSmall: { fontSize: 20, fontWeight: '600', color: C.text },
+  backBtn: { width: 60, minHeight: touchTarget.min, justifyContent: 'center' },
+  backText: { ...type.body, color: colors.coral, fontWeight: '600' },
+  headerTitle: { ...type.title, fontWeight: '600', color: colors.fg },
+  headlineSmall: { ...type.headline, color: colors.fg },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
   sectionTitle: {
-    fontSize: 15,
+    ...type.title,
     fontWeight: '600',
-    color: C.text,
+    color: colors.fg,
     marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
   fieldLabel: {
-    fontSize: 13,
-    color: C.textMuted,
+    ...type.caption,
+    color: colors.fgSecondary,
     marginBottom: 4,
     marginTop: spacing.xs,
   },
   input: {
-    backgroundColor: C.card,
+    minHeight: touchTarget.min,
+    backgroundColor: colors.bg,
     borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: borderRadius.sm,
+    borderColor: colors.border,
+    borderRadius: radius.none,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    color: C.text,
-    fontSize: 15,
+    color: colors.fg,
+    ...type.body,
     marginBottom: spacing.sm,
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: {
-    backgroundColor: C.card,
+    minHeight: touchTarget.min,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: borderRadius.full,
+    borderColor: colors.border,
+    borderRadius: radius.none,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    justifyContent: 'center',
     marginBottom: spacing.xs,
   },
   chipSelected: {
-    backgroundColor: C.primaryLight,
-    borderColor: C.primary,
+    backgroundColor: colors.coralMuted,
+    borderColor: colors.coral,
   },
-  chipText: { fontSize: 13, color: C.textMuted, fontWeight: '500' },
-  chipTextSelected: { color: C.primary, fontWeight: '700' },
+  chipText: { ...type.body, color: colors.fgSecondary, fontWeight: '500' },
+  chipTextSelected: { color: colors.coral, fontWeight: '700' },
   saveBtn: {
-    backgroundColor: C.primary,
-    borderRadius: borderRadius.md,
+    minHeight: touchTarget.min,
+    backgroundColor: colors.fg,
+    borderRadius: radius.none,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: spacing.lg,
   },
   saveBtnDisabled: { opacity: 0.6 },
   saveBtnPressed: { opacity: 0.85 },
-  saveBtnText: { color: C.white, fontSize: 16, fontWeight: '700' },
+  saveBtnText: { ...type.title, color: colors.white, fontWeight: '700' },
   snackbar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#3D0020',
-    borderRadius: borderRadius.sm,
+    backgroundColor: colors.coralMuted,
+    borderRadius: radius.none,
+    borderWidth: 1,
+    borderColor: colors.coral,
     padding: spacing.md,
     marginTop: spacing.md,
   },
-  snackbarSuccess: { backgroundColor: '#0A2018' },
-  snackbarText: { color: C.text, fontSize: 14, flex: 1 },
-  snackbarDismiss: { color: C.primary, fontSize: 13, marginLeft: spacing.sm },
+  snackbarSuccess: { backgroundColor: colors.successMuted, borderColor: colors.success },
+  snackbarText: { ...type.body, color: colors.fg, flex: 1 },
+  snackbarDismiss: { ...type.body, color: colors.coral, marginLeft: spacing.sm },
 });

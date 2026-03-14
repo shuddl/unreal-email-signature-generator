@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, ScrollView, Image, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Redirect } from 'expo-router';
@@ -7,24 +7,67 @@ import { useSignatureStore } from '../../lib/stores/signatures';
 import { buildSignatureFromEnrichment } from '../../lib/enrichment/build-signature';
 import { Text, Button, ScreenHeader, ListItem, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
 
 export default function EnrichmentReviewScreen() {
   const router = useRouter();
   const result = useEnrichmentStore((s) => s.result);
-  const { createSignature, updateSignature } = useSignatureStore();
+  const { createSignature, updateSignatureOrThrow } = useSignatureStore();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pendingSignatureId, setPendingSignatureId] = useState<string | null>(null);
+  const submitLockRef = useRef(false);
+
+  useEffect(() => {
+    emitOnboardingEvent({ name: 'setup_review_view', method: 'enrichment' });
+  }, []);
 
   const handleCreateSignature = useCallback(async () => {
-    if (!result) return;
-    const config = buildSignatureFromEnrichment(result);
-    const sigName = result.company.name ? `${result.company.name} Signature` : 'My Signature';
-    const id = await createSignature(sigName);
-    await updateSignature(id, config);
-    router.replace(`/editor/${id}`);
-  }, [result, createSignature, updateSignature, router]);
+    if (!result || submitLockRef.current) return;
+
+    submitLockRef.current = true;
+    setSubmitError(null);
+    setIsSubmitting(true);
+    emitOnboardingEvent({ name: 'setup_review_submit', method: 'enrichment' });
+    let signatureIdUsed: string | null = pendingSignatureId;
+
+    try {
+      const config = buildSignatureFromEnrichment(result);
+      const sigName = result.company.name ? `${result.company.name} Signature` : 'My Signature';
+      let id = signatureIdUsed;
+
+      if (!id) {
+        id = await createSignature(sigName);
+        if (!id) {
+          throw new Error('Failed to create signature');
+        }
+        signatureIdUsed = id;
+        setPendingSignatureId(id);
+      }
+
+      await updateSignatureOrThrow(id, config);
+      setPendingSignatureId(null);
+      emitOnboardingEvent({ name: 'setup_review_success', method: 'enrichment' });
+      router.replace(`/editor/${id}`);
+    } catch {
+      // If create succeeded but update failed, we keep the id and retry only update next time.
+      setSubmitError("We couldn't finish setup. Please try again.");
+      emitOnboardingEvent({
+        name: 'setup_review_failure',
+        method: 'enrichment',
+        errorCode: signatureIdUsed ? 'update_failed_after_create' : 'unknown',
+      });
+    } finally {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  }, [result, pendingSignatureId, createSignature, updateSignatureOrThrow, router]);
 
   const handleSkip = useCallback(() => {
+    if (isSubmitting) return;
+    emitOnboardingEvent({ name: 'setup_review_skip', method: 'manual' });
     router.replace('/(tabs)/signatures');
-  }, [router]);
+  }, [isSubmitting, router]);
 
   if (!result) {
     return <Redirect href="/setup" />;
@@ -128,10 +171,25 @@ export default function EnrichmentReviewScreen() {
 
         {/* Actions */}
         <View style={styles.actions}>
-          <Button label="CONFIRM SETUP" mode="primary" onPress={handleCreateSignature} />
+          <Button
+            label={isSubmitting ? 'CONFIRMING SETUP...' : 'CONFIRM SETUP'}
+            mode="primary"
+            onPress={handleCreateSignature}
+            disabled={isSubmitting}
+          />
           <View style={styles.skipWrap}>
-            <Button label="EDIT MANUALLY INSTEAD" mode="ghost" onPress={handleSkip} />
+            <Button
+              label="EDIT MANUALLY INSTEAD"
+              mode="ghost"
+              onPress={handleSkip}
+              disabled={isSubmitting}
+            />
           </View>
+          {submitError ? (
+            <Text variant="caption" style={styles.errorText}>
+              {submitError}
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -191,4 +249,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   skipWrap: {},
+  errorText: {
+    color: colors.coral,
+  },
 });

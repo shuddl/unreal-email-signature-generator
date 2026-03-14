@@ -3,24 +3,8 @@ import { View, Text, TextInput, TouchableOpacity, Pressable, StyleSheet } from '
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { LayoutType } from '../../html-generator/types';
 import { useEditorStore } from '../../stores/editor';
-import { spacing, borderRadius } from '../../constants/theme';
+import { colors, radius, spacing, touchTarget, type } from '../../constants/design';
 import { BRAND_PALETTES, EMAIL_SAFE_FONTS } from '../../constants/brand';
-
-// ─── Color palette ────────────────────────────────────────────────────────────
-
-const C = {
-  primary: '#7C3AED',
-  primaryContainer: '#1E0A3C',
-  onSurface: '#0F172A',
-  textSecondary: '#64748B',
-  inputBorder: '#CBD5E1',
-  segmentBg: '#F1F5F9',
-  segmentActiveBg: '#FFFFFF',
-  segmentActiveText: '#0F172A',
-  segmentText: '#64748B',
-  segmentBorder: '#E2E8F0',
-  segmentActiveBorder: '#7C3AED',
-} as const;
 
 // ─── Layout options ───────────────────────────────────────────────────────────
 
@@ -53,231 +37,237 @@ export function StylePanel() {
   const { layout, styles: globalStyles } = draft;
 
   return (
-    <BottomSheet
-      ref={bottomSheetRef}
-      index={0}
-      snapPoints={snapPoints}
-      enablePanDownToClose
-      onClose={handleClose}
-      backgroundStyle={panelStyles.sheetBackground}
-      handleIndicatorStyle={panelStyles.handleIndicator}
-    >
-      <BottomSheetScrollView contentContainerStyle={panelStyles.scrollContent}>
-        <Text style={panelStyles.title}>Signature Style</Text>
+    <View testID="style-panel-sheet" style={panelStyles.sheetShell}>
+      <BottomSheet
+        ref={bottomSheetRef}
+        index={0}
+        snapPoints={snapPoints}
+        enablePanDownToClose
+        onClose={handleClose}
+        backgroundStyle={panelStyles.sheetBackground}
+        handleIndicatorStyle={panelStyles.handleIndicator}
+      >
+        <BottomSheetScrollView contentContainerStyle={panelStyles.scrollContent}>
+          <Text style={panelStyles.title}>Signature Style</Text>
 
-        {/* Layout */}
-        <View style={panelStyles.section}>
-          <Text style={panelStyles.sectionLabel}>Layout</Text>
-          <View style={panelStyles.segmentRow}>
-            {LAYOUT_OPTIONS.map((opt) => {
-              const isActive = layout === opt.value;
-              return (
-                <Pressable
-                  key={opt.value}
-                  style={[panelStyles.segmentBtn, isActive && panelStyles.segmentBtnActive]}
-                  onPress={() => setLayout(opt.value)}
+          {/* Layout */}
+          <View style={panelStyles.section}>
+            <Text style={panelStyles.sectionLabel}>Layout</Text>
+            <View style={panelStyles.segmentRow}>
+              {LAYOUT_OPTIONS.map((opt) => {
+                const isActive = layout === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    testID={`style-panel-layout-${opt.value}`}
+                    style={[panelStyles.segmentBtn, isActive && panelStyles.segmentBtnActive]}
+                    onPress={() => setLayout(opt.value)}
+                  >
+                    <Text style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Preset Palettes */}
+          <View style={panelStyles.section}>
+            <Text style={panelStyles.sectionLabel}>Preset Palettes</Text>
+            <View style={panelStyles.paletteGrid}>
+              {BRAND_PALETTES.map((palette) => (
+                <TouchableOpacity
+                  key={palette.name}
+                  style={panelStyles.paletteItem}
+                  onPress={() =>
+                    updateStyles({
+                      primaryColor: palette.primary,
+                      secondaryColor: palette.secondary,
+                      linkColor: palette.link,
+                    })
+                  }
                 >
-                  <Text style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}>
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                  <View style={panelStyles.paletteSwatches}>
+                    <View style={[panelStyles.swatch, { backgroundColor: palette.primary }]} />
+                    <View style={[panelStyles.swatch, { backgroundColor: palette.secondary }]} />
+                    <View style={[panelStyles.swatch, { backgroundColor: palette.link }]} />
+                  </View>
+                  <Text style={panelStyles.paletteName}>{palette.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-        </View>
 
-        {/* Preset Palettes */}
-        <View style={panelStyles.section}>
-          <Text style={panelStyles.sectionLabel}>Preset Palettes</Text>
-          <View style={panelStyles.paletteGrid}>
-            {BRAND_PALETTES.map((palette) => (
-              <TouchableOpacity
-                key={palette.name}
-                style={panelStyles.paletteItem}
-                onPress={() =>
-                  updateStyles({
-                    primaryColor: palette.primary,
-                    secondaryColor: palette.secondary,
-                    linkColor: palette.link,
-                  })
-                }
-              >
-                <View style={panelStyles.paletteSwatches}>
-                  <View style={[panelStyles.swatch, { backgroundColor: palette.primary }]} />
-                  <View style={[panelStyles.swatch, { backgroundColor: palette.secondary }]} />
-                  <View style={[panelStyles.swatch, { backgroundColor: palette.link }]} />
-                </View>
-                <Text style={panelStyles.paletteName}>{palette.name}</Text>
-              </TouchableOpacity>
-            ))}
+          {/* Font */}
+          <View style={panelStyles.section}>
+            <Text style={panelStyles.sectionLabel}>Font</Text>
+            <View style={panelStyles.segmentRow}>
+              {EMAIL_SAFE_FONTS.map((font) => {
+                const isActive = globalStyles.fontFamily === font.value;
+                return (
+                  <Pressable
+                    key={font.value}
+                    style={[panelStyles.segmentBtn, isActive && panelStyles.segmentBtnActive]}
+                    onPress={() => updateStyles({ fontFamily: font.value })}
+                  >
+                    <Text style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}>
+                      {font.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        </View>
 
-        {/* Font */}
-        <View style={panelStyles.section}>
-          <Text style={panelStyles.sectionLabel}>Font</Text>
-          <View style={panelStyles.segmentRow}>
-            {EMAIL_SAFE_FONTS.map((font) => {
-              const isActive = globalStyles.fontFamily === font.value;
-              return (
-                <Pressable
-                  key={font.value}
-                  style={[panelStyles.segmentBtn, isActive && panelStyles.segmentBtnActive]}
-                  onPress={() => updateStyles({ fontFamily: font.value })}
-                >
-                  <Text style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}>
-                    {font.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+          {/* Colors */}
+          <View style={panelStyles.section}>
+            <Text style={panelStyles.sectionLabel}>Colors</Text>
+            <View style={panelStyles.fieldWrapper}>
+              <Text style={panelStyles.fieldLabel}>Primary Color</Text>
+              <TextInput
+                testID="style-panel-input-primary-color"
+                value={globalStyles.primaryColor}
+                onChangeText={(v) => updateStyles({ primaryColor: v })}
+                style={panelStyles.input}
+                autoCapitalize="none"
+                placeholder="#2563EB"
+                placeholderTextColor={colors.fgSecondary}
+              />
+            </View>
+            <View style={panelStyles.fieldWrapper}>
+              <Text style={panelStyles.fieldLabel}>Secondary Color</Text>
+              <TextInput
+                value={globalStyles.secondaryColor}
+                onChangeText={(v) => updateStyles({ secondaryColor: v })}
+                style={panelStyles.input}
+                autoCapitalize="none"
+                placeholder="#64748B"
+                placeholderTextColor={colors.fgSecondary}
+              />
+            </View>
+            <View style={panelStyles.fieldWrapper}>
+              <Text style={panelStyles.fieldLabel}>Link Color</Text>
+              <TextInput
+                value={globalStyles.linkColor}
+                onChangeText={(v) => updateStyles({ linkColor: v })}
+                style={panelStyles.input}
+                autoCapitalize="none"
+                placeholder="#2563EB"
+                placeholderTextColor={colors.fgSecondary}
+              />
+            </View>
           </View>
-        </View>
 
-        {/* Colors */}
-        <View style={panelStyles.section}>
-          <Text style={panelStyles.sectionLabel}>Colors</Text>
-          <View style={panelStyles.fieldWrapper}>
-            <Text style={panelStyles.fieldLabel}>Primary Color</Text>
-            <TextInput
-              value={globalStyles.primaryColor}
-              onChangeText={(v) => updateStyles({ primaryColor: v })}
-              style={panelStyles.input}
-              autoCapitalize="none"
-              placeholder="#2563EB"
-              placeholderTextColor={C.textSecondary}
-            />
+          {/* Typography */}
+          <View style={panelStyles.section}>
+            <Text style={panelStyles.sectionLabel}>Typography</Text>
+            <View style={panelStyles.fieldWrapper}>
+              <Text style={panelStyles.fieldLabel}>Font Size</Text>
+              <TextInput
+                value={String(globalStyles.fontSize)}
+                onChangeText={(v) => updateStyles({ fontSize: Number(v) || 0 })}
+                style={panelStyles.input}
+                keyboardType="numeric"
+                placeholder="14"
+                placeholderTextColor={colors.fgSecondary}
+              />
+            </View>
+            <View style={panelStyles.fieldWrapper}>
+              <Text style={panelStyles.fieldLabel}>Max Width</Text>
+              <TextInput
+                value={String(globalStyles.maxWidth)}
+                onChangeText={(v) => updateStyles({ maxWidth: Number(v) || 0 })}
+                style={panelStyles.input}
+                keyboardType="numeric"
+                placeholder="600"
+                placeholderTextColor={colors.fgSecondary}
+              />
+            </View>
           </View>
-          <View style={panelStyles.fieldWrapper}>
-            <Text style={panelStyles.fieldLabel}>Secondary Color</Text>
-            <TextInput
-              value={globalStyles.secondaryColor}
-              onChangeText={(v) => updateStyles({ secondaryColor: v })}
-              style={panelStyles.input}
-              autoCapitalize="none"
-              placeholder="#64748B"
-              placeholderTextColor={C.textSecondary}
-            />
-          </View>
-          <View style={panelStyles.fieldWrapper}>
-            <Text style={panelStyles.fieldLabel}>Link Color</Text>
-            <TextInput
-              value={globalStyles.linkColor}
-              onChangeText={(v) => updateStyles({ linkColor: v })}
-              style={panelStyles.input}
-              autoCapitalize="none"
-              placeholder="#2563EB"
-              placeholderTextColor={C.textSecondary}
-            />
-          </View>
-        </View>
-
-        {/* Typography */}
-        <View style={panelStyles.section}>
-          <Text style={panelStyles.sectionLabel}>Typography</Text>
-          <View style={panelStyles.fieldWrapper}>
-            <Text style={panelStyles.fieldLabel}>Font Size</Text>
-            <TextInput
-              value={String(globalStyles.fontSize)}
-              onChangeText={(v) => updateStyles({ fontSize: Number(v) || 0 })}
-              style={panelStyles.input}
-              keyboardType="numeric"
-              placeholder="14"
-              placeholderTextColor={C.textSecondary}
-            />
-          </View>
-          <View style={panelStyles.fieldWrapper}>
-            <Text style={panelStyles.fieldLabel}>Max Width</Text>
-            <TextInput
-              value={String(globalStyles.maxWidth)}
-              onChangeText={(v) => updateStyles({ maxWidth: Number(v) || 0 })}
-              style={panelStyles.input}
-              keyboardType="numeric"
-              placeholder="600"
-              placeholderTextColor={C.textSecondary}
-            />
-          </View>
-        </View>
-      </BottomSheetScrollView>
-    </BottomSheet>
+        </BottomSheetScrollView>
+      </BottomSheet>
+    </View>
   );
 }
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const panelStyles = StyleSheet.create({
+  sheetShell: {
+    backgroundColor: colors.surface,
+  },
   sheetBackground: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
   },
   handleIndicator: {
-    backgroundColor: '#CBD5E1',
+    backgroundColor: colors.border,
   },
   scrollContent: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xl,
   },
   title: {
-    fontSize: 16,
+    ...type.title,
     fontWeight: '600',
     marginBottom: spacing.md,
-    color: C.onSurface,
+    color: colors.fg,
   },
   section: {
     marginBottom: spacing.lg,
     gap: spacing.sm,
   },
   sectionLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: C.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    ...type.caption,
+    color: colors.fgSecondary,
   },
   segmentRow: {
     flexDirection: 'row',
-    backgroundColor: C.segmentBg,
-    borderRadius: borderRadius.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
     padding: 2,
     gap: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   segmentBtn: {
     flex: 1,
+    minHeight: touchTarget.min,
     paddingVertical: 6,
     alignItems: 'center',
-    borderRadius: 6,
+    justifyContent: 'center',
+    borderRadius: radius.sm,
   },
   segmentBtnActive: {
-    backgroundColor: C.segmentActiveBg,
+    backgroundColor: colors.bg,
     borderWidth: 1,
-    borderColor: C.segmentActiveBorder,
+    borderColor: colors.coral,
   },
   segmentText: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: C.segmentText,
+    ...type.caption,
+    color: colors.fgSecondary,
   },
   segmentTextActive: {
-    color: C.primary,
+    color: colors.coral,
     fontWeight: '700',
   },
   fieldWrapper: {
     gap: 4,
   },
   fieldLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: C.textSecondary,
-    letterSpacing: 0.3,
+    ...type.caption,
+    color: colors.fgSecondary,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bg,
     borderWidth: 1,
-    borderColor: C.inputBorder,
-    borderRadius: 6,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    fontSize: 14,
-    color: C.onSurface,
+    minHeight: touchTarget.min,
+    ...type.body,
+    color: colors.fg,
   },
   paletteGrid: {
     flexDirection: 'row',
@@ -290,7 +280,7 @@ const panelStyles = StyleSheet.create({
   },
   paletteSwatches: {
     flexDirection: 'row',
-    borderRadius: 6,
+    borderRadius: radius.sm,
     overflow: 'hidden',
   },
   swatch: {
@@ -299,7 +289,7 @@ const panelStyles = StyleSheet.create({
   },
   paletteName: {
     marginTop: 4,
-    color: C.textSecondary,
+    color: colors.fgSecondary,
     fontSize: 10,
   },
 });

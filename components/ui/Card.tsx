@@ -1,5 +1,5 @@
 import { View, Pressable, StyleSheet, ViewProps, ViewStyle } from 'react-native';
-import { colors, spacing } from '../../lib/constants/design';
+import { colors, radius, spacing } from '../../lib/constants/design';
 
 interface Props extends ViewProps {
   padding?: number;
@@ -30,7 +30,8 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 0.5,
     borderColor: colors.border,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.none,
   },
   highlighted: {
     borderColor: colors.coral,

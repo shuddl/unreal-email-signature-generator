@@ -3,6 +3,7 @@ import { View, ScrollView, StyleSheet, Alert, ActivityIndicator } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCampaignStore } from '../../lib/stores/campaigns';
+import { classifyRouteError, emitRouteEvent } from '../../lib/analytics/route-events';
 import {
   Text,
   ScreenHeader,
@@ -18,41 +19,122 @@ import type { CampaignStatus } from '../../lib/types/campaign';
 export default function CampaignDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { campaigns, loadCampaigns, updateStatus, deleteCampaign } = useCampaignStore();
+  const campaigns = useCampaignStore((s) => s.campaigns);
+  const isLoading = useCampaignStore((s) => s.isLoading);
+  const error = useCampaignStore((s) => s.error);
+  const loadCampaigns = useCampaignStore((s) => s.loadCampaigns);
+  const updateStatus = useCampaignStore((s) => s.updateStatus);
+  const deleteCampaign = useCampaignStore((s) => s.deleteCampaign);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
 
   useEffect(() => {
-    loadCampaigns();
+    let isMounted = true;
+    const run = async () => {
+      await loadCampaigns();
+      if (isMounted) {
+        setHasLoadedOnce(true);
+      }
+    };
+    run();
+    return () => {
+      isMounted = false;
+    };
   }, [loadCampaigns]);
 
   const campaign = campaigns.find((c) => c.id === id);
 
+  useEffect(() => {
+    if (!id) return;
+    emitRouteEvent({ name: 'campaign_detail_view', route: '/campaign/[id]', entityId: id });
+  }, [id]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 2500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const handleRetry = useCallback(async () => {
+    await loadCampaigns();
+    setHasLoadedOnce(true);
+  }, [loadCampaigns]);
+
   const handleStatusChange = useCallback(
     async (status: CampaignStatus) => {
-      if (!campaign) return;
+      if (!campaign || isUpdatingStatus || isDeleting) return;
+      setIsUpdatingStatus(true);
+      emitRouteEvent({
+        name: 'campaign_status_submit',
+        route: '/campaign/[id]',
+        entityId: campaign.id,
+      });
       await updateStatus(campaign.id, status);
-      setNotice(`CAMPAIGN ${status.toUpperCase()}`);
-      setTimeout(() => setNotice(null), 2500);
+      const latestError = useCampaignStore.getState().error;
+      if (latestError) {
+        emitRouteEvent({
+          name: 'campaign_status_failure',
+          route: '/campaign/[id]',
+          entityId: campaign.id,
+          errorCode: classifyRouteError(latestError),
+        });
+        setNotice(latestError.toUpperCase());
+      } else {
+        emitRouteEvent({
+          name: 'campaign_status_success',
+          route: '/campaign/[id]',
+          entityId: campaign.id,
+        });
+        setNotice(`CAMPAIGN ${status.toUpperCase()}`);
+      }
+      setIsUpdatingStatus(false);
     },
-    [campaign, updateStatus]
+    [campaign, isUpdatingStatus, isDeleting, updateStatus]
   );
 
   const handleDelete = useCallback(() => {
-    if (!campaign) return;
+    if (!campaign || isUpdatingStatus || isDeleting) return;
     Alert.alert('Delete Campaign', `Delete "${campaign.name}"? This cannot be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
+          setIsDeleting(true);
           await deleteCampaign(campaign.id);
-          router.back();
+          const latestError = useCampaignStore.getState().error;
+          if (latestError) {
+            setNotice(latestError.toUpperCase());
+            setIsDeleting(false);
+            return;
+          }
+          router.replace('/campaigns');
         },
       },
     ]);
-  }, [campaign, deleteCampaign, router]);
+  }, [campaign, isUpdatingStatus, isDeleting, deleteCampaign, router]);
 
-  if (!campaign) {
+  if (!id) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="CAMPAIGN" showBack={true} />
+        <View style={styles.centered}>
+          <Text variant="body" color={colors.coral} style={styles.centerText}>
+            INVALID CAMPAIGN ROUTE.
+          </Text>
+          <Button
+            label="BACK TO CAMPAIGNS"
+            mode="ghost"
+            onPress={() => router.replace('/campaigns')}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!hasLoadedOnce || (isLoading && !campaign)) {
     return (
       <SafeAreaView style={styles.safe}>
         <ScreenHeader title="CAMPAIGN" showBack={true} />
@@ -63,7 +145,40 @@ export default function CampaignDetailScreen() {
     );
   }
 
+  if (error && !campaign) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="CAMPAIGN" showBack={true} />
+        <View style={styles.centered}>
+          <Text variant="body" color={colors.coral} style={styles.centerText}>
+            {error.toUpperCase()}
+          </Text>
+          <Button label="RETRY" mode="ghost" onPress={handleRetry} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!campaign) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader title="CAMPAIGN" showBack={true} />
+        <View style={styles.centered}>
+          <Text variant="body" color={colors.fgSecondary} style={styles.centerText}>
+            CAMPAIGN NOT FOUND.
+          </Text>
+          <Button
+            label="BACK TO CAMPAIGNS"
+            mode="ghost"
+            onPress={() => router.replace('/campaigns')}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   const rules = campaign.scheduleRules;
+  const actionDisabled = isUpdatingStatus || isDeleting;
 
   const formatISO = (iso?: string) =>
     iso
@@ -176,6 +291,7 @@ export default function CampaignDetailScreen() {
               mode="primary"
               fullWidth
               onPress={() => handleStatusChange('active')}
+              disabled={actionDisabled}
             />
           )}
           {campaign.status === 'active' && (
@@ -185,12 +301,14 @@ export default function CampaignDetailScreen() {
                 mode="ghost"
                 fullWidth
                 onPress={() => handleStatusChange('paused')}
+                disabled={actionDisabled}
               />
               <Button
                 label="COMPLETE"
                 mode="ghost"
                 fullWidth
                 onPress={() => handleStatusChange('completed')}
+                disabled={actionDisabled}
               />
             </>
           )}
@@ -200,6 +318,7 @@ export default function CampaignDetailScreen() {
               mode="primary"
               fullWidth
               onPress={() => handleStatusChange('active')}
+              disabled={actionDisabled}
             />
           )}
           <Button
@@ -207,6 +326,7 @@ export default function CampaignDetailScreen() {
             mode="destructive"
             fullWidth
             onPress={handleDelete}
+            disabled={actionDisabled}
           />
         </View>
       </ScrollView>
@@ -225,6 +345,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  centerText: {
+    textAlign: 'center',
   },
   content: {
     padding: spacing.md,

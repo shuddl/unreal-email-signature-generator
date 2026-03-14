@@ -4,6 +4,7 @@ import { createQrJsx } from '../renderers/qr';
 import { parseUserAgent } from '../utils/parse-user-agent';
 import { extractGeo } from '../utils/extract-geo';
 import { logEvent } from '../utils/log-event';
+import { jsonError } from '../utils/http';
 
 export async function handleQR(request: Request, id: string, env: Env): Promise<Response> {
   // 1. Check KV cache
@@ -28,12 +29,12 @@ export async function handleQR(request: Request, id: string, env: Env): Promise<
   });
 
   if (!lookupRes.ok) {
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   const rows: DynamicBlockRow[] = await lookupRes.json();
   if (!rows.length) {
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   const block = rows[0];
@@ -46,7 +47,7 @@ export async function handleQR(request: Request, id: string, env: Env): Promise<
   };
 
   if (!config.data) {
-    return new Response('Invalid config', { status: 400 });
+    return jsonError(400, 'INVALID_CONFIG', 'Invalid config');
   }
 
   // 3. Render QR code to PNG

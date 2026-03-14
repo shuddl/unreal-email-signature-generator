@@ -9,27 +9,22 @@ import type {
   ScheduleRules,
   CreateCampaignInput,
 } from '../types/campaign';
+import type { Database, Json } from '../types/database';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-interface CampaignRow {
-  id: string;
-  name: string;
-  description: string | null;
-  content_type: string;
-  content_config: Record<string, unknown>;
-  default_content_config: Record<string, unknown> | null;
-  schedule_type: string;
-  schedule_rules: Record<string, unknown>;
-  target_scope: string;
-  target_ids: string[] | null;
-  status: string;
-  timezone: string;
-  created_at: string;
-  updated_at: string;
-}
+type CampaignRow = Database['public']['Tables']['campaigns']['Row'];
+type CampaignInsert = Database['public']['Tables']['campaigns']['Insert'];
+type CampaignUpdate = Database['public']['Tables']['campaigns']['Update'];
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+function asObject(value: Json | null): Record<string, unknown> | null {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as unknown as Record<string, unknown>;
+  }
+  return null;
+}
 
 function toRecord(row: CampaignRow): CampaignRecord {
   return {
@@ -37,8 +32,8 @@ function toRecord(row: CampaignRow): CampaignRecord {
     name: row.name,
     description: row.description,
     contentType: row.content_type as ContentType,
-    contentConfig: row.content_config,
-    defaultContentConfig: row.default_content_config,
+    contentConfig: asObject(row.content_config) ?? {},
+    defaultContentConfig: asObject(row.default_content_config),
     scheduleType: row.schedule_type as ScheduleType,
     scheduleRules: row.schedule_rules as unknown as ScheduleRules,
     targetScope: (row.target_scope as TargetScope) ?? 'self',
@@ -76,7 +71,8 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
   loadCampaigns: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('campaigns')
+    const { data, error } = await supabase
+      .from('campaigns')
       .select()
       .order('created_at', { ascending: false });
 
@@ -94,19 +90,22 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
   createCampaign: async (input: CreateCampaignInput) => {
     set({ error: null });
 
-    const { data, error } = await (supabase.from as any)('campaigns')
-      .insert({
+    const row: CampaignInsert = {
         name: input.name,
         description: input.description ?? null,
         content_type: input.contentType,
-        content_config: input.contentConfig,
-        default_content_config: input.defaultContentConfig ?? null,
+        content_config: input.contentConfig as unknown as Json,
+        default_content_config: (input.defaultContentConfig ?? null) as Json | null,
         schedule_type: input.scheduleType,
-        schedule_rules: input.scheduleRules as any,
+        schedule_rules: input.scheduleRules as unknown as Json,
         target_scope: input.targetScope ?? 'self',
         status: 'scheduled',
         timezone: input.timezone ?? 'America/New_York',
-      })
+      };
+
+    const { data, error } = await supabase
+      .from('campaigns')
+      .insert(row)
       .select()
       .single();
 
@@ -127,19 +126,21 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
   updateCampaign: async (id: string, updates: Partial<CreateCampaignInput>) => {
     set({ error: null });
 
-    const dbUpdates: Record<string, unknown> = {};
+    const dbUpdates: CampaignUpdate = {};
     if (updates.name !== undefined) dbUpdates.name = updates.name;
     if (updates.description !== undefined) dbUpdates.description = updates.description;
     if (updates.contentType !== undefined) dbUpdates.content_type = updates.contentType;
-    if (updates.contentConfig !== undefined) dbUpdates.content_config = updates.contentConfig;
+    if (updates.contentConfig !== undefined)
+      dbUpdates.content_config = updates.contentConfig as unknown as Json;
     if (updates.defaultContentConfig !== undefined)
-      dbUpdates.default_content_config = updates.defaultContentConfig;
+      dbUpdates.default_content_config = updates.defaultContentConfig as unknown as Json;
     if (updates.scheduleType !== undefined) dbUpdates.schedule_type = updates.scheduleType;
-    if (updates.scheduleRules !== undefined) dbUpdates.schedule_rules = updates.scheduleRules;
+    if (updates.scheduleRules !== undefined)
+      dbUpdates.schedule_rules = updates.scheduleRules as unknown as Json;
     if (updates.targetScope !== undefined) dbUpdates.target_scope = updates.targetScope;
     if (updates.timezone !== undefined) dbUpdates.timezone = updates.timezone;
 
-    const { error } = await (supabase.from as any)('campaigns').update(dbUpdates).eq('id', id);
+    const { error } = await supabase.from('campaigns').update(dbUpdates).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -161,7 +162,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
   updateStatus: async (id: string, status: CampaignStatus) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('campaigns').update({ status }).eq('id', id);
+    const { error } = await supabase.from('campaigns').update({ status }).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -176,7 +177,7 @@ export const useCampaignStore = create<CampaignStore>((set, get) => ({
   deleteCampaign: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('campaigns').delete().eq('id', id);
+    const { error } = await supabase.from('campaigns').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });

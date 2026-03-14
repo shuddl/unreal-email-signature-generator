@@ -1,22 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Pressable, StyleSheet } from 'react-native';
-import { spacing } from '../../../constants/theme';
-
-// ─── Color palette ────────────────────────────────────────────────────────────
-
-const C = {
-  primary: '#7C3AED',
-  inputBorder: '#CBD5E1',
-  inputText: '#0F172A',
-  labelColor: '#64748B',
-  addButtonColor: '#2563EB',
-  removeColor: '#FF4D6A',
-  emptyText: '#94A3B8',
-  segmentBg: '#F1F5F9',
-  segmentActiveBg: '#FFFFFF',
-  segmentActiveBorder: '#7C3AED',
-  segmentText: '#64748B',
-} as const;
+import { colors, spacing } from '../../../constants/design';
+import { editorFormStyles } from './shared';
 
 interface FormProps {
   config: Record<string, unknown>;
@@ -68,6 +53,7 @@ export function SocialForm({ config, onChange }: FormProps) {
             return (
               <Pressable
                 key={opt.value}
+                testID={`social-form-icon-style-${opt.value}`}
                 style={[styles.segmentBtn, isActive && styles.segmentBtnActive]}
                 onPress={() => onChange({ iconStyle: opt.value })}
               >
@@ -83,8 +69,8 @@ export function SocialForm({ config, onChange }: FormProps) {
       <View style={styles.linksSection}>
         <View style={styles.linksHeader}>
           <Text style={styles.label}>Links</Text>
-          <TouchableOpacity onPress={addLink}>
-            <Text style={styles.addButton}>+ Add Link</Text>
+          <TouchableOpacity testID="social-form-add-link" onPress={addLink} style={styles.addButton}>
+            <Text style={styles.addButtonText}>+ Add Link</Text>
           </TouchableOpacity>
         </View>
 
@@ -96,7 +82,7 @@ export function SocialForm({ config, onChange }: FormProps) {
                 onChangeText={(v) => updateLink(index, 'platform', v)}
                 style={[styles.input, styles.platformInput]}
                 placeholder="e.g. linkedin"
-                placeholderTextColor={C.labelColor}
+                placeholderTextColor={colors.fgSecondary}
               />
               <TextInput
                 value={link.url}
@@ -105,10 +91,11 @@ export function SocialForm({ config, onChange }: FormProps) {
                 keyboardType="url"
                 autoCapitalize="none"
                 placeholder="https://..."
-                placeholderTextColor={C.labelColor}
+                placeholderTextColor={colors.fgSecondary}
               />
             </View>
             <TouchableOpacity
+              testID={`social-form-remove-link-${index}`}
               onPress={() => removeLink(index)}
               style={styles.removeButton}
               accessibilityLabel="Remove link"
@@ -130,55 +117,19 @@ export function SocialForm({ config, onChange }: FormProps) {
 
 const styles = StyleSheet.create({
   container: {
+    ...editorFormStyles.container,
     gap: spacing.md,
   },
-  label: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: C.labelColor,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: C.inputBorder,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 14,
-    color: C.inputText,
-  },
+  label: editorFormStyles.label,
+  input: editorFormStyles.input,
   segmentSection: {
     gap: spacing.xs,
   },
-  segmentRow: {
-    flexDirection: 'row',
-    backgroundColor: C.segmentBg,
-    borderRadius: 8,
-    padding: 2,
-    gap: 2,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 6,
-    alignItems: 'center',
-    borderRadius: 6,
-  },
-  segmentBtnActive: {
-    backgroundColor: C.segmentActiveBg,
-    borderWidth: 1,
-    borderColor: C.segmentActiveBorder,
-  },
-  segmentText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: C.segmentText,
-  },
-  segmentTextActive: {
-    color: C.primary,
-    fontWeight: '700',
-  },
+  segmentRow: editorFormStyles.segmentRow,
+  segmentBtn: editorFormStyles.segmentBtn,
+  segmentBtnActive: editorFormStyles.segmentBtnActive,
+  segmentText: editorFormStyles.segmentText,
+  segmentTextActive: editorFormStyles.segmentTextActive,
   linksSection: {
     gap: spacing.sm,
   },
@@ -187,11 +138,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  addButton: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: C.addButtonColor,
-  },
+  addButton: editorFormStyles.actionButton,
+  addButtonText: editorFormStyles.actionButtonText,
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -208,18 +156,9 @@ const styles = StyleSheet.create({
     flex: 2,
   },
   removeButton: {
+    ...editorFormStyles.removeButton,
     marginLeft: spacing.xs,
-    padding: spacing.xs,
   },
-  removeIcon: {
-    fontSize: 14,
-    color: C.removeColor,
-    fontWeight: '700',
-  },
-  emptyText: {
-    fontSize: 13,
-    color: C.emptyText,
-    textAlign: 'center',
-    paddingVertical: spacing.md,
-  },
+  removeIcon: editorFormStyles.removeIcon,
+  emptyText: editorFormStyles.emptyText,
 });

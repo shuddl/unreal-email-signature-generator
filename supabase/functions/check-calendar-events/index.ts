@@ -1,4 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  buildWindow,
+  normalizeCalendarIntegrations,
+  normalizeCalendlyItems,
+  normalizeGoogleCalendarItems,
+  type CalendarEvent,
+} from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -13,20 +21,15 @@ function json(body: Record<string, unknown>, status = 200) {
   });
 }
 
-export interface CalendarEvent {
-  id: string;
-  name: string;
-  startTime: string;
-  provider: 'google_calendar' | 'calendly';
-}
-
 // ─── Google Calendar ──────────────────────────────────────────────────────────
 
 async function refreshGoogleToken(
   refreshToken: string,
 ): Promise<{ accessToken: string; expiresAt: string }> {
-  const clientId = Deno.env.get('GOOGLE_CLIENT_ID')!;
-  const clientSecret = Deno.env.get('GOOGLE_CLIENT_SECRET')!;
+  const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = getRequiredEnv([
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET',
+  ] as const);
 
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
@@ -52,11 +55,11 @@ async function refreshGoogleToken(
 
 async function fetchGoogleCalendarEvents(accessToken: string): Promise<CalendarEvent[]> {
   const now = new Date();
-  const cutoff = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+  const { minIso, maxIso } = buildWindow(now);
 
   const params = new URLSearchParams({
-    timeMin: now.toISOString(),
-    timeMax: cutoff.toISOString(),
+    timeMin: minIso,
+    timeMax: maxIso,
     singleEvents: 'true',
     orderBy: 'startTime',
     maxResults: '20',
@@ -77,14 +80,7 @@ async function fetchGoogleCalendarEvents(accessToken: string): Promise<CalendarE
     }>;
   };
 
-  return (data.items ?? [])
-    .filter((e) => e.summary)
-    .map((e) => ({
-      id: e.id ?? crypto.randomUUID(),
-      name: e.summary!,
-      startTime: e.start?.dateTime ?? e.start?.date ?? now.toISOString(),
-      provider: 'google_calendar' as const,
-    }));
+  return normalizeGoogleCalendarItems(data.items, now.toISOString());
 }
 
 // ─── Calendly ─────────────────────────────────────────────────────────────────
@@ -101,12 +97,12 @@ async function fetchCalendlyEvents(accessToken: string): Promise<CalendarEvent[]
   if (!userUri) throw new Error('Calendly: could not retrieve user URI');
 
   const now = new Date();
-  const cutoff = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+  const { minIso, maxIso } = buildWindow(now);
 
   const params = new URLSearchParams({
     user: userUri,
-    min_start_time: now.toISOString(),
-    max_start_time: cutoff.toISOString(),
+    min_start_time: minIso,
+    max_start_time: maxIso,
     status: 'active',
     count: '20',
   });
@@ -121,78 +117,69 @@ async function fetchCalendlyEvents(accessToken: string): Promise<CalendarEvent[]
     collection?: Array<{ uri?: string; name?: string; start_time?: string }>;
   };
 
-  return (data.collection ?? [])
-    .filter((e) => e.name)
-    .map((e) => ({
-      id: e.uri ?? crypto.randomUUID(),
-      name: e.name!,
-      startTime: e.start_time ?? now.toISOString(),
-      provider: 'calendly' as const,
-    }));
+  return normalizeCalendlyItems(data.collection, now.toISOString());
 }
 
 // ─── Main Handler ─────────────────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (req.method !== 'POST') {
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
+  }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const {
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_ANON_KEY: supabaseAnonKey,
+      SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey,
+    } = getRequiredEnv(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'] as const);
 
     const authHeader = req.headers.get('authorization');
-    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+    if (!authHeader) return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
 
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: { user }, error: authError } = await userClient.auth.getUser();
-    if (authError || !user) return json({ error: 'Unauthorized' }, 401);
+    if (authError || !user) return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
 
     // Fetch active calendar integrations for this user
-    const { data: integrations } = await (userClient.from as any)('integrations')
+    const { data: integrations } = await userClient
+      .from('integrations')
       .select('id, provider, config')
       .eq('status', 'active')
       .in('provider', ['google_calendar', 'calendly']);
 
-    if (!integrations || integrations.length === 0) {
+    const activeIntegrations = normalizeCalendarIntegrations(integrations);
+    if (activeIntegrations.length === 0) {
       return json({ events: [] });
     }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
     const allEvents: CalendarEvent[] = [];
 
-    for (const integration of integrations) {
-      const config = integration.config as {
-        accessToken?: string;
-        refreshToken?: string;
-        expiresAt?: string;
-      };
-
-      if (!config.accessToken) continue;
-
+    for (const integration of activeIntegrations) {
       try {
-        let accessToken = config.accessToken;
+        let accessToken = integration.accessToken;
 
         // Refresh Google token if expiring within 60 seconds
         if (
           integration.provider === 'google_calendar' &&
-          config.refreshToken &&
-          config.expiresAt
+          integration.refreshToken &&
+          integration.expiresAt
         ) {
-          const expiresAt = new Date(config.expiresAt);
+          const expiresAt = new Date(integration.expiresAt);
           if (expiresAt.getTime() - Date.now() < 60_000) {
-            const refreshed = await refreshGoogleToken(config.refreshToken);
+            const refreshed = await refreshGoogleToken(integration.refreshToken);
             accessToken = refreshed.accessToken;
             // Persist refreshed token
             await adminClient
               .from('integrations')
               .update({
                 config: {
-                  ...config,
                   accessToken: refreshed.accessToken,
+                  refreshToken: integration.refreshToken,
                   expiresAt: refreshed.expiresAt,
                 },
               })
@@ -216,7 +203,10 @@ Deno.serve(async (req: Request) => {
 
     return json({ events: allEvents });
   } catch (err) {
+    if (isMissingEnvError(err)) {
+      return json({ error: 'Server configuration error', code: 'MISSING_ENV', missing: err.keys }, 500);
+    }
     console.error(`[check-calendar-events] error: ${(err as Error).message}`);
-    return json({ error: 'Internal error' }, 500);
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

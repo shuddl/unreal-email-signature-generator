@@ -1,29 +1,18 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
-jest.mock('../../lib/supabase', () => ({
-  supabase: {
-    auth: { getSession: jest.fn().mockResolvedValue({ data: { session: null } }) },
-    functions: { invoke: jest.fn().mockResolvedValue({ data: null, error: null }) },
-    from: jest.fn(() => ({
-      select: jest.fn().mockReturnValue({
-        order: jest.fn().mockResolvedValue({ data: [], error: null }),
-      }),
-    })),
-  },
+const mockReplace = jest.fn();
+const mockCreateCampaign = jest.fn();
+const mockEmitRouteEvent = jest.fn();
+let mockCampaignState: any = {};
+
+jest.mock('../../lib/stores/campaigns', () => ({
+  useCampaignStore: (selector?: (state: any) => unknown) =>
+    selector ? selector(mockCampaignState) : mockCampaignState,
 }));
 
-jest.mock('../../lib/stores/campaigns', () => {
-  const { create } = require('zustand');
-  return {
-    useCampaignStore: create(() => ({
-      createCampaign: jest.fn(),
-    })),
-  };
-});
-
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: mockReplace }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -38,36 +27,95 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-// DateTimePicker is a native module — stub it out
 jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 
-import CampaignCreateScreen from '../../app/campaign/create';
+jest.mock('../../lib/analytics/route-events', () => ({
+  emitRouteEvent: (...args: any[]) => mockEmitRouteEvent(...args),
+  classifyRouteError: () => 'unknown',
+}));
+
+const CampaignCreateScreen = require('../../app/campaign/create').default;
 
 describe('CampaignCreateScreen', () => {
-  it('renders campaign name input', () => {
-    const { getByPlaceholderText } = render(<CampaignCreateScreen />);
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCampaignState = {
+      createCampaign: (...args: any[]) => mockCreateCampaign(...args),
+    };
+    mockCreateCampaign.mockResolvedValue('c-1');
+  });
+
+  it('renders baseline content', () => {
+    const { getByPlaceholderText, getByText } = render(<CampaignCreateScreen />);
     expect(getByPlaceholderText(/holiday sale/i)).toBeTruthy();
-  });
-
-  it('renders content type options', () => {
-    // CONTENT_TYPES labels are uppercased via .toUpperCase() in OptionRow
-    const { getByText } = render(<CampaignCreateScreen />);
     expect(getByText('BANNER AD')).toBeTruthy();
-    expect(getByText('ANNOUNCEMENT STRIP')).toBeTruthy();
-    expect(getByText('CTA BUTTON')).toBeTruthy();
-  });
-
-  it('renders schedule type options', () => {
-    // SCHEDULE_TYPES labels are uppercased via .toUpperCase() in OptionRow
-    const { getByText } = render(<CampaignCreateScreen />);
     expect(getByText('ONE-TIME')).toBeTruthy();
-    expect(getByText('RECURRING')).toBeTruthy();
-    expect(getByText('ROTATING')).toBeTruthy();
+    expect(getByText('SCHEDULE CAMPAIGN')).toBeTruthy();
+    expect(mockEmitRouteEvent).toHaveBeenCalledWith({
+      name: 'campaign_create_view',
+      route: '/campaign/create',
+    });
   });
 
-  it('renders the submit button', () => {
-    // Button label is 'SCHEDULE CAMPAIGN' (uppercased by Button component)
-    const { getByText } = render(<CampaignCreateScreen />);
-    expect(getByText('SCHEDULE CAMPAIGN')).toBeTruthy();
+  it('submits a valid campaign and redirects', async () => {
+    const { getByPlaceholderText, getByText } = render(<CampaignCreateScreen />);
+
+    fireEvent.changeText(getByPlaceholderText(/holiday sale/i), 'Launch Campaign');
+    fireEvent.press(getByText('SCHEDULE CAMPAIGN'));
+
+    await waitFor(() => {
+      expect(mockCreateCampaign).toHaveBeenCalledTimes(1);
+    });
+
+    expect(mockCreateCampaign).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Launch Campaign',
+        contentType: 'banner',
+        scheduleType: 'one_time',
+      })
+    );
+    expect(mockReplace).toHaveBeenCalledWith('/campaign/c-1');
+    expect(mockEmitRouteEvent).toHaveBeenCalledWith({
+      name: 'campaign_create_submit',
+      route: '/campaign/create',
+    });
+    expect(mockEmitRouteEvent).toHaveBeenCalledWith({
+      name: 'campaign_create_success',
+      route: '/campaign/create',
+      entityId: 'c-1',
+    });
+  });
+
+  it('prevents recurring submit when no active days are selected', () => {
+    const { getByPlaceholderText, getByText } = render(<CampaignCreateScreen />);
+
+    fireEvent.changeText(getByPlaceholderText(/holiday sale/i), 'Recurring Campaign');
+    fireEvent.press(getByText('RECURRING'));
+
+    fireEvent.press(getByText('MON'));
+    fireEvent.press(getByText('TUE'));
+    fireEvent.press(getByText('WED'));
+    fireEvent.press(getByText('THU'));
+    fireEvent.press(getByText('FRI'));
+
+    fireEvent.press(getByText('SCHEDULE CAMPAIGN'));
+    expect(mockCreateCampaign).not.toHaveBeenCalled();
+  });
+
+  it('shows async create failure message', async () => {
+    mockCreateCampaign.mockRejectedValueOnce(new Error('server unavailable'));
+    const { getByPlaceholderText, getByText } = render(<CampaignCreateScreen />);
+
+    fireEvent.changeText(getByPlaceholderText(/holiday sale/i), 'Failing Campaign');
+    fireEvent.press(getByText('SCHEDULE CAMPAIGN'));
+
+    await waitFor(() => {
+      expect(getByText('SERVER UNAVAILABLE')).toBeTruthy();
+    });
+    expect(mockEmitRouteEvent).toHaveBeenCalledWith({
+      name: 'campaign_create_failure',
+      route: '/campaign/create',
+      errorCode: 'unknown',
+    });
   });
 });

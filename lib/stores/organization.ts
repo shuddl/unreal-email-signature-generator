@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import type { Database, Json } from '../types/database';
 import type {
   OrganizationRecord,
   DepartmentRecord,
@@ -12,46 +13,41 @@ import type {
 
 // ─── Row Types ──────────────────────────────────────────────────────────────
 
-interface OrgRow {
-  id: string;
-  name: string;
-  slug: string;
-  logo_url: string | null;
-  brand_kit: Record<string, unknown> | null;
-  plan: string | null;
-  created_at: string;
-}
-
-interface DeptRow {
-  id: string;
-  org_id: string;
-  name: string;
-  created_at: string;
-}
-
-interface MemberRow {
-  id: string;
-  org_id: string;
-  user_id: string;
-  department_id: string | null;
-  role: string;
-  email: string;
-  display_name: string | null;
-  signature_id: string | null;
-  is_active: boolean;
-  joined_at: string;
-}
+type OrgRow = Database['public']['Tables']['organizations']['Row'];
+type OrgUpdate = Database['public']['Tables']['organizations']['Update'];
+type DeptRow = Database['public']['Tables']['departments']['Row'];
+type DeptInsert = Database['public']['Tables']['departments']['Insert'];
+type MemberRow = Database['public']['Tables']['org_members']['Row'];
+type MemberInsert = Database['public']['Tables']['org_members']['Insert'];
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+function asBrandKit(value: Json | null): BrandKit | null {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as unknown as BrandKit;
+  }
+  return null;
+}
+
+function asOrgPlan(value: string | null): OrganizationRecord['plan'] {
+  if (value === 'business' || value === 'enterprise') return value;
+  return null;
+}
+
+function asOrgRole(value: string): OrgRole {
+  if (value === 'owner' || value === 'dept_admin' || value === 'member') return value;
+  if (value === 'admin' || value === 'org_admin') return 'org_admin';
+  return 'member';
+}
 
 function toOrg(row: OrgRow): OrganizationRecord {
   return {
     id: row.id,
     name: row.name,
-    slug: row.slug,
+    slug: row.slug ?? row.name.toLowerCase().replace(/\s+/g, '-'),
     logoUrl: row.logo_url,
-    brandKit: row.brand_kit as BrandKit | null,
-    plan: row.plan as OrganizationRecord['plan'],
+    brandKit: asBrandKit(row.brand_kit),
+    plan: asOrgPlan(row.plan),
     createdAt: row.created_at,
   };
 }
@@ -69,14 +65,14 @@ function toMember(row: MemberRow): OrgMemberRecord {
   return {
     id: row.id,
     orgId: row.org_id,
-    userId: row.user_id,
+    userId: row.user_id ?? '',
     departmentId: row.department_id,
-    role: row.role as OrgRole,
-    email: row.email,
+    role: asOrgRole(row.role),
+    email: row.email ?? '',
     displayName: row.display_name,
     signatureId: row.signature_id,
-    isActive: row.is_active,
-    joinedAt: row.joined_at,
+    isActive: row.is_active ?? true,
+    joinedAt: row.joined_at ?? row.invited_at ?? '',
   };
 }
 
@@ -117,7 +113,8 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
   loadOrg: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('organizations')
+    const { data, error } = await supabase
+      .from('organizations')
       .select()
       .limit(1)
       .single();
@@ -135,7 +132,8 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     const org = get().org;
     if (!org) return;
 
-    const { data, error } = await (supabase.from as any)('org_members')
+    const { data, error } = await supabase
+      .from('org_members')
       .select()
       .eq('org_id', org.id)
       .order('joined_at', { ascending: true });
@@ -155,7 +153,8 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     const org = get().org;
     if (!org) return;
 
-    const { data, error } = await (supabase.from as any)('departments')
+    const { data, error } = await supabase
+      .from('departments')
       .select()
       .eq('org_id', org.id)
       .order('name', { ascending: true });
@@ -173,14 +172,17 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     const org = get().org;
     if (!org) throw new Error('No organization loaded');
 
-    const { data, error } = await (supabase.from as any)('org_members')
-      .insert({
+    const row: MemberInsert = {
         org_id: org.id,
         email: input.email,
         role: input.role,
         department_id: input.departmentId ?? null,
         is_active: true,
-      })
+      };
+
+    const { data, error } = await supabase
+      .from('org_members')
+      .insert(row)
       .select()
       .single();
 
@@ -199,7 +201,7 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
   removeMember: async (memberId: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('org_members').delete().eq('id', memberId);
+    const { error } = await supabase.from('org_members').delete().eq('id', memberId);
 
     if (error) {
       set({ error: error.message });
@@ -215,7 +217,8 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
   updateMemberRole: async (memberId: string, role: OrgRole) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('org_members')
+    const { error } = await supabase
+      .from('org_members')
       .update({ role })
       .eq('id', memberId);
 
@@ -234,8 +237,10 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     const org = get().org;
     if (!org) return;
 
-    const { error } = await (supabase.from as any)('organizations')
-      .update({ brand_kit: brandKit })
+    const updates: OrgUpdate = { brand_kit: brandKit as unknown as Json };
+    const { error } = await supabase
+      .from('organizations')
+      .update(updates)
       .eq('id', org.id);
 
     if (error) {
@@ -251,8 +256,10 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     const org = get().org;
     if (!org) throw new Error('No organization loaded');
 
-    const { data, error } = await (supabase.from as any)('departments')
-      .insert({ org_id: org.id, name })
+    const row: DeptInsert = { org_id: org.id, name };
+    const { data, error } = await supabase
+      .from('departments')
+      .insert(row)
       .select()
       .single();
 
@@ -270,7 +277,7 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
   deleteDepartment: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('departments').delete().eq('id', id);
+    const { error } = await supabase.from('departments').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });

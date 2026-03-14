@@ -17,6 +17,8 @@
 
 'use strict';
 
+/* global chrome */
+
 // Selectors tried in priority order to locate the Outlook compose area
 const OUTLOOK_COMPOSE_SELECTORS = [
   // New Outlook (2023+)

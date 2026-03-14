@@ -39,7 +39,8 @@ interface SignatureStore {
 
   loadSignatures: () => Promise<void>;
   createSignature: (name?: string) => Promise<string>;
-  updateSignature: (id: string, config: SignatureConfig) => Promise<void>;
+  updateSignature: (id: string, config: SignatureConfig) => Promise<boolean>;
+  updateSignatureOrThrow: (id: string, config: SignatureConfig) => Promise<void>;
   deleteSignature: (id: string) => Promise<void>;
   renameSignature: (id: string, name: string) => Promise<void>;
   setDefault: (id: string) => Promise<void>;
@@ -193,12 +194,12 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
 
     if (error) {
       set({ error: error.message });
-      return;
+      return false;
     }
 
     // Upsert tracked links so the click handler can resolve short codes
     if (trackedLinks.length > 0) {
-      await supabase.from('tracked_links').upsert(
+      const { error: trackedLinksError } = await supabase.from('tracked_links').upsert(
         trackedLinks.map((link) => ({
           signature_id: id,
           destination_url: link.destinationUrl,
@@ -207,6 +208,11 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         })),
         { onConflict: 'short_code' }
       );
+
+      if (trackedLinksError) {
+        set({ error: trackedLinksError.message });
+        return false;
+      }
     }
 
     set((state) => ({
@@ -216,6 +222,16 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
           : s
       ),
     }));
+
+    return true;
+  },
+
+  updateSignatureOrThrow: async (id: string, config: SignatureConfig) => {
+    const ok = await get().updateSignature(id, config);
+    if (!ok) {
+      const { error } = get();
+      throw new Error(error ?? 'Failed to update signature');
+    }
   },
 
   deleteSignature: async (id: string) => {

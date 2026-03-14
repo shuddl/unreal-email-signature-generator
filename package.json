@@ -2,6 +2,10 @@
   "name": "email-signature-generator",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "engines": {
+    "node": "22.15.x",
+    "npm": "11.x"
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -11,7 +15,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "test:ci": "mkdir -p reports && jest --ci --runInBand --json --outputFile=reports/jest-results.json",
+    "check:duplicate-artifacts": "bash scripts/check-no-duplicate-suffix.sh",
+    "security:secrets": "node scripts/secret-scan.mjs"
   },
   "jest": {
     "preset": "jest-expo",
@@ -24,7 +31,9 @@
     "moduleNameMapper": {
       "\\.(png|jpg|jpeg|gif|svg|webp|ttf|otf|mp4|mp3|wav)$": "<rootDir>/__tests__/mocks/fileMock.js"
     },
-    "setupFilesAfterEnv": ["<rootDir>/__tests__/setup.ts"]
+    "setupFilesAfterEnv": [
+      "<rootDir>/__tests__/setup.ts"
+    ]
   },
   "dependencies": {
     "@expo-google-fonts/space-grotesk": "^0.4.1",
@@ -43,6 +52,7 @@
     "expo-font": "~14.0.11",
     "expo-image": "~3.0.11",
     "expo-linking": "~8.0.11",
+    "expo-notifications": "~0.32.16",
     "expo-print": "~15.0.8",
     "expo-router": "~6.0.23",
     "expo-secure-store": "~15.0.8",
@@ -72,7 +82,7 @@
   "devDependencies": {
     "@testing-library/jest-native": "^5.4.3",
     "@testing-library/react-native": "^13.3.3",
-    "@types/jest": "^30.0.0",
+    "@types/jest": "29.5.14",
     "@types/react": "~19.1.0",
     "@typescript-eslint/eslint-plugin": "^8.56.0",
     "@typescript-eslint/parser": "^8.56.0",

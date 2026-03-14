@@ -1,21 +1,12 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { AgentMemory, MemoryType } from '../types/agent';
+import type { Database, Json } from '../types/database';
 
 // ─── Row Type ────────────────────────────────────────────────────────────────
 
-interface AgentMemoryRow {
-  id: string;
-  user_id: string;
-  memory_type: string;
-  key: string;
-  value: unknown;
-  confidence: number;
-  source: string | null;
-  expires_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
+type AgentMemoryRow = Database['public']['Tables']['agent_memory']['Row'];
+type AgentMemoryInsert = Database['public']['Tables']['agent_memory']['Insert'];
 
 // ─── Mapper ──────────────────────────────────────────────────────────────────
 
@@ -63,8 +54,9 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
   loadMemories: async (type?: MemoryType) => {
     set({ isLoading: true, error: null });
 
-    let query = (supabase.from as any)('agent_memory')
-      .select('*')
+    let query = supabase
+      .from('agent_memory')
+      .select()
       .order('updated_at', { ascending: false });
 
     if (type) {
@@ -102,17 +94,18 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
     }
 
     const now = new Date().toISOString();
-    const row = {
+    const row: AgentMemoryInsert = {
       user_id: userData.user.id,
       memory_type: type,
       key,
-      value,
+      value: value as Json,
       confidence,
       source: 'agent',
       updated_at: now,
     };
 
-    const { data, error } = await (supabase.from as any)('agent_memory')
+    const { data, error } = await supabase
+      .from('agent_memory')
       .upsert(row, { onConflict: 'user_id,memory_type,key' })
       .select()
       .single();
@@ -141,7 +134,8 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
   deleteMemory: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('agent_memory')
+    const { error } = await supabase
+      .from('agent_memory')
       .delete()
       .eq('id', id);
 
@@ -160,7 +154,8 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
 
     const now = new Date().toISOString();
 
-    const { error } = await (supabase.from as any)('agent_memory')
+    const { error } = await supabase
+      .from('agent_memory')
       .delete()
       .lt('expires_at', now)
       .not('expires_at', 'is', null);

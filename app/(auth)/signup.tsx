@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   ScrollView,
@@ -12,6 +12,8 @@ import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { Text, Button, Input, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { normalizeAuthError, validateSignupInput } from '../../lib/auth/validation';
+import { classifyAuthError, emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -23,26 +25,48 @@ export default function SignupScreen() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
+  useEffect(() => {
+    emitOnboardingEvent({ name: 'auth_signup_view' });
+  }, []);
+
   async function handleCreateAccount() {
+    if (loading) return;
+
     setError('');
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
+    const validationError = validateSignupInput({ fullName, email, password, confirmPassword });
+    if (validationError) {
+      setError(validationError);
+      emitOnboardingEvent({ name: 'auth_signup_failure', method: 'password', errorCode: 'validation' });
       return;
     }
+
     setLoading(true);
-    const { error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName },
-      },
-    });
-    if (authError) {
-      setError(authError.message);
-    } else {
-      setSuccess(true);
+    emitOnboardingEvent({ name: 'auth_signup_submit', method: 'password' });
+    try {
+      const { error: authError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { full_name: fullName.trim() },
+        },
+      });
+      if (authError) {
+        setError(normalizeAuthError(authError.message));
+        emitOnboardingEvent({
+          name: 'auth_signup_failure',
+          method: 'password',
+          errorCode: classifyAuthError(authError.message),
+        });
+      } else {
+        setSuccess(true);
+        emitOnboardingEvent({ name: 'auth_signup_success', method: 'password' });
+      }
+    } catch (e) {
+      setError(normalizeAuthError((e as Error).message));
+      emitOnboardingEvent({ name: 'auth_signup_failure', method: 'password', errorCode: 'unknown' });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   if (success) {
@@ -149,11 +173,13 @@ export default function SignupScreen() {
 
           {/* BOTTOM SECTION */}
           <View style={styles.bottom}>
-            {loading ? (
-              <ActivityIndicator color={colors.fg} style={{ marginBottom: spacing.md }} />
-            ) : (
-              <Button label="CREATE ACCOUNT" mode="primary" onPress={handleCreateAccount} />
-            )}
+            <Button
+              label={loading ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
+              mode="primary"
+              onPress={handleCreateAccount}
+              disabled={loading}
+            />
+            {loading ? <ActivityIndicator color={colors.fg} style={styles.loader} /> : null}
 
             <View style={styles.dividerRow}>
               <Divider />
@@ -163,6 +189,7 @@ export default function SignupScreen() {
               label="ALREADY HAVE AN ACCOUNT"
               mode="ghost"
               onPress={() => router.push('/(auth)/login')}
+              disabled={loading}
             />
           </View>
         </ScrollView>
@@ -202,5 +229,9 @@ const styles = StyleSheet.create({
   bottom: {},
   dividerRow: {
     marginVertical: spacing.md,
+  },
+  loader: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
   },
 });

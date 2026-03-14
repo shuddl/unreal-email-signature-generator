@@ -1,5 +1,41 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+
+const mockLoadTasks = jest.fn();
+const mockApproveTask = jest.fn().mockResolvedValue(undefined);
+const mockRejectTask = jest.fn().mockResolvedValue(undefined);
+const mockPush = jest.fn();
+const mockTasksState = {
+  tasks: [
+    {
+      id: 't-1',
+      userId: 'u-1',
+      type: 'signature_update',
+      title: 'Update signature CTA',
+      description: 'Try a new hook for outbound',
+      status: 'pending',
+      priority: 1,
+      payload: { description: 'Try a new hook for outbound' },
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: 't-2',
+      userId: 'u-1',
+      type: 'brief',
+      title: 'Daily brief',
+      description: null,
+      status: 'completed',
+      priority: 2,
+      payload: {},
+      createdAt: new Date(Date.now() - 86400000).toISOString(),
+      updatedAt: new Date(Date.now() - 86400000).toISOString(),
+    },
+  ] as any[],
+  pendingCount: 1,
+  isLoading: false,
+  error: null as string | null,
+};
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -8,48 +44,23 @@ jest.mock('../../lib/supabase', () => ({
 }));
 
 jest.mock('../../lib/stores/agent-tasks', () => {
-  const { create } = require('zustand');
+  const useAgentTasksStore = jest.fn(() => ({
+    tasks: mockTasksState.tasks,
+    pendingCount: mockTasksState.pendingCount,
+    isLoading: mockTasksState.isLoading,
+    error: mockTasksState.error,
+    loadTasks: mockLoadTasks,
+    approveTask: mockApproveTask,
+    rejectTask: mockRejectTask,
+  }));
   return {
-    useAgentTasksStore: create(() => ({
-      tasks: [
-        {
-          id: 't-1',
-          userId: 'u-1',
-          type: 'signature_update',
-          title: 'Update signature CTA',
-          description: 'Try a new hook for outbound',
-          status: 'pending',
-          priority: 1,
-          payload: { description: 'Try a new hook for outbound' },
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: 't-2',
-          userId: 'u-1',
-          type: 'brief',
-          title: 'Daily brief',
-          description: null,
-          status: 'completed',
-          priority: 2,
-          payload: {},
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-          updatedAt: new Date(Date.now() - 86400000).toISOString(),
-        },
-      ],
-      pendingCount: 1,
-      isLoading: false,
-      error: null,
-      loadTasks: jest.fn(),
-      approveTask: jest.fn().mockResolvedValue(undefined),
-      rejectTask: jest.fn().mockResolvedValue(undefined),
-    })),
+    useAgentTasksStore,
   };
 });
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -74,9 +85,42 @@ jest.mock('../../components/ui', () => {
   };
 });
 
-import AgentInboxScreen from '../../app/agent/inbox';
+const AgentInboxScreen = require('../../app/agent/inbox').default;
 
 describe('AgentInboxScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockTasksState.tasks = [
+      {
+        id: 't-1',
+        userId: 'u-1',
+        type: 'signature_update',
+        title: 'Update signature CTA',
+        description: 'Try a new hook for outbound',
+        status: 'pending',
+        priority: 1,
+        payload: { description: 'Try a new hook for outbound' },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 't-2',
+        userId: 'u-1',
+        type: 'brief',
+        title: 'Daily brief',
+        description: null,
+        status: 'completed',
+        priority: 2,
+        payload: {},
+        createdAt: new Date(Date.now() - 86400000).toISOString(),
+        updatedAt: new Date(Date.now() - 86400000).toISOString(),
+      },
+    ];
+    mockTasksState.pendingCount = 1;
+    mockTasksState.isLoading = false;
+    mockTasksState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { toJSON } = render(<AgentInboxScreen />);
     expect(toJSON()).toBeTruthy();
@@ -96,5 +140,30 @@ describe('AgentInboxScreen', () => {
     const { getByText } = render(<AgentInboxScreen />);
     expect(getByText('APPROVE')).toBeTruthy();
     expect(getByText('REJECT')).toBeTruthy();
+  });
+
+  it('renders an actionable empty state when inbox is clear', async () => {
+    mockTasksState.tasks = [];
+    mockTasksState.pendingCount = 0;
+
+    const screen = render(<AgentInboxScreen />);
+
+    await waitFor(() => expect(screen.getByText('Inbox is clear')).toBeTruthy());
+    fireEvent.press(screen.getByText('Open dashboard'));
+
+    expect(mockPush).toHaveBeenCalledWith('/agent/dashboard');
+  });
+
+  it('renders a retryable route-level error state when inbox loading fails', async () => {
+    mockTasksState.tasks = [];
+    mockTasksState.pendingCount = 0;
+    mockTasksState.error = 'Load failed';
+
+    const screen = render(<AgentInboxScreen />);
+
+    await waitFor(() => expect(screen.getByText('Inbox failed to load')).toBeTruthy());
+    fireEvent.press(screen.getByText('Retry inbox'));
+
+    expect(mockLoadTasks).toHaveBeenCalledTimes(2);
   });
 });

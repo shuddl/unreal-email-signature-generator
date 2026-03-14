@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -72,9 +72,42 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-import IntegrationHubScreen from '../../app/integrations/index';
+const IntegrationHubScreen = require('../../app/integrations/index').default;
 
 describe('IntegrationHubScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    const { useIntegrationStore } = require('../../lib/stores/integrations');
+    useIntegrationStore.setState({
+      integrations: [
+        {
+          id: 'int-1',
+          provider: 'hubspot',
+          status: 'active',
+          config: { apiKey: 'test', syncEvents: ['open'] },
+          lastSyncAt: '2026-03-01T00:00:00Z',
+          errorMessage: null,
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: 'int-2',
+          provider: 'slack',
+          status: 'error',
+          config: {
+            webhookUrl: 'https://hooks.slack.com/xxx',
+            channel: '#general',
+            notifications: [],
+          },
+          lastSyncAt: null,
+          errorMessage: 'Invalid webhook URL',
+          createdAt: '2026-02-01T00:00:00Z',
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
+  });
+
   it('renders the header with INTEGRATIONS title', () => {
     const { getByText } = render(<IntegrationHubScreen />);
     expect(getByText('INTEGRATIONS')).toBeTruthy();
@@ -137,5 +170,30 @@ describe('IntegrationHubScreen', () => {
     // Google Calendar and Calendly both have category 'calendar'
     const calendarLabels = getAllByText('CALENDAR');
     expect(calendarLabels.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders a loading state when integrations are fetching', () => {
+    const { useIntegrationStore } = require('../../lib/stores/integrations');
+    useIntegrationStore.setState({ integrations: [], isLoading: true, error: null });
+
+    const { getByText } = render(<IntegrationHubScreen />);
+    expect(getByText('LOADING INTEGRATIONS...')).toBeTruthy();
+  });
+
+  it('renders a retryable route-level error state when integrations fail to load', () => {
+    const { useIntegrationStore } = require('../../lib/stores/integrations');
+    const loadIntegrations = jest.fn();
+    useIntegrationStore.setState({
+      integrations: [],
+      isLoading: false,
+      error: 'Load failed',
+      loadIntegrations,
+    });
+
+    const { getByText } = render(<IntegrationHubScreen />);
+    expect(getByText('Integrations failed to load')).toBeTruthy();
+    fireEvent.press(getByText('RETRY INTEGRATIONS'));
+
+    expect(loadIntegrations).toHaveBeenCalledTimes(2);
   });
 });

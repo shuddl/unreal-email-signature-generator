@@ -1,4 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  parseAiInsights,
+  parseInsightsPeriod,
+  type InsightRecord,
+} from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 // Generates proactive analytics insights using Claude Haiku.
 //
@@ -16,16 +22,11 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, content-type',
 };
 
-type InsightType = 'win' | 'warning' | 'opportunity' | 'action';
-type Period = '7d' | '30d';
-
-interface InsightRecord {
-  id: string;
-  type: InsightType;
-  title: string;
-  description: string;
-  priority: number;
-  suggestedAction?: string;
+function json(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+  });
 }
 
 interface AnalyticsDataSummary {
@@ -219,32 +220,26 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
-
-    if (!anthropicApiKey) {
-      return new Response(JSON.stringify({ error: 'AI service not configured' }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
-    }
+    const {
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_ANON_KEY: supabaseAnonKey,
+      SUPABASE_SERVICE_ROLE_KEY: supabaseServiceKey,
+      ANTHROPIC_API_KEY: anthropicApiKey,
+    } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_ANON_KEY',
+      'SUPABASE_SERVICE_ROLE_KEY',
+      'ANTHROPIC_API_KEY',
+    ] as const);
 
     // Verify JWT — user must be authenticated
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -257,16 +252,12 @@ Deno.serve(async (req: Request) => {
     } = await userClient.auth.getUser();
 
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     // Parse body
-    const body = await req.json();
-    const period: Period = body.period === '7d' ? '7d' : '30d';
-    const days = period === '7d' ? 7 : 30;
+    const body = await req.json().catch(() => ({}));
+    const { period, days } = parseInsightsPeriod(body);
 
     console.log(`[generate-analytics-insights] userId=${user.id} period=${period}`);
 
@@ -297,10 +288,7 @@ Deno.serve(async (req: Request) => {
       console.error(
         `[generate-analytics-insights] Anthropic API error (${apiResponse.status}): ${errText}`
       );
-      return new Response(JSON.stringify({ error: 'AI insights generation failed' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'AI insights generation failed', code: 'AI_GENERATION_FAILED' }, 502);
     }
 
     const claudeResp = (await apiResponse.json()) as AnthropicApiResponse;
@@ -308,56 +296,36 @@ Deno.serve(async (req: Request) => {
 
     if (!textBlock?.text) {
       console.error('[generate-analytics-insights] Claude returned no text content');
-      return new Response(JSON.stringify({ error: 'AI insights generation failed' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'AI insights generation failed', code: 'AI_EMPTY_RESPONSE' }, 502);
     }
 
     // Parse and validate insights
-    let rawInsights: InsightRecord[];
-    try {
-      const parsed = JSON.parse(textBlock.text.trim());
-      if (!Array.isArray(parsed.insights) || parsed.insights.length === 0) {
-        throw new Error('Invalid insights structure');
-      }
-
-      const validTypes: InsightType[] = ['win', 'warning', 'opportunity', 'action'];
-      rawInsights = parsed.insights.slice(0, 5).map((ins: any, idx: number) => ({
-        id: crypto.randomUUID(),
-        type: validTypes.includes(ins.type) ? (ins.type as InsightType) : 'action',
-        title: String(ins.title ?? '').slice(0, 80),
-        description: String(ins.description ?? '').slice(0, 300),
-        priority: Math.min(10, Math.max(1, Number(ins.priority) || 5)),
-        suggestedAction: ins.suggestedAction ? String(ins.suggestedAction).slice(0, 120) : undefined,
-      }));
-    } catch (parseErr) {
+    const rawInsights = parseAiInsights(textBlock.text);
+    if (!rawInsights) {
       console.error(
         '[generate-analytics-insights] Failed to parse Claude JSON:',
-        parseErr,
         textBlock.text
       );
-      return new Response(JSON.stringify({ error: 'Failed to parse AI response' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Failed to parse AI response', code: 'AI_INVALID_RESPONSE' }, 502);
     }
-
-    // Sort by priority descending
-    rawInsights.sort((a, b) => b.priority - a.priority);
 
     console.log(
       `[generate-analytics-insights] success: ${rawInsights.length} insights for user ${user.id}. tokens_in=${claudeResp.usage?.input_tokens ?? 0} tokens_out=${claudeResp.usage?.output_tokens ?? 0}`
     );
 
-    return new Response(JSON.stringify({ insights: rawInsights }), {
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ insights: rawInsights });
   } catch (err) {
+    if (isMissingEnvError(err)) {
+      return json(
+        {
+          error: 'Server configuration error',
+          code: 'MISSING_ENV',
+          missing: err.keys,
+        },
+        500
+      );
+    }
     console.error('[generate-analytics-insights] Unexpected error:', err);
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

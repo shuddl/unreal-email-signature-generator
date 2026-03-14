@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import type { Database, Json } from '../types/database';
 import type {
   AutomationRuleRecord,
   AutomationRuleType,
@@ -10,22 +11,24 @@ import { AUTOMATION_RULES } from '../types/automation';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-interface AutomationRuleRow {
-  id: string;
-  rule_type: string;
-  config: Record<string, unknown>;
-  is_active: boolean;
-  last_triggered_at: string | null;
-  created_at: string;
-}
+type AutomationRuleRow = Database['public']['Tables']['automation_rules']['Row'];
+type AutomationRuleInsert = Database['public']['Tables']['automation_rules']['Insert'];
+type AutomationRuleUpdate = Database['public']['Tables']['automation_rules']['Update'];
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+function asRuleConfig(value: Json): AutomationRuleConfig {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as unknown as AutomationRuleConfig;
+  }
+  return {} as AutomationRuleConfig;
+}
 
 function toRecord(row: AutomationRuleRow): AutomationRuleRecord {
   return {
     id: row.id,
     ruleType: row.rule_type as AutomationRuleType,
-    config: row.config as AutomationRuleConfig,
+    config: asRuleConfig(row.config),
     isActive: row.is_active,
     lastTriggeredAt: row.last_triggered_at,
     createdAt: row.created_at,
@@ -58,7 +61,8 @@ export const useAutomationStore = create<AutomationStore>((set) => ({
   loadRules: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('automation_rules')
+    const { data, error } = await supabase
+      .from('automation_rules')
       .select()
       .order('created_at', { ascending: false });
 
@@ -79,12 +83,15 @@ export const useAutomationStore = create<AutomationStore>((set) => ({
     const defaultCfg = AUTOMATION_RULES.find((r) => r.type === input.ruleType)?.defaultConfig ?? {};
     const config = { ...defaultCfg, ...input.config };
 
-    const { data, error } = await (supabase.from as any)('automation_rules')
-      .insert({
+    const row: AutomationRuleInsert = {
         rule_type: input.ruleType,
-        config,
+        config: config as unknown as Json,
         is_active: true,
-      })
+      };
+
+    const { data, error } = await supabase
+      .from('automation_rules')
+      .insert(row)
       .select()
       .single();
 
@@ -102,8 +109,10 @@ export const useAutomationStore = create<AutomationStore>((set) => ({
   toggleRule: async (id: string, isActive: boolean) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('automation_rules')
-      .update({ is_active: isActive })
+    const updates: AutomationRuleUpdate = { is_active: isActive };
+    const { error } = await supabase
+      .from('automation_rules')
+      .update(updates)
       .eq('id', id);
 
     if (error) {
@@ -119,7 +128,7 @@ export const useAutomationStore = create<AutomationStore>((set) => ({
   deleteRule: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('automation_rules').delete().eq('id', id);
+    const { error } = await supabase.from('automation_rules').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });

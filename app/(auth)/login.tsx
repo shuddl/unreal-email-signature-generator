@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   ScrollView,
@@ -13,6 +13,8 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../../lib/supabase';
 import { Text, Button, Input, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { isValidEmail, normalizeAuthError } from '../../lib/auth/validation';
+import { classifyAuthError, emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -21,17 +23,59 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    emitOnboardingEvent({ name: 'auth_login_view' });
+  }, []);
+
   async function handleSignIn() {
+    if (loading) return;
+
+    const normalizedEmail = email.trim();
+    if (!isValidEmail(normalizedEmail)) {
+      setError('Enter a valid email address.');
+      emitOnboardingEvent({ name: 'auth_login_failure', method: 'password', errorCode: 'validation' });
+      return;
+    }
+
+    if (!password.trim()) {
+      setError('Enter your password.');
+      emitOnboardingEvent({ name: 'auth_login_failure', method: 'password', errorCode: 'validation' });
+      return;
+    }
+
     setLoading(true);
     setError('');
-    const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-    if (authError) {
-      setError(authError.message);
+    emitOnboardingEvent({ name: 'auth_login_submit', method: 'password' });
+    try {
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+      if (authError) {
+        setError(normalizeAuthError(authError.message));
+        emitOnboardingEvent({
+          name: 'auth_login_failure',
+          method: 'password',
+          errorCode: classifyAuthError(authError.message),
+        });
+      } else {
+        emitOnboardingEvent({ name: 'auth_login_success', method: 'password' });
+      }
+    } catch (e) {
+      setError(normalizeAuthError((e as Error).message));
+      emitOnboardingEvent({ name: 'auth_login_failure', method: 'password', errorCode: 'unknown' });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   async function handleAppleSignIn() {
+    if (loading) return;
+
+    setError('');
+    setLoading(true);
+    emitOnboardingEvent({ name: 'auth_login_submit', method: 'apple' });
+
     try {
       const credential = await AppleAuthentication.signInAsync({
         requestedScopes: [
@@ -41,18 +85,32 @@ export default function LoginScreen() {
       });
 
       if (credential.identityToken) {
-        setLoading(true);
         const { error: authError } = await supabase.auth.signInWithIdToken({
           provider: 'apple',
           token: credential.identityToken,
         });
-        if (authError) setError(authError.message);
-        setLoading(false);
+        if (authError) {
+          setError(normalizeAuthError(authError.message));
+          emitOnboardingEvent({
+            name: 'auth_login_failure',
+            method: 'apple',
+            errorCode: classifyAuthError(authError.message),
+          });
+        } else {
+          emitOnboardingEvent({ name: 'auth_login_success', method: 'apple' });
+        }
+      } else {
+        setError('Unable to sign in with Apple. Please try again.');
+        emitOnboardingEvent({ name: 'auth_login_failure', method: 'apple', errorCode: 'unknown' });
       }
-    } catch (e: any) {
-      if (e.code !== 'ERR_REQUEST_CANCELED') {
-        setError('Apple Sign-In failed');
+    } catch (e) {
+      const code = (e as { code?: string } | null)?.code;
+      if (code !== 'ERR_REQUEST_CANCELED') {
+        setError('Unable to sign in with Apple. Please try again.');
+        emitOnboardingEvent({ name: 'auth_login_failure', method: 'apple', errorCode: 'unknown' });
       }
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -115,11 +173,13 @@ export default function LoginScreen() {
 
           {/* BOTTOM SECTION */}
           <View style={styles.bottom}>
-            {loading ? (
-              <ActivityIndicator color={colors.fg} style={{ marginBottom: spacing.md }} />
-            ) : (
-              <Button label="SIGN IN" mode="primary" onPress={handleSignIn} />
-            )}
+            <Button
+              label={loading ? 'SIGNING IN...' : 'SIGN IN'}
+              mode="primary"
+              onPress={handleSignIn}
+              disabled={loading}
+            />
+            {loading ? <ActivityIndicator color={colors.fg} style={styles.loader} /> : null}
 
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
@@ -137,12 +197,14 @@ export default function LoginScreen() {
               label="CREATE ACCOUNT"
               mode="ghost"
               onPress={() => router.push('/(auth)/signup')}
+              disabled={loading}
             />
             <View style={styles.fieldGap} />
             <Button
               label="FORGOT PASSWORD"
               mode="ghost"
               onPress={() => router.push('/(auth)/forgot-password')}
+              disabled={loading}
             />
           </View>
         </ScrollView>
@@ -182,6 +244,10 @@ const styles = StyleSheet.create({
   },
   dividerRow: {
     marginVertical: spacing.md,
+  },
+  loader: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
   },
   appleButton: {
     height: 48,

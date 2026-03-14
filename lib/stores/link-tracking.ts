@@ -1,6 +1,7 @@
 // lib/stores/link-tracking.ts
 import { create } from 'zustand';
 import { supabase } from '../supabase';
+import type { Database } from '../types/database';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -17,18 +18,7 @@ export interface SignatureClick {
   utmCampaign: string | null;
 }
 
-interface SignatureClickRow {
-  id: string;
-  variant_id: string | null;
-  tracking_slug: string;
-  clicked_at: string;
-  referrer: string | null;
-  device_type: string | null;
-  ip_hash: string | null;
-  utm_source: string | null;
-  utm_medium: string | null;
-  utm_campaign: string | null;
-}
+type SignatureClickRow = Database['public']['Tables']['signature_clicks']['Row'];
 
 export interface VariantClickData {
   variantId: string;
@@ -43,7 +33,7 @@ function toClick(row: SignatureClickRow): SignatureClick {
     id: row.id,
     variantId: row.variant_id,
     trackingSlug: row.tracking_slug,
-    clickedAt: row.clicked_at,
+    clickedAt: row.clicked_at ?? row.timestamp ?? new Date(0).toISOString(),
     referrer: row.referrer,
     deviceType: row.device_type,
     ipHash: row.ip_hash,
@@ -71,8 +61,9 @@ export const useLinkTrackingStore = create<LinkTrackingStore>((set, get) => ({
   loadClicksForVariant: async (variantId: string) => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('signature_clicks')
-      .select('*')
+    const { data, error } = await supabase
+      .from('signature_clicks')
+      .select()
       .eq('variant_id', variantId)
       .order('clicked_at', { ascending: false })
       .limit(50);

@@ -21,5 +21,5 @@ export function EmptyState({ message, actionLabel, onAction }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.lg, gap: spacing.xl },
-  message: { fontFamily: 'Syne_800ExtraBold', fontSize: 48, color: colors.fg, lineHeight: 52, letterSpacing: -1 },
+  message: { ...type.displayEmpty, color: colors.fg },
 });

@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -21,29 +22,32 @@ interface Notification {
   action_url: string | null;
 }
 
+function json(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const {
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_ANON_KEY: supabaseAnonKey,
+      SUPABASE_SERVICE_ROLE_KEY: supabaseServiceKey,
+    } = getRequiredEnv(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'] as const);
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -55,10 +59,7 @@ Deno.serve(async (req: Request) => {
       error: authError,
     } = await userClient.auth.getUser();
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     // Service-role client for cross-table queries
@@ -71,10 +72,7 @@ Deno.serve(async (req: Request) => {
       .eq('is_active', true);
 
     if (!rules || rules.length === 0) {
-      return new Response(
-        JSON.stringify({ evaluated: 0, notifications: 0 }),
-        { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
-      );
+      return json({ evaluated: 0, notifications: 0 });
     }
 
     // Load user's signatures and banners for evaluation context
@@ -120,18 +118,22 @@ Deno.serve(async (req: Request) => {
         .in('id', triggeredRuleIds);
     }
 
-    return new Response(
-      JSON.stringify({
-        evaluated: rules.length,
-        notifications: notifications.length,
-      }),
-      { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
-    );
-  } catch {
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
+    return json({
+      evaluated: rules.length,
+      notifications: notifications.length,
     });
+  } catch (error) {
+    if (isMissingEnvError(error)) {
+      return json(
+        {
+          error: 'Server configuration error',
+          code: 'MISSING_ENV',
+          missing: error.keys,
+        },
+        500
+      );
+    }
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 

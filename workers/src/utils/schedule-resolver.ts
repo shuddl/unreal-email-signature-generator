@@ -3,7 +3,7 @@
  * Given a list of campaign rows, resolves which banner should be shown at the current time.
  */
 
-interface CampaignRow {
+export interface CampaignRow {
   id: string;
   content_type: string;
   content_config: { bannerId?: string } & Record<string, unknown>;

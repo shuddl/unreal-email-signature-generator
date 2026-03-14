@@ -1,24 +1,16 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { AgentTask, AgentTaskStatus, AgentTaskType } from '../types/agent';
-export type { AgentTask, AgentTaskStatus, AgentTaskType };
+import type { Database, Json } from '../types/database';
 import { executeApprovedTask } from '../agent/approval-engine';
 import { useAgentProfileStore } from './agent-profile';
+export type { AgentTask, AgentTaskStatus, AgentTaskType };
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-interface AgentTaskRow {
-  id: string;
-  user_id: string;
-  type: string;
-  title: string;
-  description: string | null;
-  status: string;
-  priority: number;
-  payload: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}
+type AgentTaskRow = Database['public']['Tables']['agent_tasks']['Row'];
+type AgentTaskInsert = Database['public']['Tables']['agent_tasks']['Insert'];
+type AgentTaskUpdate = Database['public']['Tables']['agent_tasks']['Update'];
 
 interface AgentTasksStore {
   tasks: AgentTask[];
@@ -36,6 +28,11 @@ interface AgentTasksStore {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function toTask(row: AgentTaskRow): AgentTask {
+  const payload =
+    row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload)
+      ? (row.payload as unknown as Record<string, unknown>)
+      : {};
+
   return {
     id: row.id,
     userId: row.user_id,
@@ -44,7 +41,7 @@ function toTask(row: AgentTaskRow): AgentTask {
     description: row.description,
     status: row.status as AgentTaskStatus,
     priority: row.priority,
-    payload: row.payload ?? {},
+    payload,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -61,8 +58,9 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
   loadTasks: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('agent_tasks')
-      .select('*')
+    const { data, error } = await supabase
+      .from('agent_tasks')
+      .select()
       .order('priority', { ascending: false })
       .order('created_at', { ascending: false });
 
@@ -82,8 +80,10 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
   approveTask: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('agent_tasks')
-      .update({ status: 'approved', updated_at: new Date().toISOString() })
+    const updates: AgentTaskUpdate = { status: 'approved', updated_at: new Date().toISOString() };
+    const { error } = await supabase
+      .from('agent_tasks')
+      .update(updates)
       .eq('id', id);
 
     if (error) {
@@ -110,8 +110,10 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
   rejectTask: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('agent_tasks')
-      .update({ status: 'rejected', updated_at: new Date().toISOString() })
+    const updates: AgentTaskUpdate = { status: 'rejected', updated_at: new Date().toISOString() };
+    const { error } = await supabase
+      .from('agent_tasks')
+      .update(updates)
       .eq('id', id);
 
     if (error) {
@@ -146,11 +148,14 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
       description: input.description ?? null,
       status: 'pending',
       priority: input.priority ?? 5,
-      payload: input.payload ?? {},
+      payload: (input.payload ?? {}) as unknown as Json,
     };
 
-    const { data, error } = await (supabase.from as any)('agent_tasks')
-      .insert(row)
+    const insertRow: AgentTaskInsert = row;
+
+    const { data, error } = await supabase
+      .from('agent_tasks')
+      .insert(insertRow)
       .select()
       .single();
 

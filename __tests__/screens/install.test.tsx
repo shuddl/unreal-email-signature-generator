@@ -1,61 +1,85 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
-jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ id: 'sig-1' }),
-  useRouter: () => ({ back: jest.fn() }),
-}));
-
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
 const mockCopySignatureHTML = jest.fn().mockResolvedValue(undefined);
 const mockSendTestEmail = jest.fn().mockResolvedValue(undefined);
 
+let mockSignatureId: string | undefined = 'sig-1';
+let mockInstallState: any = {};
+
+jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => ({ id: mockSignatureId }),
+  useRouter: () => ({ back: mockBack, replace: mockReplace }),
+}));
+
+jest.mock('react-native-safe-area-context', () => {
+  const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+  const frame = { x: 0, y: 0, width: 390, height: 844 };
+  return {
+    SafeAreaProvider: ({ children }: any) => children,
+    SafeAreaView: ({ children }: any) => children,
+    useSafeAreaInsets: () => insets,
+    useSafeAreaFrame: () => frame,
+    initialWindowMetrics: { insets, frame },
+  };
+});
+
 jest.mock('../../lib/stores/install', () => ({
   useInstallStore: Object.assign(
-    jest.fn((selector: any) => {
-      const state = {
-        isCopying: false,
-        isSendingTest: false,
-        copyError: null,
-        testEmailError: null,
-        copySignatureHTML: mockCopySignatureHTML,
-        sendTestEmail: mockSendTestEmail,
-      };
-      return selector(state);
-    }),
+    jest.fn((selector: (state: any) => unknown) => selector(mockInstallState)),
     {
-      getState: jest.fn().mockReturnValue({ copyError: null, testEmailError: null }),
+      getState: () => mockInstallState,
     }
   ),
 }));
 
-
-import InstallGuideScreen from '../../app/signature/[id]/install';
+const InstallGuideScreen = require('../../app/signature/[id]/install').default;
 
 describe('InstallGuideScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSignatureId = 'sig-1';
+    mockInstallState = {
+      isCopying: false,
+      isSendingTest: false,
+      copyError: null,
+      testEmailError: null,
+      copySignatureHTML: (...args: any[]) => mockCopySignatureHTML(...args),
+      sendTestEmail: (...args: any[]) => mockSendTestEmail(...args),
+    };
   });
 
-  it('renders install guide title', () => {
+  it('renders title and guide sections', () => {
     const { getByText } = render(<InstallGuideScreen />);
-    expect(getByText('Install Signature')).toBeTruthy();
+    expect(getByText('INSTALL')).toBeTruthy();
+    expect(getByText('GMAIL')).toBeTruthy();
+    expect(getByText('OUTLOOK')).toBeTruthy();
+    expect(getByText('APPLE MAIL')).toBeTruthy();
   });
 
-  it('renders copy button', () => {
+  it('copies signature HTML and shows success notice', async () => {
     const { getByText } = render(<InstallGuideScreen />);
-    expect(getByText('Copy Signature HTML')).toBeTruthy();
+    fireEvent.press(getByText('COPY SIGNATURE HTML'));
+
+    await waitFor(() => {
+      expect(mockCopySignatureHTML).toHaveBeenCalledWith('sig-1');
+    });
+    expect(getByText('SIGNATURE HTML COPIED.')).toBeTruthy();
   });
 
-  it('calls copy on button press', () => {
+  it('renders store-level copy error', () => {
+    mockInstallState.copyError = 'clipboard unavailable';
     const { getByText } = render(<InstallGuideScreen />);
-    fireEvent.press(getByText('Copy Signature HTML'));
-    expect(mockCopySignatureHTML).toHaveBeenCalledWith('sig-1');
+    expect(getByText('CLIPBOARD UNAVAILABLE')).toBeTruthy();
   });
 
-  it('renders email client guides', () => {
+  it('handles invalid route params', () => {
+    mockSignatureId = undefined;
     const { getByText } = render(<InstallGuideScreen />);
-    expect(getByText('Gmail')).toBeTruthy();
-    expect(getByText('Outlook')).toBeTruthy();
-    expect(getByText('Apple Mail')).toBeTruthy();
+    expect(getByText('INVALID SIGNATURE ROUTE.')).toBeTruthy();
+    fireEvent.press(getByText('BACK TO SIGNATURES'));
+    expect(mockReplace).toHaveBeenCalledWith('/signatures');
   });
 });

@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,29 +7,32 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, content-type',
 };
 
+function json(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const { SUPABASE_URL: supabaseUrl, SUPABASE_ANON_KEY: supabaseAnonKey } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_ANON_KEY',
+    ] as const);
     const resendKey = Deno.env.get('RESEND_API_KEY');
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -40,10 +44,7 @@ Deno.serve(async (req: Request) => {
       error: authError,
     } = await userClient.auth.getUser();
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     // Gather last 7 days of stats
@@ -57,10 +58,7 @@ Deno.serve(async (req: Request) => {
     const signatureIds = (signatures ?? []).map((s: { id: string }) => s.id);
 
     if (signatureIds.length === 0) {
-      return new Response(
-        JSON.stringify({ success: true, message: 'No signatures to report on' }),
-        { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
-      );
+      return json({ success: true, message: 'No signatures to report on' });
     }
 
     const { data: banners } = await userClient
@@ -153,36 +151,38 @@ Deno.serve(async (req: Request) => {
         }),
       });
 
-      if (!resendRes.ok) {
-        console.error('Resend error:', await resendRes.text());
-        return new Response(
-          JSON.stringify({ error: 'Failed to send digest email' }),
+        if (!resendRes.ok) {
+          console.error('Resend error:', await resendRes.text());
+        return json(
           {
-            status: 502,
-            headers: { 'Content-Type': 'application/json', ...corsHeaders },
+            error: 'Failed to send digest email',
+            code: 'DIGEST_DELIVERY_FAILED',
           },
+          502
         );
       }
 
-      return new Response(
-        JSON.stringify({
-          success: true,
-          message: `Weekly digest sent to ${user.email}`,
-          digest,
-        }),
-        { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
-      );
+      return json({
+        success: true,
+        message: `Weekly digest sent to ${user.email}`,
+        digest,
+      });
     }
 
     // No Resend key — return digest data only
-    return new Response(JSON.stringify({ success: true, digest }), {
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
-  } catch {
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ success: true, digest });
+  } catch (error) {
+    if (isMissingEnvError(error)) {
+      return json(
+        {
+          error: 'Server configuration error',
+          code: 'MISSING_ENV',
+          missing: error.keys,
+        },
+        500
+      );
+    }
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 

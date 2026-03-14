@@ -1,18 +1,6 @@
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
-import { spacing } from '../../../constants/theme';
-
-// ─── Color palette ────────────────────────────────────────────────────────────
-
-const C = {
-  primary: '#7C3AED',
-  inputBorder: '#CBD5E1',
-  inputText: '#0F172A',
-  labelColor: '#64748B',
-  segmentBg: '#F1F5F9',
-  segmentActiveBg: '#FFFFFF',
-  segmentActiveBorder: '#7C3AED',
-  segmentText: '#64748B',
-} as const;
+import { colors, spacing } from '../../../constants/design';
+import { editorFormStyles } from './shared';
 
 interface FormProps {
   config: Record<string, unknown>;
@@ -39,7 +27,7 @@ export function HeadshotForm({ config, onChange }: FormProps) {
           keyboardType="url"
           autoCapitalize="none"
           placeholder="https://example.com/photo.jpg"
-          placeholderTextColor={C.labelColor}
+          placeholderTextColor={colors.fgSecondary}
         />
       </View>
 
@@ -51,6 +39,7 @@ export function HeadshotForm({ config, onChange }: FormProps) {
             return (
               <Pressable
                 key={opt.value}
+                testID={`headshot-form-shape-${opt.value}`}
                 style={[styles.segmentBtn, isActive && styles.segmentBtnActive]}
                 onPress={() => onChange({ shape: opt.value })}
               >
@@ -71,7 +60,7 @@ export function HeadshotForm({ config, onChange }: FormProps) {
           style={styles.input}
           keyboardType="numeric"
           placeholder="80"
-          placeholderTextColor={C.labelColor}
+          placeholderTextColor={colors.fgSecondary}
         />
       </View>
       <View style={styles.field}>
@@ -81,7 +70,7 @@ export function HeadshotForm({ config, onChange }: FormProps) {
           onChangeText={(v) => onChange({ altText: v })}
           style={styles.input}
           placeholder="Profile photo"
-          placeholderTextColor={C.labelColor}
+          placeholderTextColor={colors.fgSecondary}
         />
       </View>
     </View>
@@ -89,57 +78,16 @@ export function HeadshotForm({ config, onChange }: FormProps) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.sm,
-  },
-  field: {
-    gap: 4,
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: C.labelColor,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: C.inputBorder,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 14,
-    color: C.inputText,
-  },
+  container: editorFormStyles.container,
+  field: editorFormStyles.field,
+  label: editorFormStyles.label,
+  input: editorFormStyles.input,
   segmentSection: {
     gap: spacing.xs,
   },
-  segmentRow: {
-    flexDirection: 'row',
-    backgroundColor: C.segmentBg,
-    borderRadius: 8,
-    padding: 2,
-    gap: 2,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 6,
-    alignItems: 'center',
-    borderRadius: 6,
-  },
-  segmentBtnActive: {
-    backgroundColor: C.segmentActiveBg,
-    borderWidth: 1,
-    borderColor: C.segmentActiveBorder,
-  },
-  segmentText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: C.segmentText,
-  },
-  segmentTextActive: {
-    color: C.primary,
-    fontWeight: '700',
-  },
+  segmentRow: editorFormStyles.segmentRow,
+  segmentBtn: editorFormStyles.segmentBtn,
+  segmentBtnActive: editorFormStyles.segmentBtnActive,
+  segmentText: editorFormStyles.segmentText,
+  segmentTextActive: editorFormStyles.segmentTextActive,
 });

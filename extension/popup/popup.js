@@ -18,6 +18,8 @@
 
 'use strict';
 
+/* global chrome */
+
 // TODO: Replace with values from your iOS app environment (same as background.js)
 const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
 const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';

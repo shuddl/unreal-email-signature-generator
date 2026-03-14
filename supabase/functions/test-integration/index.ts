@@ -1,4 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  buildIntegrationStatusPatch,
+  classifyProviderError,
+  normalizeProvider,
+  parseIntegrationId,
+  unsupportedProviderResult,
+  type TestResult,
+} from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -33,11 +42,6 @@ async function fetchWithTimeout(
 
 // ─── Provider Testers ───────────────────────────────────────────────────────
 
-interface TestResult {
-  success: boolean;
-  message: string;
-}
-
 async function testSlack(config: Record<string, unknown>): Promise<TestResult> {
   const webhookUrl = config.webhookUrl as string | undefined;
   if (!webhookUrl) {
@@ -59,10 +63,14 @@ async function testSlack(config: Record<string, unknown>): Promise<TestResult> {
     const body = await res.text();
     return { success: false, message: `Slack returned ${res.status}: ${body}` };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { success: false, message: 'Slack webhook timed out after 10 seconds' };
-    }
-    return { success: false, message: `Slack error: ${(err as Error).message}` };
+    return {
+      success: false,
+      message: classifyProviderError(
+        err,
+        'Slack webhook timed out after 10 seconds',
+        'Slack error'
+      ),
+    };
   }
 }
 
@@ -87,10 +95,14 @@ async function testTeams(config: Record<string, unknown>): Promise<TestResult> {
     const body = await res.text();
     return { success: false, message: `Teams returned ${res.status}: ${body}` };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { success: false, message: 'Teams webhook timed out after 10 seconds' };
-    }
-    return { success: false, message: `Teams error: ${(err as Error).message}` };
+    return {
+      success: false,
+      message: classifyProviderError(
+        err,
+        'Teams webhook timed out after 10 seconds',
+        'Teams error'
+      ),
+    };
   }
 }
 
@@ -117,10 +129,14 @@ async function testWebhook(config: Record<string, unknown>): Promise<TestResult>
     const body = await res.text();
     return { success: false, message: `Webhook returned ${res.status}: ${body}` };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { success: false, message: 'Webhook timed out after 10 seconds' };
-    }
-    return { success: false, message: `Webhook error: ${(err as Error).message}` };
+    return {
+      success: false,
+      message: classifyProviderError(
+        err,
+        'Webhook timed out after 10 seconds',
+        'Webhook error'
+      ),
+    };
   }
 }
 
@@ -148,10 +164,14 @@ async function testZapier(config: Record<string, unknown>): Promise<TestResult> 
     const body = await res.text();
     return { success: false, message: `Zapier returned ${res.status}: ${body}` };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { success: false, message: 'Zapier webhook timed out after 10 seconds' };
-    }
-    return { success: false, message: `Zapier error: ${(err as Error).message}` };
+    return {
+      success: false,
+      message: classifyProviderError(
+        err,
+        'Zapier webhook timed out after 10 seconds',
+        'Zapier error'
+      ),
+    };
   }
 }
 
@@ -184,10 +204,14 @@ async function testLinkedIn(config: Record<string, unknown>): Promise<TestResult
     const body = await res.text();
     return { success: false, message: `LinkedIn returned ${res.status}: ${body}` };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { success: false, message: 'LinkedIn API timed out after 10 seconds' };
-    }
-    return { success: false, message: `LinkedIn error: ${(err as Error).message}` };
+    return {
+      success: false,
+      message: classifyProviderError(
+        err,
+        'LinkedIn API timed out after 10 seconds',
+        'LinkedIn error'
+      ),
+    };
   }
 }
 
@@ -222,10 +246,14 @@ async function testClearbit(config: Record<string, unknown>): Promise<TestResult
     const body = await res.text();
     return { success: false, message: `Clearbit returned ${res.status}: ${body}` };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { success: false, message: 'Clearbit API timed out after 10 seconds' };
-    }
-    return { success: false, message: `Clearbit error: ${(err as Error).message}` };
+    return {
+      success: false,
+      message: classifyProviderError(
+        err,
+        'Clearbit API timed out after 10 seconds',
+        'Clearbit error'
+      ),
+    };
   }
 }
 
@@ -256,10 +284,14 @@ async function testGoogleCalendar(config: Record<string, unknown>): Promise<Test
     const body = await res.text();
     return { success: false, message: `Google Calendar returned ${res.status}: ${body}` };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { success: false, message: 'Google Calendar API timed out after 10 seconds' };
-    }
-    return { success: false, message: `Google Calendar error: ${(err as Error).message}` };
+    return {
+      success: false,
+      message: classifyProviderError(
+        err,
+        'Google Calendar API timed out after 10 seconds',
+        'Google Calendar error'
+      ),
+    };
   }
 }
 
@@ -287,15 +319,15 @@ async function testCalendly(config: Record<string, unknown>): Promise<TestResult
     const body = await res.text();
     return { success: false, message: `Calendly returned ${res.status}: ${body}` };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { success: false, message: 'Calendly API timed out after 10 seconds' };
-    }
-    return { success: false, message: `Calendly error: ${(err as Error).message}` };
+    return {
+      success: false,
+      message: classifyProviderError(
+        err,
+        'Calendly API timed out after 10 seconds',
+        'Calendly error'
+      ),
+    };
   }
-}
-
-function unsupportedProvider(provider: string): TestResult {
-  return { success: false, message: `Provider "${provider}" not yet supported for testing` };
 }
 
 // ─── Main Handler ───────────────────────────────────────────────────────────
@@ -306,17 +338,19 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return json({ error: 'Method not allowed' }, 405);
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const { SUPABASE_URL: supabaseUrl, SUPABASE_ANON_KEY: supabaseAnonKey } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_ANON_KEY',
+    ] as const);
 
     // ── Auth ──────────────────────────────────────────────────────────────
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return json({ error: 'Unauthorized' }, 401);
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -328,14 +362,21 @@ Deno.serve(async (req: Request) => {
       error: authError,
     } = await userClient.auth.getUser();
     if (authError || !user) {
-      return json({ error: 'Unauthorized' }, 401);
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     // ── Parse body ────────────────────────────────────────────────────────
-    const { integrationId } = await req.json();
-    if (!integrationId || typeof integrationId !== 'string') {
-      return json({ error: 'Missing or invalid integrationId' }, 400);
+    const parsedBody = parseIntegrationId(await req.json().catch(() => null));
+    if ('error' in parsedBody) {
+      return json(
+        {
+          error: parsedBody.error,
+          code: parsedBody.code,
+        },
+        parsedBody.status
+      );
     }
+    const { integrationId } = parsedBody;
 
     // ── Fetch integration record (RLS scoped to user) ─────────────────────
     const { data: integration, error: fetchError } = await userClient
@@ -345,10 +386,10 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (fetchError || !integration) {
-      return json({ error: 'Integration not found' }, 404);
+      return json({ error: 'Integration not found', code: 'INTEGRATION_NOT_FOUND' }, 404);
     }
 
-    const provider = integration.provider as string;
+    const provider = normalizeProvider(integration.provider);
     const config = (integration.config ?? {}) as Record<string, unknown>;
 
     // ── Test connection based on provider ─────────────────────────────────
@@ -387,36 +428,25 @@ Deno.serve(async (req: Request) => {
       case 'salesforce':
       case 'pipedrive':
       default:
-        result = unsupportedProvider(provider);
+        result = unsupportedProviderResult(provider);
         break;
     }
 
     // ── Update integration status in DB ───────────────────────────────────
-    if (result.success) {
-      await userClient
-        .from('integrations')
-        .update({
-          status: 'active',
-          error_message: null,
-          last_sync_at: new Date().toISOString(),
-        })
-        .eq('id', integrationId);
-    } else {
-      await userClient
-        .from('integrations')
-        .update({
-          status: 'error',
-          error_message: result.message,
-        })
-        .eq('id', integrationId);
-    }
+    await userClient
+      .from('integrations')
+      .update(buildIntegrationStatusPatch(result))
+      .eq('id', integrationId);
 
     // ── Response (matches what the store reads) ───────────────────────────
     if (result.success) {
       return json({ success: true, message: result.message });
     }
     return json({ success: false, error: result.message, message: result.message });
-  } catch {
-    return json({ error: 'Internal error' }, 500);
+  } catch (error) {
+    if (isMissingEnvError(error)) {
+      return json({ error: 'Server configuration error', code: 'MISSING_ENV', missing: error.keys }, 500);
+    }
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

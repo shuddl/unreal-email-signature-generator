@@ -1,4 +1,5 @@
 import qrcode from 'qrcode-generator';
+import type { ReactNode } from 'react';
 
 interface QrConfig {
   data: string;
@@ -8,7 +9,7 @@ interface QrConfig {
   errorCorrection: string;
 }
 
-export function createQrJsx(config: QrConfig): { jsx: React.ReactElement; width: number; height: number } {
+export function createQrJsx(config: QrConfig): { jsx: ReactNode; width: number; height: number } {
   const {
     data,
     size = 200,
@@ -17,9 +18,11 @@ export function createQrJsx(config: QrConfig): { jsx: React.ReactElement; width:
     errorCorrection = 'M',
   } = config;
 
-  const ecLevel = (['L', 'M', 'Q', 'H'].includes(errorCorrection)
-    ? errorCorrection
-    : 'M') as 'L' | 'M' | 'Q' | 'H';
+  const ecLevel = (['L', 'M', 'Q', 'H'].includes(errorCorrection) ? errorCorrection : 'M') as
+    | 'L'
+    | 'M'
+    | 'Q'
+    | 'H';
 
   const qr = qrcode(0, ecLevel);
   qr.addData(data);
@@ -29,12 +32,10 @@ export function createQrJsx(config: QrConfig): { jsx: React.ReactElement; width:
   const cellSize = Math.floor(size / (moduleCount + 4)); // +4 for quiet zone
   const padding = cellSize * 2;
   const totalSize = moduleCount * cellSize;
-  const imgSize = totalSize + padding * 2;
 
-  // Build array of dark cells for rendering
-  const cells: React.ReactElement[] = [];
-  for (let row = 0; row < moduleCount; row++) {
-    for (let col = 0; col < moduleCount; col++) {
+  const cells: ReactNode[] = [];
+  for (let row = 0; row < moduleCount; row += 1) {
+    for (let col = 0; col < moduleCount; col += 1) {
       if (qr.isDark(row, col)) {
         cells.push(
           <div
@@ -52,6 +53,8 @@ export function createQrJsx(config: QrConfig): { jsx: React.ReactElement; width:
       }
     }
   }
+
+  const imgSize = totalSize + padding * 2;
 
   const jsx = (
     <div

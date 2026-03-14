@@ -1,5 +1,7 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+
+const mockPush = jest.fn();
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -50,7 +52,7 @@ jest.mock('../../lib/stores/notifications', () => {
 });
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({ back: jest.fn(), push: mockPush }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -64,9 +66,39 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-import NotificationsScreen from '../../app/notifications/index';
+const NotificationsScreen = require('../../app/notifications/index').default;
 
 describe('NotificationsScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    const { useNotificationStore } = require('../../lib/stores/notifications');
+    useNotificationStore.setState({
+      notifications: [
+        {
+          id: 'n-1',
+          type: 'low_ctr',
+          title: 'Low CTR Alert',
+          body: 'Banner performance below threshold',
+          actionUrl: '/banners',
+          isRead: false,
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'n-2',
+          type: 'system',
+          title: 'System Update',
+          body: null,
+          actionUrl: null,
+          isRead: true,
+          createdAt: new Date(Date.now() - 3600000).toISOString(),
+        },
+      ],
+      unreadCount: 1,
+      isLoading: false,
+      error: null,
+    });
+  });
+
   it('renders the header with NOTIFICATIONS title', () => {
     const { getByText } = render(<NotificationsScreen />);
     expect(getByText('NOTIFICATIONS')).toBeTruthy();
@@ -93,5 +125,36 @@ describe('NotificationsScreen', () => {
   it('renders CLEAR ALL action button in header', () => {
     const { getByText } = render(<NotificationsScreen />);
     expect(getByText('CLEAR ALL')).toBeTruthy();
+  });
+
+  it('renders a loading state when notifications are fetching', () => {
+    const { useNotificationStore } = require('../../lib/stores/notifications');
+    useNotificationStore.setState({ notifications: [], isLoading: true, error: null });
+
+    const { getByText } = render(<NotificationsScreen />);
+    expect(getByText('LOADING NOTIFICATIONS...')).toBeTruthy();
+  });
+
+  it('renders a retryable route-level error state when notifications fail to load', () => {
+    const { useNotificationStore } = require('../../lib/stores/notifications');
+    const loadNotifications = jest.fn();
+    useNotificationStore.setState({ notifications: [], isLoading: false, error: 'Load failed', loadNotifications });
+
+    const { getByText } = render(<NotificationsScreen />);
+    expect(getByText('Notifications failed to load')).toBeTruthy();
+    fireEvent.press(getByText('RETRY NOTIFICATIONS'));
+
+    expect(loadNotifications).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders an actionable empty state when there are no notifications', () => {
+    const { useNotificationStore } = require('../../lib/stores/notifications');
+    useNotificationStore.setState({ notifications: [], isLoading: false, error: null });
+
+    const { getByText } = render(<NotificationsScreen />);
+    expect(getByText('No notifications right now')).toBeTruthy();
+    fireEvent.press(getByText('OPEN AUTOMATIONS'));
+
+    expect(mockPush).toHaveBeenCalledWith('/automations');
   });
 });

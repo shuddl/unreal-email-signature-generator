@@ -1,5 +1,14 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { colors as designColors } from '../../lib/constants/design';
+
+const mockLoadProfile = jest.fn().mockResolvedValue(undefined);
+const mockAgentProfileState = {
+  profile: null,
+  isLoading: false,
+  error: null as string | null,
+};
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -19,10 +28,16 @@ jest.mock('../../lib/stores/agent-profile', () => {
   const { create } = require('zustand');
   return {
     useAgentProfileStore: create(() => ({
-      profile: null,
-      isLoading: false,
-      error: null,
-      loadProfile: jest.fn().mockResolvedValue(undefined),
+      get profile() {
+        return mockAgentProfileState.profile;
+      },
+      get isLoading() {
+        return mockAgentProfileState.isLoading;
+      },
+      get error() {
+        return mockAgentProfileState.error;
+      },
+      loadProfile: mockLoadProfile,
       saveProfile: jest.fn().mockResolvedValue(undefined),
     })),
   };
@@ -69,29 +84,68 @@ jest.mock('../../components/ui', () => {
   };
 });
 
-import AgentSetupScreen from '../../app/agent/index';
+const AgentSetupScreen = require('../../app/agent/index').default;
 
 describe('AgentSetupScreen', () => {
-  it('renders without crashing', () => {
-    const { toJSON } = render(<AgentSetupScreen />);
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockAgentProfileState.profile = null;
+    mockAgentProfileState.isLoading = false;
+    mockAgentProfileState.error = null;
+  });
+
+  async function renderScreen() {
+    const screen = render(<AgentSetupScreen />);
+    await waitFor(() => expect(screen.getByText("What's your role?")).toBeTruthy());
+    return screen;
+  }
+
+  it('renders without crashing', async () => {
+    const { toJSON } = await renderScreen();
     expect(toJSON()).toBeTruthy();
   });
 
   it('shows role selection step text', async () => {
-    const { getByText } = render(<AgentSetupScreen />);
-    await waitFor(() => expect(getByText("What's your role?")).toBeTruthy());
+    const { getByText } = await renderScreen();
+    expect(getByText("What's your role?")).toBeTruthy();
   });
 
   it('shows role options', async () => {
-    const { getByText } = render(<AgentSetupScreen />);
-    await waitFor(() => expect(getByText('Founder')).toBeTruthy());
+    const { getByText } = await renderScreen();
+    expect(getByText('Founder')).toBeTruthy();
     expect(getByText('Coach')).toBeTruthy();
   });
 
   it('renders step subtitle', async () => {
-    const { getByText } = render(<AgentSetupScreen />);
-    await waitFor(() =>
-      expect(getByText('Pick the mode that fits your business')).toBeTruthy()
-    );
+    const { getByText } = await renderScreen();
+    expect(getByText('Pick the mode that fits your business')).toBeTruthy();
+  });
+
+  it('uses canonical selection-card styling on the setup step', async () => {
+    const screen = await renderScreen();
+
+    const founderCard = screen.getByTestId('agent-setup-role-founder');
+    const coachCard = screen.getByTestId('agent-setup-role-coach');
+    const founderStyle = StyleSheet.flatten(founderCard.props.style);
+    const coachStyle = StyleSheet.flatten(coachCard.props.style);
+
+    expect(founderStyle.backgroundColor).toBe(designColors.coralMuted);
+    expect(founderStyle.borderRadius).toBe(0);
+    expect(founderStyle.minHeight).toBe(44);
+
+    expect(coachStyle.backgroundColor).toBe(designColors.surface);
+    expect(coachStyle.borderRadius).toBe(0);
+    expect(coachStyle.minHeight).toBe(44);
+  });
+
+  it('renders a retryable route-level error state when agent setup fails to load', async () => {
+    mockAgentProfileState.error = 'Load failed';
+
+    const screen = render(<AgentSetupScreen />);
+
+    await waitFor(() => expect(screen.getByText('Agent setup failed to load')).toBeTruthy());
+    fireEvent.press(screen.getByText('Retry agent setup'));
+
+    expect(mockLoadProfile).toHaveBeenCalledTimes(2);
   });
 });

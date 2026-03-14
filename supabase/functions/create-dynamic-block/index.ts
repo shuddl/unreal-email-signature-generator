@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -132,6 +133,13 @@ const DEFAULT_CACHE_TTL: Record<BlockType, number> = {
   countdown: 60, // Countdowns change frequently — 1 minute
 };
 
+function json(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+  });
+}
+
 // --- Main handler ---
 
 Deno.serve(async (req: Request) => {
@@ -140,22 +148,18 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const { SUPABASE_URL: supabaseUrl, SUPABASE_ANON_KEY: supabaseAnonKey } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_ANON_KEY',
+    ] as const);
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -167,13 +171,13 @@ Deno.serve(async (req: Request) => {
       error: authError,
     } = await userClient.auth.getUser();
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return json({ error: 'Invalid request body', code: 'INVALID_BODY' }, 400);
+    }
 
     // Normalize: accept both camelCase and snake_case payloads
     const block_type = body.block_type ?? body.blockType;
@@ -183,40 +187,29 @@ Deno.serve(async (req: Request) => {
 
     // Validate block_type
     if (!block_type || !(VALID_BLOCK_TYPES as readonly string[]).includes(block_type)) {
-      return new Response(
-        JSON.stringify({
-          error: `block_type must be one of: ${VALID_BLOCK_TYPES.join(', ')}`,
-        }),
+      return json(
         {
-          status: 400,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+          error: `block_type must be one of: ${VALID_BLOCK_TYPES.join(', ')}`,
+          code: 'INVALID_BLOCK_TYPE',
         },
+        400
       );
     }
 
     // Validate config object
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
-      return new Response(JSON.stringify({ error: 'config must be a JSON object' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'config must be a JSON object', code: 'INVALID_CONFIG' }, 400);
     }
 
     const configError = validateConfig(block_type as BlockType, config);
     if (configError) {
-      return new Response(JSON.stringify({ error: configError }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: configError, code: 'INVALID_CONFIG' }, 400);
     }
 
     // Validate optional signature_id (UUID format)
     if (signature_id != null && typeof signature_id === 'string') {
       if (!UUID_RE.test(signature_id)) {
-        return new Response(JSON.stringify({ error: 'Invalid signature_id' }), {
-          status: 400,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders },
-        });
+        return json({ error: 'Invalid signature_id', code: 'INVALID_SIGNATURE_ID' }, 400);
       }
     }
 
@@ -224,12 +217,9 @@ Deno.serve(async (req: Request) => {
     let resolvedTtl = DEFAULT_CACHE_TTL[block_type as BlockType];
     if (cache_ttl != null) {
       if (typeof cache_ttl !== 'number' || !Number.isInteger(cache_ttl) || cache_ttl < 0) {
-        return new Response(
-          JSON.stringify({ error: 'cache_ttl must be a non-negative integer' }),
-          {
-            status: 400,
-            headers: { 'Content-Type': 'application/json', ...corsHeaders },
-          },
+        return json(
+          { error: 'cache_ttl must be a non-negative integer', code: 'INVALID_CACHE_TTL' },
+          400
         );
       }
       resolvedTtl = cache_ttl;
@@ -249,24 +239,25 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (insertError || !block) {
-      return new Response(
-        JSON.stringify({ error: insertError?.message ?? 'Failed to create dynamic block' }),
-        {
-          status: 500,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders },
-        },
+      return json(
+        { error: 'Failed to create dynamic block', code: 'DYNAMIC_BLOCK_CREATE_FAILED' },
+        500
       );
     }
 
-    return new Response(JSON.stringify(block), {
-      status: 201,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json(block as Record<string, unknown>, 201);
   } catch (err) {
+    if (isMissingEnvError(err)) {
+      return json(
+        {
+          error: 'Server configuration error',
+          code: 'MISSING_ENV',
+          missing: err.keys,
+        },
+        500
+      );
+    }
     console.error('create-dynamic-block error:', err);
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

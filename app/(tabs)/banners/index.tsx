@@ -21,7 +21,7 @@ import { Text } from '../../../components/ui/Text';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { colors, spacing, type as typeStyles } from '../../../lib/constants/design';
+import { colors, spacing } from '../../../lib/constants/design';
 import type { BannerRecord, BannerCopyVariant, BannerCopyStyle } from '../../../lib/types/banner';
 import { COPY_STYLES } from '../../../lib/types/banner';
 
@@ -221,6 +221,39 @@ interface BannerCardProps {
   onCopyPress: (banner: BannerRecord) => void;
 }
 
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.centered}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
+      </View>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
+      <View style={styles.routeStateActionWrap}>
+        <Button label={actionLabel} onPress={onAction} mode="primary" />
+      </View>
+    </View>
+  );
+}
+
 function BannerCard({ item, onPress, onLongPress, onCopyPress }: BannerCardProps) {
   const hasCopy = !!(item.copyHeadline || item.copySubtext || item.copyCta);
 
@@ -342,7 +375,7 @@ export default function BannersScreen() {
         <Divider />
         <View style={styles.centered}>
           <Text variant="caption" color={colors.fgSecondary}>
-            LOADING...
+            LOADING BANNERS...
           </Text>
         </View>
       </SafeAreaView>
@@ -354,11 +387,15 @@ export default function BannersScreen() {
       <SafeAreaView style={styles.container} edges={['top']}>
         <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
         <Divider />
-        <View style={styles.centered}>
-          <Text variant="body" color={colors.coral}>
-            {error}
-          </Text>
-        </View>
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Banners failed to load"
+          body="We could not restore your saved banners and AI copy variants. Retry before editing or assigning campaign creative."
+          actionLabel="RETRY BANNERS"
+          onAction={() => {
+            void loadBanners();
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -422,6 +459,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.lg,
+    gap: spacing.md,
+  },
+  routeStateBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  routeStateTitle: {
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    alignSelf: 'stretch',
+    maxWidth: 320,
   },
   list: {
     paddingBottom: spacing.xxl,

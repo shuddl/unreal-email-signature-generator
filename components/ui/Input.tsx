@@ -1,5 +1,5 @@
 import { View, TextInput, Text, StyleSheet, TextInputProps } from 'react-native';
-import { colors, type, spacing } from '../../lib/constants/design';
+import { colors, radius, type, spacing } from '../../lib/constants/design';
 
 interface Props extends TextInputProps {
   label: string;
@@ -31,7 +31,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.bg,
+    borderRadius: radius.none,
   },
-  inputError: { borderBottomColor: colors.coral },
+  inputError: { borderColor: colors.coral },
   error: { ...type.caption, color: colors.coral },
 });

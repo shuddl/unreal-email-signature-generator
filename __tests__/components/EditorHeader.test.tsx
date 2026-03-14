@@ -1,11 +1,11 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
+import { EditorHeader } from '../../lib/components/editor/EditorHeader';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn() }),
 }));
-
-import { EditorHeader } from '../../lib/components/editor/EditorHeader';
 
 describe('EditorHeader', () => {
   const defaultProps = {
@@ -44,5 +44,14 @@ describe('EditorHeader', () => {
     const { getByLabelText } = render(<EditorHeader {...defaultProps} isDirty={false} />);
     const saveButton = getByLabelText('Save');
     expect(saveButton.props.disabled || saveButton.props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('keeps action buttons at the 44pt touch target minimum', () => {
+    const { getByLabelText } = render(<EditorHeader {...defaultProps} />);
+    const copyButton = getByLabelText('Copy');
+    const style = StyleSheet.flatten(copyButton.props.style);
+
+    expect(style.width).toBe(44);
+    expect(style.height).toBe(44);
   });
 });

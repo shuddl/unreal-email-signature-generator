@@ -1,31 +1,55 @@
-import { useEffect, useCallback, useState } from 'react';
-import { View, FlatList, StyleSheet, Alert, TouchableOpacity, ActivityIndicator, Text } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { View, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVersionStore } from '../../../lib/stores/versions';
-import { spacing, borderRadius } from '../../../lib/constants/theme';
 import type { VersionRecord } from '../../../lib/types/template';
-
-const C = {
-  bg: '#080810',
-  surface: '#0F0F18',
-  card: '#12121E',
-  border: '#2A2A4A',
-  text: '#F0F0FF',
-  textMuted: '#8888AA',
-  error: '#FF4D6A',
-  primary: '#7C3AED',
-  white: '#FFFFFF',
-} as const;
+import { Button, Card, EmptyState, ScreenHeader, Text } from '../../../components/ui';
+import { colors, spacing } from '../../../lib/constants/design';
 
 function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString(undefined, {
+  const date = new Date(iso);
+  return date.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+function VersionListItem({
+  version,
+  restoringId,
+  onRestore,
+}: {
+  version: VersionRecord;
+  restoringId: string | null;
+  onRestore: (version: VersionRecord) => void;
+}) {
+  const isRestoring = restoringId === version.id;
+  return (
+    <Card padding={spacing.md}>
+      <View style={styles.itemTop}>
+        <Text variant="title">V{version.version}</Text>
+        <Button
+          label={isRestoring ? 'RESTORING...' : 'RESTORE'}
+          mode="ghost"
+          fullWidth={false}
+          onPress={() => onRestore(version)}
+          disabled={restoringId !== null}
+        />
+      </View>
+      <Text variant="caption" color={colors.fgSecondary}>
+        {formatDate(version.createdAt).toUpperCase()}
+      </Text>
+      {version.changeSummary ? (
+        <Text variant="body" color={colors.fgSecondary} style={styles.summary}>
+          {version.changeSummary}
+        </Text>
+      ) : null}
+    </Card>
+  );
 }
 
 export default function VersionHistoryScreen() {
@@ -38,184 +62,178 @@ export default function VersionHistoryScreen() {
   const loadVersions = useVersionStore((s) => s.loadVersions);
   const rollbackToVersion = useVersionStore((s) => s.rollbackToVersion);
 
-  const [restoring, setRestoring] = useState<string | null>(null);
-  const [snackMessage, setSnackMessage] = useState('');
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (id) loadVersions(id);
+    if (!id) return;
+    loadVersions(id);
+  }, [id, loadVersions]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 2600);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const handleRetry = useCallback(async () => {
+    if (!id) return;
+    await loadVersions(id);
   }, [id, loadVersions]);
 
   const handleRestore = useCallback(
     (version: VersionRecord) => {
+      if (!id || restoringId) return;
+
       Alert.alert(
         'Restore Version',
-        `Restore to v${version.version}? This creates a new version with the old config.`,
+        `Restore to v${version.version}? This creates a new latest version.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Restore',
             onPress: async () => {
               if (!id) return;
-              setRestoring(version.id);
+              setRestoringId(version.id);
               try {
                 await rollbackToVersion(id, version.id);
                 await loadVersions(id);
-                setSnackMessage(`Restored to v${version.version}`);
+                setNotice(`RESTORED TO V${version.version}.`);
               } catch {
-                setSnackMessage('Failed to restore version');
+                setNotice('FAILED TO RESTORE VERSION.');
+              } finally {
+                setRestoringId(null);
               }
-              setRestoring(null);
             },
           },
         ]
       );
     },
-    [id, rollbackToVersion, loadVersions]
+    [id, restoringId, rollbackToVersion, loadVersions]
   );
 
-  const renderItem = useCallback(
-    ({ item }: { item: VersionRecord }) => (
-      <View style={styles.card}>
-        <View style={styles.cardContent}>
-          <View style={styles.cardInfo}>
-            <Text style={styles.versionTitle}>v{item.version}</Text>
-            <Text style={styles.versionDate}>{formatDate(item.createdAt)}</Text>
-            {item.changeSummary ? (
-              <Text style={styles.versionSummary}>{item.changeSummary}</Text>
-            ) : null}
-          </View>
-          <TouchableOpacity
-            style={[styles.restoreBtn, restoring !== null && styles.restoreBtnDisabled]}
-            onPress={() => handleRestore(item)}
-            disabled={restoring !== null}
-            accessibilityLabel={`Restore version ${item.version}`}
-          >
-            {restoring === item.id ? (
-              <ActivityIndicator size="small" color={C.primary} />
-            ) : (
-              <Text style={styles.restoreBtnText}>Restore</Text>
-            )}
-          </TouchableOpacity>
+  if (!id) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="VERSION HISTORY" showBack />
+        <View style={styles.centered}>
+          <Text variant="body" color={colors.coral} style={styles.centerText}>
+            INVALID SIGNATURE ROUTE.
+          </Text>
+          <Button
+            label="BACK TO SIGNATURES"
+            mode="ghost"
+            onPress={() => router.replace('/signatures')}
+          />
         </View>
-      </View>
-    ),
-    [handleRestore, restoring]
-  );
+      </SafeAreaView>
+    );
+  }
+
+  if (isLoading && versions.length === 0) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="VERSION HISTORY" showBack />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.coral} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && versions.length === 0) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="VERSION HISTORY" showBack />
+        <View style={styles.centered}>
+          <Text variant="body" color={colors.coral} style={styles.centerText}>
+            {error.toUpperCase()}
+          </Text>
+          <Button label="RETRY" mode="ghost" onPress={handleRetry} />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
-          <Text style={styles.backText}>{'<'} Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Version History</Text>
-        <View style={styles.backBtn} />
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScreenHeader title="VERSION HISTORY" showBack />
 
-      {isLoading && versions.length === 0 ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={C.primary} />
-        </View>
-      ) : error ? (
-        <View style={styles.centered}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : versions.length === 0 ? (
-        <View style={styles.centered}>
-          <Text style={styles.emptyText}>
-            No version history yet. Versions are saved each time you edit.
+      {notice ? (
+        <View style={styles.notice}>
+          <Text variant="caption" color={colors.coral}>
+            {notice}
           </Text>
         </View>
+      ) : null}
+
+      {error && versions.length > 0 ? (
+        <View style={styles.notice}>
+          <Text variant="caption" color={colors.coral}>
+            {error.toUpperCase()}
+          </Text>
+        </View>
+      ) : null}
+
+      {versions.length === 0 ? (
+        <EmptyState
+          message={'NO VERSION\nHISTORY.'}
+          actionLabel="REFRESH"
+          onAction={handleRetry}
+        />
       ) : (
         <FlatList
           data={versions}
           keyExtractor={(item) => item.id}
-          renderItem={renderItem}
           contentContainerStyle={styles.list}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          renderItem={({ item }) => (
+            <VersionListItem
+              version={item}
+              restoringId={restoringId}
+              onRestore={handleRestore}
+            />
+          )}
         />
       )}
-
-      {snackMessage ? (
-        <View style={styles.snackbar}>
-          <Text style={styles.snackbarText}>{snackMessage}</Text>
-          <TouchableOpacity onPress={() => setSnackMessage('')}>
-            <Text style={styles.snackbarDismiss}>✕</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.md,
-    backgroundColor: C.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.bg,
   },
-  backBtn: { width: 60 },
-  backText: { color: C.primary, fontSize: 15 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: C.text },
   centered: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
     padding: spacing.lg,
   },
-  errorText: { color: C.error, fontSize: 15, textAlign: 'center' },
-  emptyText: { color: C.textMuted, fontSize: 15, textAlign: 'center', lineHeight: 22 },
-  list: { padding: spacing.md },
-  card: {
-    backgroundColor: C.card,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: C.border,
-    marginBottom: spacing.sm,
+  centerText: {
+    textAlign: 'center',
   },
-  cardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  list: {
     padding: spacing.md,
+    paddingBottom: spacing.xxl,
   },
-  cardInfo: { flex: 1, marginRight: spacing.md },
-  versionTitle: { fontSize: 15, fontWeight: '600', color: C.text },
-  versionDate: { fontSize: 12, color: C.textMuted, marginTop: 2 },
-  versionSummary: { fontSize: 13, color: C.text, marginTop: spacing.xs },
-  restoreBtn: {
-    borderWidth: 1,
-    borderColor: C.primary,
-    borderRadius: borderRadius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    minWidth: 72,
-    alignItems: 'center',
+  separator: {
+    height: spacing.sm,
   },
-  restoreBtnDisabled: { opacity: 0.4 },
-  restoreBtnText: { color: C.primary, fontSize: 13, fontWeight: '600' },
-  snackbar: {
-    position: 'absolute',
-    bottom: spacing.lg,
-    left: spacing.md,
-    right: spacing.md,
-    backgroundColor: C.surface,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: C.border,
+  itemTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
   },
-  snackbarText: { color: C.text, fontSize: 14, flex: 1 },
-  snackbarDismiss: { color: C.primary, fontSize: 16, marginLeft: spacing.sm },
+  summary: {
+    marginTop: spacing.sm,
+  },
+  notice: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+  },
 });

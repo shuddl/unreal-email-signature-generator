@@ -1,4 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  buildInsertIntegrationConfig,
+  buildUpdatedIntegrationConfig,
+  parseOAuthRequestBody,
+  type OAuthTokens,
+} from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
@@ -35,12 +42,10 @@ interface HubSpotTokenResponse {
 async function exchangeHubSpotCode(
   code: string,
 ): Promise<{ accessToken: string; refreshToken: string; expiresAt: string }> {
-  const clientId = Deno.env.get('HUBSPOT_CLIENT_ID');
-  const clientSecret = Deno.env.get('HUBSPOT_CLIENT_SECRET');
-
-  if (!clientId || !clientSecret) {
-    throw new Error('HubSpot OAuth credentials not configured');
-  }
+  const { HUBSPOT_CLIENT_ID: clientId, HUBSPOT_CLIENT_SECRET: clientSecret } = getRequiredEnv([
+    'HUBSPOT_CLIENT_ID',
+    'HUBSPOT_CLIENT_SECRET',
+  ] as const);
 
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
@@ -85,12 +90,10 @@ interface SalesforceTokenResponse {
 async function exchangeSalesforceCode(
   code: string,
 ): Promise<{ accessToken: string; refreshToken: string; expiresAt: string; instanceUrl: string }> {
-  const clientId = Deno.env.get('SALESFORCE_CLIENT_ID');
-  const clientSecret = Deno.env.get('SALESFORCE_CLIENT_SECRET');
-
-  if (!clientId || !clientSecret) {
-    throw new Error('Salesforce OAuth credentials not configured');
-  }
+  const { SALESFORCE_CLIENT_ID: clientId, SALESFORCE_CLIENT_SECRET: clientSecret } = getRequiredEnv([
+    'SALESFORCE_CLIENT_ID',
+    'SALESFORCE_CLIENT_SECRET',
+  ] as const);
 
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
@@ -137,12 +140,10 @@ interface GoogleTokenResponse {
 async function exchangeGoogleCalendarCode(
   code: string,
 ): Promise<{ accessToken: string; refreshToken: string; expiresAt: string }> {
-  const clientId = Deno.env.get('GOOGLE_CLIENT_ID');
-  const clientSecret = Deno.env.get('GOOGLE_CLIENT_SECRET');
-
-  if (!clientId || !clientSecret) {
-    throw new Error('Google OAuth credentials not configured');
-  }
+  const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = getRequiredEnv([
+    'GOOGLE_CLIENT_ID',
+    'GOOGLE_CLIENT_SECRET',
+  ] as const);
 
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
@@ -189,18 +190,20 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return json({ error: 'Method not allowed' }, 405);
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const {
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_ANON_KEY: anonKey,
+      SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey,
+    } = getRequiredEnv(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'] as const);
 
     // ── Auth: verify the caller's JWT ──────────────────────────────────────
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return json({ error: 'Unauthorized' }, 401);
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     const userClient = createClient(supabaseUrl, anonKey, {
@@ -213,36 +216,29 @@ Deno.serve(async (req: Request) => {
     } = await userClient.auth.getUser();
 
     if (authError || !user) {
-      return json({ error: 'Unauthorized' }, 401);
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     // ── Parse request body ────────────────────────────────────────────────
-    const { provider, code, userId } = await req.json() as {
-      provider: string;
-      code: string;
-      userId: string;
-    };
-
-    if (!provider || !code || !userId) {
-      return json({ error: 'Missing required fields: provider, code, userId' }, 400);
+    const parsedBody = parseOAuthRequestBody(await req.json().catch(() => null));
+    if ('error' in parsedBody) {
+      return json(
+        {
+          error: parsedBody.error,
+          code: parsedBody.code,
+        },
+        parsedBody.status
+      );
     }
-
-    if (provider !== 'hubspot' && provider !== 'salesforce' && provider !== 'google_calendar') {
-      return json({ error: `Unsupported OAuth provider: ${provider}` }, 400);
-    }
+    const { provider, code, userId } = parsedBody;
 
     // Guard: userId in body must match authenticated user.
     if (userId !== user.id) {
-      return json({ error: 'User ID mismatch' }, 403);
+      return json({ error: 'User ID mismatch', code: 'USER_ID_MISMATCH' }, 403);
     }
 
     // ── Exchange code for tokens ──────────────────────────────────────────
-    let oauthTokens: {
-      accessToken: string;
-      refreshToken: string;
-      expiresAt: string;
-      instanceUrl?: string;
-    };
+    let oauthTokens: OAuthTokens;
 
     if (provider === 'hubspot') {
       oauthTokens = await exchangeHubSpotCode(code);
@@ -273,18 +269,7 @@ Deno.serve(async (req: Request) => {
 
     // Google Calendar stores tokens as CalendarConfig (accessToken/refreshToken/calendarId)
     // CRM providers store tokens inside oauthTokens nested object
-    const updatedConfig = provider === 'google_calendar'
-      ? {
-          accessToken: oauthTokens.accessToken,
-          refreshToken: oauthTokens.refreshToken,
-          expiresAt: oauthTokens.expiresAt,
-          calendarId: (existingConfig.calendarId as string | undefined) ?? 'primary',
-        }
-      : {
-          ...existingConfig,
-          oauthTokens,
-          ...(oauthTokens.instanceUrl ? { instanceUrl: oauthTokens.instanceUrl } : {}),
-        };
+    const updatedConfig = buildUpdatedIntegrationConfig(provider, existingConfig, oauthTokens);
 
     let integrationId: string;
 
@@ -296,15 +281,13 @@ Deno.serve(async (req: Request) => {
 
       if (updateError) {
         console.error(`[oauth-callback] update failed: ${updateError.message}`);
-        return json({ error: 'Failed to save integration' }, 500);
+        return json({ error: 'Failed to save integration', code: 'INTEGRATION_UPDATE_FAILED' }, 500);
       }
 
       integrationId = existing.id;
     } else {
       // Default config for new integrations
-      const insertConfig = provider === 'google_calendar'
-        ? updatedConfig
-        : { ...updatedConfig, syncEvents: ['open', 'click'] };
+      const insertConfig = buildInsertIntegrationConfig(provider, updatedConfig);
 
       const { data: inserted, error: insertError } = await adminClient
         .from('integrations')
@@ -319,7 +302,7 @@ Deno.serve(async (req: Request) => {
 
       if (insertError || !inserted) {
         console.error(`[oauth-callback] insert failed: ${insertError?.message}`);
-        return json({ error: 'Failed to create integration' }, 500);
+        return json({ error: 'Failed to create integration', code: 'INTEGRATION_CREATE_FAILED' }, 500);
       }
 
       integrationId = inserted.id;
@@ -331,7 +314,24 @@ Deno.serve(async (req: Request) => {
 
     return json({ success: true, integrationId });
   } catch (err) {
+    if (isMissingEnvError(err)) {
+      return json(
+        {
+          error: 'Server configuration error',
+          code: 'MISSING_ENV',
+          missing: err.keys,
+        },
+        500
+      );
+    }
+
     console.error(`[oauth-callback] unexpected error: ${(err as Error).message}`);
-    return json({ error: (err as Error).message ?? 'Internal error' }, 500);
+    return json(
+      {
+        error: 'Internal error',
+        code: 'INTERNAL_ERROR',
+      },
+      500
+    );
   }
 });

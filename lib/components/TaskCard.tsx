@@ -1,19 +1,7 @@
 import { FC } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, Pressable } from 'react-native';
+import { View, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import type { AgentTask, AgentTaskType } from '../stores/agent-tasks';
-import { spacing, borderRadius } from '../constants/theme';
-
-// ─── Color palette ─────────────────────────────────────────────────────────────
-
-const C = {
-  surfaceVariant: '#1A1A2E',
-  onSurface: '#F0F0FF',
-  onSurfaceVariant: '#8888AA',
-  textTertiary: '#555577',
-  tertiary: '#10B981',
-  error: '#FF4D6A',
-  primary: '#7C3AED',
-} as const;
+import { colors, radius, spacing, touchTarget, type } from '../constants/design';
 
 // ─── Type display config ───────────────────────────────────────────────────────
 
@@ -36,20 +24,20 @@ const TYPE_EMOJIS: Record<AgentTaskType, string> = {
 };
 
 const TYPE_ACCENT: Record<AgentTaskType, string> = {
-  signature_update: '#7C3AED',
-  campaign_draft: '#06B6D4',
-  variant_rollout: '#EC4899',
-  brief: '#A855F7',
-  experiment: '#F59E0B',
-  recommendation: '#10B981',
+  signature_update: colors.coral,
+  campaign_draft: colors.fg,
+  variant_rollout: colors.pink,
+  brief: colors.purple,
+  experiment: colors.warning,
+  recommendation: colors.success,
 };
 
 const PRIORITY_DOT: Record<number, string> = {
-  1: '#555577',
-  2: '#555577',
-  3: '#F59E0B',
-  4: '#F59E0B',
-  5: '#FF4D6A',
+  1: colors.fgTertiary,
+  2: colors.fgTertiary,
+  3: colors.warning,
+  4: colors.warning,
+  5: colors.coral,
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -58,22 +46,29 @@ export interface TaskCardProps {
   task: AgentTask;
   onApprove: (id: string) => void;
   onReject: (id: string) => void;
+  testID?: string;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export const TaskCard: FC<TaskCardProps> = ({ task, onApprove, onReject }) => {
+export const TaskCard: FC<TaskCardProps> = ({
+  task,
+  onApprove,
+  onReject,
+  testID = 'task-card',
+}) => {
   const isPending = task.status === 'pending';
   const isApproved = task.status === 'approved';
   const isRejected = task.status === 'rejected';
 
   const typeLabel = TYPE_LABELS[task.type] ?? task.type;
   const typeEmoji = TYPE_EMOJIS[task.type] ?? '•';
-  const accentColor = TYPE_ACCENT[task.type] ?? C.primary;
-  const priorityColor = PRIORITY_DOT[task.priority] ?? '#555577';
+  const accentColor = TYPE_ACCENT[task.type] ?? colors.coral;
+  const priorityColor = PRIORITY_DOT[task.priority] ?? colors.fgTertiary;
 
   return (
     <View
+      testID={testID}
       style={[
         styles.card,
         { borderLeftColor: accentColor },
@@ -90,8 +85,8 @@ export const TaskCard: FC<TaskCardProps> = ({ task, onApprove, onReject }) => {
       )}
       {isRejected && (
         <View style={styles.statusOverlay} pointerEvents="none">
-          <Text style={[styles.statusIcon, { color: C.error }]}>✕</Text>
-          <Text style={[styles.overlayText, { color: C.error }]}>Rejected</Text>
+          <Text style={[styles.statusIcon, { color: colors.coral }]}>✕</Text>
+          <Text style={[styles.overlayText, { color: colors.coral }]}>Rejected</Text>
         </View>
       )}
 
@@ -129,14 +124,14 @@ export const TaskCard: FC<TaskCardProps> = ({ task, onApprove, onReject }) => {
             onPress={() => onReject(task.id)}
             accessibilityLabel={`Reject task: ${task.title}`}
           >
-            <Text style={[styles.btnText, { color: C.error }]}>Reject</Text>
+            <Text style={[styles.btnText, { color: colors.coral }]}>Reject</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.approveBtn, { backgroundColor: C.tertiary }]}
+            style={[styles.approveBtn, { backgroundColor: colors.success }]}
             onPress={() => onApprove(task.id)}
             accessibilityLabel={`Approve task: ${task.title}`}
           >
-            <Text style={[styles.btnText, { color: '#FFFFFF' }]}>Approve</Text>
+            <Text style={[styles.btnText, { color: colors.white }]}>Approve</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -163,8 +158,8 @@ function formatTime(iso: string): string {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: C.surfaceVariant,
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     borderLeftWidth: 3,
     padding: spacing.md,
     gap: spacing.sm,
@@ -178,8 +173,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
-  statusIcon: { fontSize: 14, color: C.tertiary, fontWeight: '700' },
-  overlayText: { fontSize: 11, fontWeight: '600', color: C.tertiary },
+  statusIcon: { fontSize: 14, color: colors.success, fontWeight: '700' },
+  overlayText: { fontSize: 11, fontWeight: '600', color: colors.success },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -191,7 +186,7 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -199,24 +194,28 @@ const styles = StyleSheet.create({
   typeBadgeText: { fontSize: 11, fontWeight: '600' },
   priorityRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   priorityDot: { width: 7, height: 7, borderRadius: 3.5 },
-  priorityLabel: { fontSize: 11, color: C.onSurfaceVariant },
-  title: { fontSize: 14, fontWeight: '600', color: C.onSurface, lineHeight: 20 },
-  description: { fontSize: 13, color: C.onSurfaceVariant, lineHeight: 19 },
-  timestamp: { fontSize: 11, color: C.textTertiary },
+  priorityLabel: { ...type.caption, color: colors.fgSecondary },
+  title: { ...type.body, fontWeight: '600', color: colors.fg },
+  description: { ...type.body, color: colors.fgSecondary, lineHeight: 19 },
+  timestamp: { ...type.caption, color: colors.fgTertiary },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   rejectBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: C.error,
-    borderRadius: borderRadius.sm,
+    borderColor: colors.coral,
+    borderRadius: radius.sm,
     paddingVertical: spacing.sm,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   approveBtn: {
     flex: 1,
-    borderRadius: borderRadius.sm,
+    borderRadius: radius.sm,
     paddingVertical: spacing.sm,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
     alignItems: 'center',
   },
-  btnText: { fontSize: 13, fontWeight: '700' },
+  btnText: { ...type.body, fontWeight: '700' },
 });

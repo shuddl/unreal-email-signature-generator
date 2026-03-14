@@ -1,4 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  buildEnrichmentResult,
+  normalizeEnrichmentIntegrations,
+  parseRecipientEmail,
+  toCompanySize,
+  type EnrichmentFields,
+  type EnrichmentProvider,
+} from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,7 +24,7 @@ function json(body: Record<string, unknown>, status = 200) {
 
 interface EnrichmentResult {
   email: string;
-  provider: string;
+  provider: EnrichmentProvider;
   fullName?: string | null;
   title?: string | null;
   company?: string | null;
@@ -31,7 +40,7 @@ interface EnrichmentResult {
 async function enrichViaLinkedIn(
   email: string,
   apiKey: string,
-): Promise<Omit<EnrichmentResult, 'email' | 'provider' | 'enrichedAt'>> {
+): Promise<EnrichmentFields> {
   // LinkedIn People API — requires r_emailaddress + r_liteprofile scopes
   const res = await fetch(
     `https://api.linkedin.com/v2/people?q=email&email=${encodeURIComponent(email)}&projection=(id,firstName,lastName,headline,publicProfileUrl)`,
@@ -77,7 +86,7 @@ async function enrichViaLinkedIn(
 async function enrichViaClearbit(
   email: string,
   apiKey: string,
-): Promise<Omit<EnrichmentResult, 'email' | 'provider' | 'enrichedAt'>> {
+): Promise<EnrichmentFields> {
   const credentials = btoa(`${apiKey}:`);
   const res = await fetch(
     `https://person-stream.clearbit.com/v2/combined/find?email=${encodeURIComponent(email)}`,
@@ -108,23 +117,13 @@ async function enrichViaClearbit(
   const personData = data.person;
   const companyData = data.company;
 
-  const employees = companyData?.metrics?.employees;
-  let companySize: string | undefined;
-  if (employees) {
-    if (employees < 10) companySize = '1-10';
-    else if (employees < 50) companySize = '11-50';
-    else if (employees < 200) companySize = '51-200';
-    else if (employees < 1000) companySize = '201-1000';
-    else companySize = '1000+';
-  }
-
   return {
     fullName: personData?.name?.fullName ?? undefined,
     title: personData?.title ?? undefined,
     avatarUrl: personData?.avatar ?? undefined,
     company: companyData?.name ?? undefined,
     industry: companyData?.category?.industry ?? undefined,
-    companySize,
+    companySize: toCompanySize(companyData?.metrics?.employees),
     linkedinUrl: personData?.linkedin?.handle
       ? `https://www.linkedin.com/in/${personData.linkedin.handle}`
       : undefined,
@@ -135,59 +134,69 @@ async function enrichViaClearbit(
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (req.method !== 'POST') {
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
+  }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const { SUPABASE_URL: supabaseUrl, SUPABASE_ANON_KEY: supabaseAnonKey } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_ANON_KEY',
+    ] as const);
 
     const authHeader = req.headers.get('authorization');
-    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+    if (!authHeader) return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
 
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
     const { data: { user }, error: authError } = await userClient.auth.getUser();
-    if (authError || !user) return json({ error: 'Unauthorized' }, 401);
+    if (authError || !user) return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
 
-    const { recipientEmail } = await req.json() as { recipientEmail?: string };
-
-    if (!recipientEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
-      return json({ error: 'Invalid or missing recipientEmail' }, 400);
+    const parsedBody = parseRecipientEmail(await req.json().catch(() => null));
+    if ('error' in parsedBody) {
+      return json(
+        {
+          error: parsedBody.error,
+          code: parsedBody.code,
+        },
+        parsedBody.status
+      );
     }
+    const { recipientEmail } = parsedBody;
 
     // Fetch active enrichment integrations for this user
-    const { data: integrations } = await (userClient.from as any)('integrations')
+    const { data: integrations } = await userClient
+      .from('integrations')
       .select('id, provider, config')
       .eq('status', 'active')
       .in('provider', ['linkedin', 'clearbit']);
 
-    if (!integrations || integrations.length === 0) {
-      return json({ error: 'No active enrichment integrations' }, 404);
+    const activeIntegrations = normalizeEnrichmentIntegrations(integrations);
+    if (activeIntegrations.length === 0) {
+      return json(
+        {
+          error: 'No active enrichment integrations',
+          code: 'NO_ACTIVE_ENRICHMENT_INTEGRATIONS',
+        },
+        404
+      );
     }
 
     const results: EnrichmentResult[] = [];
 
-    for (const integration of integrations) {
-      const config = integration.config as { apiKey?: string; autoEnrich?: boolean };
-      if (!config.apiKey) continue;
-
+    for (const integration of activeIntegrations) {
       try {
-        let enriched: Omit<EnrichmentResult, 'email' | 'provider' | 'enrichedAt'> = {};
+        let enriched: EnrichmentFields = {};
 
         if (integration.provider === 'linkedin') {
-          enriched = await enrichViaLinkedIn(recipientEmail, config.apiKey);
+          enriched = await enrichViaLinkedIn(recipientEmail, integration.apiKey);
         } else if (integration.provider === 'clearbit') {
-          enriched = await enrichViaClearbit(recipientEmail, config.apiKey);
+          enriched = await enrichViaClearbit(recipientEmail, integration.apiKey);
         }
 
-        results.push({
-          email: recipientEmail,
-          provider: integration.provider,
-          enrichedAt: new Date().toISOString(),
-          ...enriched,
-        });
+        results.push(buildEnrichmentResult(recipientEmail, integration.provider, enriched));
       } catch (err) {
         console.error(`[enrich-contact] ${integration.provider} failed: ${(err as Error).message}`);
         // Continue to next provider
@@ -195,12 +204,21 @@ Deno.serve(async (req: Request) => {
     }
 
     if (results.length === 0) {
-      return json({ error: 'All enrichment providers failed or returned no data' }, 422);
+      return json(
+        {
+          error: 'All enrichment providers failed or returned no data',
+          code: 'ENRICHMENT_PROVIDERS_FAILED',
+        },
+        422
+      );
     }
 
     return json({ success: true, results });
   } catch (err) {
+    if (isMissingEnvError(err)) {
+      return json({ error: 'Server configuration error', code: 'MISSING_ENV', missing: err.keys }, 500);
+    }
     console.error(`[enrich-contact] error: ${(err as Error).message}`);
-    return json({ error: 'Internal error' }, 500);
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

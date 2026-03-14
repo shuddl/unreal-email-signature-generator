@@ -10,6 +10,9 @@ export interface Database {
           email: string | null;
           company: string | null;
           title: string | null;
+          phone: string | null;
+          website: string | null;
+          address: string | null;
           avatar_url: string | null;
           plan: string;
           created_at: string;
@@ -21,6 +24,9 @@ export interface Database {
           email?: string | null;
           company?: string | null;
           title?: string | null;
+          phone?: string | null;
+          website?: string | null;
+          address?: string | null;
           avatar_url?: string | null;
           plan?: string;
         };
@@ -29,8 +35,286 @@ export interface Database {
           email?: string | null;
           company?: string | null;
           title?: string | null;
+          phone?: string | null;
+          website?: string | null;
+          address?: string | null;
           avatar_url?: string | null;
           plan?: string;
+        };
+        Relationships: [];
+      };
+      agent_profiles: {
+        Row: {
+          id: string;
+          user_id: string;
+          role_title: string;
+          role_template: string;
+          tone: string;
+          authority_level: string;
+          work_hours: Json | null;
+          brand_voice: string | null;
+          banned_phrases: string[] | null;
+          icp_definitions: Json | null;
+          primary_offer: string | null;
+          guardrails: Json | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          role_title?: string;
+          role_template?: string;
+          tone?: string;
+          authority_level?: string;
+          work_hours?: Json | null;
+          brand_voice?: string | null;
+          banned_phrases?: string[] | null;
+          icp_definitions?: Json | null;
+          primary_offer?: string | null;
+          guardrails?: Json | null;
+        };
+        Update: {
+          role_title?: string;
+          role_template?: string;
+          tone?: string;
+          authority_level?: string;
+          work_hours?: Json | null;
+          brand_voice?: string | null;
+          banned_phrases?: string[] | null;
+          icp_definitions?: Json | null;
+          primary_offer?: string | null;
+          guardrails?: Json | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      agent_tasks: {
+        Row: {
+          id: string;
+          user_id: string;
+          type: string;
+          title: string;
+          description: string | null;
+          status: string;
+          priority: number;
+          payload: Json | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          type: string;
+          title: string;
+          description?: string | null;
+          status?: string;
+          priority?: number;
+          payload?: Json | null;
+        };
+        Update: {
+          type?: string;
+          title?: string;
+          description?: string | null;
+          status?: string;
+          priority?: number;
+          payload?: Json | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      agent_runs: {
+        Row: {
+          id: string;
+          user_id: string;
+          run_type: string | null;
+          started_at: string | null;
+          completed_at: string | null;
+          start_time: string | null;
+          end_time: string | null;
+          status: string | null;
+          input: Json | null;
+          output: Json | null;
+          error: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          run_type?: string | null;
+          started_at?: string | null;
+          completed_at?: string | null;
+          start_time?: string | null;
+          end_time?: string | null;
+          status?: string | null;
+          input?: Json | null;
+          output?: Json | null;
+          error?: string | null;
+        };
+        Update: {
+          run_type?: string | null;
+          started_at?: string | null;
+          completed_at?: string | null;
+          start_time?: string | null;
+          end_time?: string | null;
+          status?: string | null;
+          input?: Json | null;
+          output?: Json | null;
+          error?: string | null;
+        };
+        Relationships: [];
+      };
+      agent_memory: {
+        Row: {
+          id: string;
+          user_id: string;
+          memory_type: string;
+          key: string;
+          value: Json;
+          confidence: number;
+          source: string | null;
+          expires_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          memory_type: string;
+          key: string;
+          value: Json;
+          confidence?: number;
+          source?: string | null;
+          expires_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          memory_type?: string;
+          key?: string;
+          value?: Json;
+          confidence?: number;
+          source?: string | null;
+          expires_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      organizations: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string | null;
+          domain: string | null;
+          owner_id: string | null;
+          logo_url: string | null;
+          animated_logo_url: string | null;
+          brand_kit: Json | null;
+          default_template_id: string | null;
+          compliance_rules: Json | null;
+          integrations: Json | null;
+          timezone: string;
+          plan: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug?: string | null;
+          domain?: string | null;
+          owner_id?: string | null;
+          logo_url?: string | null;
+          animated_logo_url?: string | null;
+          brand_kit?: Json | null;
+          default_template_id?: string | null;
+          compliance_rules?: Json | null;
+          integrations?: Json | null;
+          timezone?: string;
+          plan?: string | null;
+        };
+        Update: {
+          name?: string;
+          slug?: string | null;
+          domain?: string | null;
+          owner_id?: string | null;
+          logo_url?: string | null;
+          animated_logo_url?: string | null;
+          brand_kit?: Json | null;
+          default_template_id?: string | null;
+          compliance_rules?: Json | null;
+          integrations?: Json | null;
+          timezone?: string;
+          plan?: string | null;
+        };
+        Relationships: [];
+      };
+      departments: {
+        Row: {
+          id: string;
+          org_id: string;
+          name: string;
+          template_id: string | null;
+          brand_overrides: Json | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          name: string;
+          template_id?: string | null;
+          brand_overrides?: Json | null;
+        };
+        Update: {
+          org_id?: string;
+          name?: string;
+          template_id?: string | null;
+          brand_overrides?: Json | null;
+        };
+        Relationships: [];
+      };
+      org_members: {
+        Row: {
+          id: string;
+          org_id: string;
+          user_id: string | null;
+          department_id: string | null;
+          role: string;
+          signature_status: string | null;
+          last_signature_install: string | null;
+          invited_at: string | null;
+          joined_at: string | null;
+          email: string | null;
+          display_name: string | null;
+          signature_id: string | null;
+          is_active: boolean | null;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          user_id?: string | null;
+          department_id?: string | null;
+          role?: string;
+          signature_status?: string | null;
+          last_signature_install?: string | null;
+          invited_at?: string | null;
+          joined_at?: string | null;
+          email?: string | null;
+          display_name?: string | null;
+          signature_id?: string | null;
+          is_active?: boolean | null;
+        };
+        Update: {
+          org_id?: string;
+          user_id?: string | null;
+          department_id?: string | null;
+          role?: string;
+          signature_status?: string | null;
+          last_signature_install?: string | null;
+          invited_at?: string | null;
+          joined_at?: string | null;
+          email?: string | null;
+          display_name?: string | null;
+          signature_id?: string | null;
+          is_active?: boolean | null;
         };
         Relationships: [];
       };
@@ -43,6 +327,7 @@ export interface Database {
           html: string | null;
           version: number;
           is_default: boolean;
+          is_active: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -53,6 +338,7 @@ export interface Database {
           config: Json;
           html?: string | null;
           is_default?: boolean;
+          is_active?: boolean;
         };
         Update: {
           name?: string;
@@ -60,6 +346,7 @@ export interface Database {
           html?: string | null;
           version?: number;
           is_default?: boolean;
+          is_active?: boolean;
         };
         Relationships: [];
       };
@@ -219,12 +506,359 @@ export interface Database {
         };
         Relationships: [];
       };
+      signature_clicks: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          signature_id: string | null;
+          variant_id: string | null;
+          timestamp: string | null;
+          clicked_at: string | null;
+          target_url: string | null;
+          tracking_slug: string;
+          referrer: string | null;
+          user_agent: string | null;
+          device_type: string | null;
+          ip_address: string | null;
+          ip_hash: string | null;
+          utm_source: string | null;
+          utm_medium: string | null;
+          utm_campaign: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          signature_id?: string | null;
+          variant_id?: string | null;
+          timestamp?: string | null;
+          clicked_at?: string | null;
+          target_url?: string | null;
+          tracking_slug: string;
+          referrer?: string | null;
+          user_agent?: string | null;
+          device_type?: string | null;
+          ip_address?: string | null;
+          ip_hash?: string | null;
+          utm_source?: string | null;
+          utm_medium?: string | null;
+          utm_campaign?: string | null;
+        };
+        Update: {
+          user_id?: string | null;
+          signature_id?: string | null;
+          variant_id?: string | null;
+          timestamp?: string | null;
+          clicked_at?: string | null;
+          target_url?: string | null;
+          tracking_slug?: string;
+          referrer?: string | null;
+          user_agent?: string | null;
+          device_type?: string | null;
+          ip_address?: string | null;
+          ip_hash?: string | null;
+          utm_source?: string | null;
+          utm_medium?: string | null;
+          utm_campaign?: string | null;
+        };
+        Relationships: [];
+      };
+      campaigns: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          org_id: string | null;
+          name: string;
+          description: string | null;
+          content_type: string;
+          content_config: Json;
+          default_content_config: Json | null;
+          schedule_type: string;
+          schedule_rules: Json;
+          target_scope: string;
+          target_ids: string[] | null;
+          status: string;
+          timezone: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          org_id?: string | null;
+          name: string;
+          description?: string | null;
+          content_type: string;
+          content_config: Json;
+          default_content_config?: Json | null;
+          schedule_type: string;
+          schedule_rules: Json;
+          target_scope?: string;
+          target_ids?: string[] | null;
+          status?: string;
+          timezone?: string;
+        };
+        Update: {
+          user_id?: string | null;
+          org_id?: string | null;
+          name?: string;
+          description?: string | null;
+          content_type?: string;
+          content_config?: Json;
+          default_content_config?: Json | null;
+          schedule_type?: string;
+          schedule_rules?: Json;
+          target_scope?: string;
+          target_ids?: string[] | null;
+          status?: string;
+          timezone?: string;
+        };
+        Relationships: [];
+      };
+      agent_campaigns: {
+        Row: {
+          id: string;
+          user_id: string;
+          agent_task_id: string | null;
+          name: string;
+          channel: string;
+          status: string;
+          goals: Json;
+          audience: Json;
+          schedule: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          agent_task_id?: string | null;
+          name: string;
+          channel?: string;
+          status?: string;
+          goals?: Json;
+          audience?: Json;
+          schedule?: Json;
+        };
+        Update: {
+          user_id?: string;
+          agent_task_id?: string | null;
+          name?: string;
+          channel?: string;
+          status?: string;
+          goals?: Json;
+          audience?: Json;
+          schedule?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      campaign_variants: {
+        Row: {
+          id: string;
+          campaign_id: string;
+          user_id: string;
+          name: string;
+          subject_line: string | null;
+          body_copy: string;
+          hook: string | null;
+          cta_signature_variant_id: string | null;
+          is_control: boolean;
+          weight: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          campaign_id: string;
+          user_id: string;
+          name: string;
+          subject_line?: string | null;
+          body_copy: string;
+          hook?: string | null;
+          cta_signature_variant_id?: string | null;
+          is_control?: boolean;
+          weight?: number;
+        };
+        Update: {
+          campaign_id?: string;
+          user_id?: string;
+          name?: string;
+          subject_line?: string | null;
+          body_copy?: string;
+          hook?: string | null;
+          cta_signature_variant_id?: string | null;
+          is_control?: boolean;
+          weight?: number;
+        };
+        Relationships: [];
+      };
+      signature_variants: {
+        Row: {
+          id: string;
+          user_id: string;
+          signature_id: string;
+          name: string;
+          variant_type: string;
+          html: string;
+          cta_type: string | null;
+          cta_label: string | null;
+          cta_destination_url: string | null;
+          tracking_slug: string | null;
+          is_active: boolean;
+          is_control: boolean;
+          weight: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          signature_id: string;
+          name: string;
+          variant_type?: string;
+          html: string;
+          cta_type?: string | null;
+          cta_label?: string | null;
+          cta_destination_url?: string | null;
+          tracking_slug?: string | null;
+          is_active?: boolean;
+          is_control?: boolean;
+          weight?: number;
+        };
+        Update: {
+          user_id?: string;
+          signature_id?: string;
+          name?: string;
+          variant_type?: string;
+          html?: string;
+          cta_type?: string | null;
+          cta_label?: string | null;
+          cta_destination_url?: string | null;
+          tracking_slug?: string | null;
+          is_active?: boolean;
+          is_control?: boolean;
+          weight?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          type: string;
+          title: string;
+          body: string | null;
+          action_url: string | null;
+          metadata: Json | null;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          type: string;
+          title: string;
+          body?: string | null;
+          action_url?: string | null;
+          metadata?: Json | null;
+          is_read?: boolean;
+        };
+        Update: {
+          user_id?: string | null;
+          type?: string;
+          title?: string;
+          body?: string | null;
+          action_url?: string | null;
+          metadata?: Json | null;
+          is_read?: boolean;
+        };
+        Relationships: [];
+      };
+      automation_rules: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          org_id: string | null;
+          rule_type: string;
+          config: Json;
+          is_active: boolean;
+          last_triggered_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          org_id?: string | null;
+          rule_type: string;
+          config: Json;
+          is_active?: boolean;
+          last_triggered_at?: string | null;
+        };
+        Update: {
+          user_id?: string | null;
+          org_id?: string | null;
+          rule_type?: string;
+          config?: Json;
+          is_active?: boolean;
+          last_triggered_at?: string | null;
+        };
+        Relationships: [];
+      };
+      experiment_results: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          experiment_type: string;
+          experiment_id: string;
+          control_variant_id: string | null;
+          winner_variant_id: string | null;
+          control_ctr: number | null;
+          variant_ctr: number | null;
+          uplift: number | null;
+          is_significant: boolean;
+          sample_size: number | null;
+          evaluated_at: string;
+          status: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          experiment_type: string;
+          experiment_id: string;
+          control_variant_id?: string | null;
+          winner_variant_id?: string | null;
+          control_ctr?: number | null;
+          variant_ctr?: number | null;
+          uplift?: number | null;
+          is_significant?: boolean;
+          sample_size?: number | null;
+          evaluated_at?: string;
+          status?: string;
+        };
+        Update: {
+          user_id?: string | null;
+          experiment_type?: string;
+          experiment_id?: string;
+          control_variant_id?: string | null;
+          winner_variant_id?: string | null;
+          control_ctr?: number | null;
+          variant_ctr?: number | null;
+          uplift?: number | null;
+          is_significant?: boolean;
+          sample_size?: number | null;
+          evaluated_at?: string;
+          status?: string;
+        };
+        Relationships: [];
+      };
       banners: {
         Row: {
           id: string;
           user_id: string;
           org_id: string | null;
           signature_id: string | null;
+          name: string | null;
           prompt: string;
           style_preset: string;
           image_url: string;
@@ -239,11 +873,16 @@ export interface Database {
           clicks: number;
           status: string;
           approved_by: string | null;
+          copy_headline: string | null;
+          copy_subtext: string | null;
+          copy_cta: string | null;
+          copy_variants: Json | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           user_id?: string;
+          name?: string | null;
           prompt: string;
           image_url: string;
           dimensions: string;
@@ -256,14 +895,25 @@ export interface Database {
           is_active?: boolean;
           ab_variant?: string | null;
           ab_test_id?: string | null;
+          copy_headline?: string | null;
+          copy_subtext?: string | null;
+          copy_cta?: string | null;
+          copy_variants?: Json | null;
           status?: string;
         };
         Update: {
           signature_id?: string | null;
+          name?: string | null;
           image_url?: string;
           link_url?: string | null;
           alt_text?: string | null;
           is_active?: boolean;
+          ab_variant?: string | null;
+          ab_test_id?: string | null;
+          copy_headline?: string | null;
+          copy_subtext?: string | null;
+          copy_cta?: string | null;
+          copy_variants?: Json | null;
           status?: string;
           impressions?: number;
           clicks?: number;
@@ -294,6 +944,37 @@ export interface Database {
           block_type?: string;
           config?: Json;
           cache_ttl?: number;
+        };
+        Relationships: [];
+      };
+      integrations: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          org_id: string | null;
+          provider: string;
+          config: Json;
+          status: string;
+          last_sync_at: string | null;
+          error_message: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          org_id?: string | null;
+          provider: string;
+          config?: Json;
+          status?: string;
+          last_sync_at?: string | null;
+          error_message?: string | null;
+        };
+        Update: {
+          provider?: string;
+          config?: Json;
+          status?: string;
+          last_sync_at?: string | null;
+          error_message?: string | null;
         };
         Relationships: [];
       };

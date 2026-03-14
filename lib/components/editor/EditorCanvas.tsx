@@ -3,13 +3,13 @@ import { View, Text, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { SignatureConfig } from '../../html-generator/types';
 import { generateSignatureHTML } from '../../html-generator';
-import { spacing } from '../../constants/theme';
+import { colors, spacing } from '../../constants/design';
 
-// ─── Color palette ────────────────────────────────────────────────────────────
+// ─── Color aliases (mapped from design tokens) ───────────────────────────────
 
 const C = {
-  labelColor: '#64748B',
-  border: '#E2E8F0',
+  labelColor: colors.fgSecondary,
+  border: colors.border,
 } as const;
 
 interface EditorCanvasProps {
@@ -130,6 +130,6 @@ const styles = StyleSheet.create({
   },
   webView: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bg,
   },
 });

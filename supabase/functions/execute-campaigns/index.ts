@@ -1,4 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  checkRotationInterval,
+  getDayOfWeekInTimezone,
+  summarizeExecutionResults,
+} from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -55,6 +61,13 @@ interface ExecutionResult {
   detail?: string;
 }
 
+function json(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+  });
+}
+
 // ─── Main Handler ────────────────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
@@ -63,23 +76,19 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const { SUPABASE_URL: supabaseUrl, SUPABASE_SERVICE_ROLE_KEY: supabaseServiceKey } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
+    ] as const);
 
     // Verify authorization — accept service-role key or valid Bearer token
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     // Service-role client for all operations (this is a cron-invoked function)
@@ -97,17 +106,14 @@ Deno.serve(async (req: Request) => {
 
     if (fetchError) {
       console.error('Error fetching campaigns:', fetchError);
-      return new Response(
-        JSON.stringify({ error: 'Failed to fetch campaigns', detail: fetchError.message }),
-        { status: 500, headers: { 'Content-Type': 'application/json', ...corsHeaders } },
+      return json(
+        { error: 'Failed to fetch campaigns', code: 'CAMPAIGN_FETCH_FAILED' },
+        500
       );
     }
 
     if (!campaigns || campaigns.length === 0) {
-      return new Response(
-        JSON.stringify({ executed: 0, skipped: 0, errors: 0, results: [] }),
-        { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
-      );
+      return json({ executed: 0, skipped: 0, errors: 0, results: [] });
     }
 
     // ── Step 2: Evaluate and execute each campaign ───────────────────────
@@ -128,20 +134,22 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const executed = results.filter((r) => r.action === 'executed').length;
-    const skipped = results.filter((r) => r.action === 'skipped').length;
-    const errors = results.filter((r) => r.action === 'error').length;
+    const { executed, skipped, errors } = summarizeExecutionResults(results);
 
-    return new Response(
-      JSON.stringify({ executed, skipped, errors, results }),
-      { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
-    );
+    return json({ executed, skipped, errors, results });
   } catch (err) {
+    if (isMissingEnvError(err)) {
+      return json(
+        {
+          error: 'Server configuration error',
+          code: 'MISSING_ENV',
+          missing: err.keys,
+        },
+        500
+      );
+    }
     console.error('Campaign execution engine error:', err);
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 
@@ -293,53 +301,6 @@ async function executeRotating(
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-/**
- * Get the day of week (0=Sun..6=Sat) in a given timezone.
- */
-function getDayOfWeekInTimezone(date: Date, timezone: string): number {
-  try {
-    const formatted = date.toLocaleDateString('en-US', {
-      weekday: 'short',
-      timeZone: timezone,
-    });
-    const dayMap: Record<string, number> = {
-      Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
-    };
-    return dayMap[formatted] ?? date.getDay();
-  } catch {
-    // Fallback to UTC if timezone is invalid
-    return date.getUTCDay();
-  }
-}
-
-/**
- * Check whether a rotating campaign should rotate now based on its interval.
- * This runs hourly, so we use a simple heuristic:
- * - daily: always rotate (once per day; the cron runs hourly, so we rotate on the first run each day)
- * - weekly: rotate on Mondays at the first cron run
- * - monthly: rotate on the 1st of each month at the first cron run
- *
- * To avoid duplicate rotations within the same period, we check the campaign's
- * updated_at timestamp.
- */
-function checkRotationInterval(rules: RotatingSchedule, now: Date): boolean {
-  const hour = now.getUTCHours();
-
-  switch (rules.interval) {
-    case 'daily':
-      // Rotate at the first cron tick of each day (hour 0)
-      return hour === 0;
-    case 'weekly':
-      // Rotate on Monday at hour 0
-      return now.getUTCDay() === 1 && hour === 0;
-    case 'monthly':
-      // Rotate on the 1st of the month at hour 0
-      return now.getUTCDate() === 1 && hour === 0;
-    default:
-      return false;
-  }
-}
 
 /**
  * Create a notification for the campaign owner.

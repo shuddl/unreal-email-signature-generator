@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, ScrollView, StyleSheet, Alert, Linking } from 'react-native';
+import { View, ScrollView, StyleSheet, Alert, Linking, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
@@ -30,6 +30,47 @@ const EMPTY_PROFILE: ProfileData = {
   address: '',
 };
 
+function isMissingProfileError(error: unknown): boolean {
+  const code = typeof error === 'object' && error !== null ? (error as { code?: string }).code : null;
+  const message =
+    typeof error === 'object' && error !== null ? (error as { message?: string }).message : null;
+
+  return code === 'PGRST116' || (typeof message === 'string' && message.includes('0 rows'));
+}
+
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
+      </View>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
+      <View style={styles.routeStateActionWrap}>
+        <Button label={actionLabel} onPress={onAction} mode="primary" />
+      </View>
+    </View>
+  );
+}
+
 export default function ProfileScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -37,46 +78,62 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState<ProfileData>(EMPTY_PROFILE);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Load profile on mount
-  useEffect(() => {
+  const loadProfile = useCallback(async () => {
     if (!user?.id) {
       setIsLoading(false);
+      setLoadError(null);
+      setProfile(EMPTY_PROFILE);
       return;
     }
 
-    async function loadProfile() {
-      try {
-        const { data, error } = await (supabase.from as any)('profiles')
-          .select('full_name, email, company, title, phone, website, address')
-          .eq('id', user!.id)
-          .single();
+    setIsLoading(true);
+    setLoadError(null);
 
-        if (error) throw error;
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('full_name, email, company, title, phone, website, address')
+        .eq('id', user.id)
+        .single();
 
-        if (data) {
-          setProfile({
-            full_name: data.full_name ?? '',
-            email: data.email ?? user!.email ?? '',
-            company: data.company ?? '',
-            title: data.title ?? '',
-            phone: data.phone ?? '',
-            website: data.website ?? '',
-            address: data.address ?? '',
-          });
-        } else {
-          setProfile((prev) => ({ ...prev, email: user!.email ?? '' }));
+      if (error) {
+        if (isMissingProfileError(error)) {
+          setProfile((prev) => ({ ...EMPTY_PROFILE, ...prev, email: user.email ?? '' }));
+          return;
         }
-      } catch {
-        // Silently fall back to auth email only
-        setProfile((prev) => ({ ...prev, email: user?.email ?? '' }));
-      } finally {
-        setIsLoading(false);
-      }
-    }
 
-    loadProfile();
+        throw error;
+      }
+
+      if (data) {
+        setProfile({
+          full_name: data.full_name ?? '',
+          email: data.email ?? user.email ?? '',
+          company: data.company ?? '',
+          title: data.title ?? '',
+          phone: data.phone ?? '',
+          website: data.website ?? '',
+          address: data.address ?? '',
+        });
+      } else {
+        setProfile((prev) => ({ ...EMPTY_PROFILE, ...prev, email: user.email ?? '' }));
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'We could not load your saved profile fields.';
+      setLoadError(message);
+      setProfile((prev) => ({ ...EMPTY_PROFILE, ...prev, email: user.email ?? '' }));
+    } finally {
+      setIsLoading(false);
+    }
   }, [user]);
+
+  // Load profile on mount
+  useEffect(() => {
+    void loadProfile();
+  }, [loadProfile]);
 
   const updateField = useCallback((field: keyof ProfileData, value: string) => {
     setProfile((prev) => ({ ...prev, [field]: value }));
@@ -87,7 +144,8 @@ export default function ProfileScreen() {
 
     setIsSaving(true);
     try {
-      const { error } = await (supabase.from as any)('profiles')
+      const { error } = await supabase
+        .from('profiles')
         .update({
           full_name: profile.full_name || null,
           company: profile.company || null,
@@ -137,13 +195,52 @@ export default function ProfileScreen() {
     );
   }, []);
 
+  if (!user?.id) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="PROFILE" showBack />
+        <Divider />
+        <RouteStatePanel
+          eyebrow="Auth required"
+          title="Sign in required"
+          body="Sign in to manage your account details, password, and legal preferences."
+          actionLabel="GO TO LOGIN"
+          onAction={() => {
+            router.replace('/(auth)/login');
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScreenHeader title="PROFILE" showBack />
         <View style={styles.loadingContainer}>
-          <Text variant="caption" color={colors.fgSecondary}>Loading…</Text>
+          <ActivityIndicator size="large" color={colors.coral} />
+          <Text variant="caption" color={colors.fgSecondary} style={styles.loadingLabel}>
+            LOADING PROFILE...
+          </Text>
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScreenHeader title="PROFILE" showBack />
+        <Divider />
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Profile failed to load"
+          body="We could not restore your saved profile fields. Retry before making account changes so you do not overwrite existing details."
+          actionLabel="RETRY PROFILE"
+          onAction={() => {
+            void loadProfile();
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -259,6 +356,11 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  loadingLabel: {
+    letterSpacing: 0.6,
   },
   fields: {
     paddingHorizontal: spacing.lg,
@@ -288,5 +390,30 @@ const styles = StyleSheet.create({
   saveWrapper: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
+  },
+  routeState: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xxl,
+  },
+  routeStateBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    marginBottom: spacing.md,
+  },
+  routeStateTitle: {
+    marginBottom: spacing.sm,
+  },
+  routeStateBody: {
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    marginTop: spacing.lg,
+    alignSelf: 'flex-start',
   },
 });

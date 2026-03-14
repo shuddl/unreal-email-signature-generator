@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   View,
   ScrollView,
@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
 import { Text, Button, Input } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
 
 const TOTAL_STEPS = 2;
 
@@ -20,17 +21,30 @@ export default function SetupScreen() {
   const [email, setEmail] = useState('');
   const { isLoading, error, enrich } = useEnrichmentStore();
 
+  useEffect(() => {
+    emitOnboardingEvent({ name: 'setup_start_view', method: 'enrichment' });
+  }, []);
+
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleEnrich = useCallback(async () => {
+    emitOnboardingEvent({ name: 'setup_start_submit', method: 'enrichment' });
     await enrich(email);
-    const result = useEnrichmentStore.getState().result;
+    const { result, error: enrichmentError } = useEnrichmentStore.getState();
     if (result) {
+      emitOnboardingEvent({ name: 'setup_start_success', method: 'enrichment' });
       router.push('/setup/review');
+      return;
     }
+    emitOnboardingEvent({
+      name: 'setup_start_failure',
+      method: 'enrichment',
+      errorCode: enrichmentError ? 'enrichment_failed' : 'unknown',
+    });
   }, [email, enrich, router]);
 
   const handleSkip = useCallback(() => {
+    emitOnboardingEvent({ name: 'setup_start_skip', method: 'manual' });
     router.replace('/(tabs)/signatures');
   }, [router]);
 
@@ -76,7 +90,7 @@ export default function SetupScreen() {
               BUILD YOUR SIGNATURE
             </Text>
             <Text variant="body" color={colors.fgSecondary}>
-              Enter your work email and we'll auto-populate your signature with your company's info.
+              Enter your work email and we&apos;ll auto-populate your signature with your company&apos;s info.
             </Text>
           </View>
 

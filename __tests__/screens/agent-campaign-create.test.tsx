@@ -1,5 +1,7 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { colors as designColors } from '../../lib/constants/design';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
@@ -30,7 +32,7 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-import AgentCampaignCreateScreen from '../../app/agent/campaign-create';
+const AgentCampaignCreateScreen = require('../../app/agent/campaign-create').default;
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
@@ -61,6 +63,19 @@ describe('AgentCampaignCreateScreen', () => {
     const { getByText } = render(<AgentCampaignCreateScreen />);
     fireEvent.press(getByText('NEXT →'));
     expect(getByText('1 / 6')).toBeTruthy();
+  });
+
+  it('shows disabled-state guidance and canonical CTA styling on the first step', () => {
+    const screen = render(<AgentCampaignCreateScreen />);
+
+    const cta = screen.getByTestId('agent-campaign-create-cta');
+    const ctaStyle = StyleSheet.flatten(cta.props.style);
+
+    expect(cta.props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByText('Enter a campaign name to continue.')).toBeTruthy();
+    expect(ctaStyle.backgroundColor).toBe(designColors.fg);
+    expect(ctaStyle.borderRadius).toBe(0);
+    expect(ctaStyle.minHeight).toBe(44);
   });
 
   it('advances to step 2 after entering a name', async () => {
@@ -118,5 +133,33 @@ describe('AgentCampaignCreateScreen', () => {
         }),
       );
     });
+  });
+
+  it('shows an inline launch error and keeps the user on the final step when creation fails', async () => {
+    mockCreateCampaign.mockRejectedValueOnce(new Error('Create failed'));
+
+    const { getByText, getByPlaceholderText } = render(<AgentCampaignCreateScreen />);
+
+    fireEvent.changeText(getByPlaceholderText('e.g. Q2 Outbound Push'), 'Launch Test');
+    fireEvent.press(getByText('NEXT →'));
+    await waitFor(() => expect(getByText('2 / 6')).toBeTruthy());
+
+    fireEvent.changeText(getByPlaceholderText('Write your message...'), 'Body copy here');
+    fireEvent.press(getByText('NEXT →'));
+    await waitFor(() => expect(getByText('3 / 6')).toBeTruthy());
+
+    fireEvent.press(getByText('NEXT →'));
+    await waitFor(() => expect(getByText('4 / 6')).toBeTruthy());
+    fireEvent.press(getByText('NEXT →'));
+    await waitFor(() => expect(getByText('5 / 6')).toBeTruthy());
+    fireEvent.press(getByText('NEXT →'));
+    await waitFor(() => expect(getByText('6 / 6')).toBeTruthy());
+
+    fireEvent.press(getByText('LAUNCH CAMPAIGN'));
+
+    await waitFor(() => expect(getByText('Campaign launch failed')).toBeTruthy());
+    expect(getByText('Create failed')).toBeTruthy();
+    expect(getByText('6 / 6')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

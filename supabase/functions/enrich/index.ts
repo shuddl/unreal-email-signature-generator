@@ -1,4 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  buildCacheExpiryIso,
+  isCacheValid,
+  parseEnrichRequestBody,
+} from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 // --- CORS headers (included on all responses) ---
 
@@ -7,37 +13,6 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST',
   'Access-Control-Allow-Headers': 'authorization, content-type',
 };
-
-// --- SSRF protection: blocked domain patterns ---
-
-const BLOCKED_DOMAIN_PATTERNS = [
-  'localhost',
-  '127.0.0.1',
-  '0.0.0.0',
-  '169.254.',
-  '10.',
-  '172.16.',
-  '172.17.',
-  '172.18.',
-  '172.19.',
-  '172.20.',
-  '172.21.',
-  '172.22.',
-  '172.23.',
-  '172.24.',
-  '172.25.',
-  '172.26.',
-  '172.27.',
-  '172.28.',
-  '172.29.',
-  '172.30.',
-  '172.31.',
-  '192.168.',
-];
-
-function isBlockedDomain(domain: string): boolean {
-  return BLOCKED_DOMAIN_PATTERNS.some((p) => domain.includes(p));
-}
 
 // --- Inline parsing functions (Deno Edge Functions can't import from lib/) ---
 // Mirror of lib/enrichment/parse-html.ts — keep in sync
@@ -308,7 +283,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+    return new Response(JSON.stringify({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }), {
       status: 405,
       headers: { 'Content-Type': 'application/json', ...corsHeaders },
     });
@@ -316,13 +291,15 @@ Deno.serve(async (req: Request) => {
 
   try {
     // Verify authentication
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const { SUPABASE_URL: supabaseUrl, SUPABASE_SERVICE_ROLE_KEY: supabaseKey } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
+    ] as const);
     const db = createClient(supabaseUrl, supabaseKey);
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      return new Response(JSON.stringify({ error: 'Unauthorized', code: 'UNAUTHORIZED' }), {
         status: 401,
         headers: { 'Content-Type': 'application/json', ...corsHeaders },
       });
@@ -332,33 +309,27 @@ Deno.serve(async (req: Request) => {
       authHeader.replace('Bearer ', ''),
     );
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      return new Response(JSON.stringify({ error: 'Unauthorized', code: 'UNAUTHORIZED' }), {
         status: 401,
         headers: { 'Content-Type': 'application/json', ...corsHeaders },
       });
     }
 
-    const { email } = await req.json();
-
-    // Validate email
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return new Response(JSON.stringify({ error: 'Invalid email' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+    const parsedBody = parseEnrichRequestBody(await req.json().catch(() => null));
+    if ('error' in parsedBody) {
+      return new Response(
+        JSON.stringify({
+          error: parsedBody.error,
+          code: parsedBody.code,
+        }),
+        {
+          status: parsedBody.status,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        }
+      );
     }
 
-    const domain = email.split('@')[1].toLowerCase();
-
-    // SSRF protection: block private/reserved domains
-    if (isBlockedDomain(domain)) {
-      return new Response(JSON.stringify({ error: 'Invalid domain' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
-    }
-
-    const baseUrl = `https://${domain}`;
+    const { email, domain, baseUrl } = parsedBody;
 
     // Check cache — use maybeSingle() so "no rows" returns null instead of an error
     const { data: cached } = await db
@@ -367,7 +338,7 @@ Deno.serve(async (req: Request) => {
       .eq('domain', domain)
       .maybeSingle();
 
-    if (cached && new Date(cached.expires_at) > new Date()) {
+    if (cached && isCacheValid(cached.expires_at)) {
       return new Response(JSON.stringify(cached.result), {
         headers: { 'Content-Type': 'application/json', ...corsHeaders },
       });
@@ -454,7 +425,7 @@ Deno.serve(async (req: Request) => {
       {
         domain,
         result,
-        expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        expires_at: buildCacheExpiryIso(),
       },
       { onConflict: 'domain' },
     );
@@ -463,9 +434,20 @@ Deno.serve(async (req: Request) => {
       headers: { 'Content-Type': 'application/json', ...corsHeaders },
     });
   } catch (err) {
-    // Expose the real error message so clients can diagnose failures
-    const message = err instanceof Error ? err.message : String(err);
-    return new Response(JSON.stringify({ error: message }), {
+    if (isMissingEnvError(err)) {
+      return new Response(
+        JSON.stringify({
+          error: 'Server configuration error',
+          code: 'MISSING_ENV',
+          missing: err.keys,
+        }),
+        {
+          status: 500,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        }
+      );
+    }
+    return new Response(JSON.stringify({ error: 'Internal error', code: 'INTERNAL_ERROR' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json', ...corsHeaders },
     });

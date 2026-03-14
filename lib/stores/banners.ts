@@ -305,7 +305,7 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
 
     const { error: errA } = await supabase
       .from('banners')
-      .update({ ab_variant: 'A', ab_test_id: abTestId } as any)
+      .update({ ab_variant: 'A', ab_test_id: abTestId })
       .eq('id', bannerIdA);
 
     if (errA) {
@@ -315,7 +315,7 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
 
     const { error: errB } = await supabase
       .from('banners')
-      .update({ ab_variant: 'B', ab_test_id: abTestId } as any)
+      .update({ ab_variant: 'B', ab_test_id: abTestId })
       .eq('id', bannerIdB);
 
     if (errB) {
@@ -396,7 +396,7 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
         copy_headline: variant.headline,
         copy_subtext: variant.subtext,
         copy_cta: variant.cta,
-      } as any)
+      })
       .eq('id', bannerId);
 
     if (error) {

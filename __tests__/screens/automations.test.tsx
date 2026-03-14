@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -61,9 +61,36 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-import AutomationsScreen from '../../app/automations/index';
+const AutomationsScreen = require('../../app/automations/index').default;
 
 describe('AutomationsScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    const { useAutomationStore } = require('../../lib/stores/automations');
+    useAutomationStore.setState({
+      rules: [
+        {
+          id: 'rule-1',
+          ruleType: 'low_ctr_alert',
+          config: { ctrThreshold: 1, lookbackDays: 7, minImpressions: 100 },
+          isActive: true,
+          lastTriggeredAt: null,
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: 'rule-2',
+          ruleType: 'stale_alert',
+          config: { staleDays: 90 },
+          isActive: false,
+          lastTriggeredAt: '2026-02-01T00:00:00Z',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
+  });
+
   it('renders the header with AUTOMATIONS title', () => {
     const { getByText } = render(<AutomationsScreen />);
     // ScreenHeader renders the title prop directly — passed as "AUTOMATIONS"
@@ -98,5 +125,37 @@ describe('AutomationsScreen', () => {
     // Custom Toggle component uses accessibilityRole="switch"
     const switches = getAllByRole('switch');
     expect(switches.length).toBe(2);
+  });
+
+  it('renders a loading state when automations are fetching', () => {
+    const { useAutomationStore } = require('../../lib/stores/automations');
+    useAutomationStore.setState({ rules: [], isLoading: true, error: null });
+
+    const { getByText } = render(<AutomationsScreen />);
+    expect(getByText('LOADING AUTOMATIONS...')).toBeTruthy();
+  });
+
+  it('renders a retryable route-level error state when automations fail to load', () => {
+    const { useAutomationStore } = require('../../lib/stores/automations');
+    const loadRules = jest.fn();
+    useAutomationStore.setState({ rules: [], isLoading: false, error: 'Load failed', loadRules });
+
+    const { getByText } = render(<AutomationsScreen />);
+    expect(getByText('Automations failed to load')).toBeTruthy();
+    fireEvent.press(getByText('RETRY AUTOMATIONS'));
+
+    expect(loadRules).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders an actionable empty state when no rules exist', () => {
+    const { useAutomationStore } = require('../../lib/stores/automations');
+    const createRule = jest.fn().mockResolvedValue('new-id');
+    useAutomationStore.setState({ rules: [], isLoading: false, error: null, createRule });
+
+    const { getByText } = render(<AutomationsScreen />);
+    expect(getByText('No automation rules yet')).toBeTruthy();
+    fireEvent.press(getByText('ADD LOW CTR ALERT'));
+
+    expect(createRule).toHaveBeenCalledWith({ ruleType: 'low_ctr_alert' });
   });
 });

@@ -15,7 +15,6 @@ import { Divider } from '../../components/ui/Divider';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
-import { Card } from '../../components/ui/Card';
 import { colors, spacing } from '../../lib/constants/design';
 
 type Phase = 'form' | 'preview';

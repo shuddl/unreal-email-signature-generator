@@ -12,7 +12,7 @@ import {
   Text,
   ScreenHeader,
   Divider,
-  EmptyState,
+  Button,
 } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
@@ -51,11 +51,38 @@ function BulletRow({ bullet }: { bullet: BriefBullet }) {
   );
 }
 
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+      </View>
+      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <View style={styles.routeStateActionWrap}>
+        <Button label={actionLabel} mode="primary" onPress={onAction} />
+      </View>
+    </View>
+  );
+}
+
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function DailyBriefScreen() {
-  const { profile, loadProfile } = useAgentProfileStore();
-  const { summary, loadSummary, isLoading: analyticsLoading } = useAnalyticsStore();
+  const { profile, error: profileError, loadProfile } = useAgentProfileStore();
+  const { summary, error: analyticsError, loadSummary, isLoading: analyticsLoading } = useAnalyticsStore();
   const [brief, setBrief] = useState<DailyBrief | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -108,6 +135,7 @@ export default function DailyBriefScreen() {
   }, [load]);
 
   const isLoading = analyticsLoading && !brief;
+  const routeError = analyticsError || profileError;
 
   // Date header — Syne headline
   const today = new Date();
@@ -159,9 +187,29 @@ export default function DailyBriefScreen() {
           </View>
         )}
 
+        {!isLoading && !brief && routeError && (
+          <RouteStatePanel
+            eyebrow="Load issue"
+            title="Daily brief failed to load"
+            body="We could not generate your latest summary. Retry to reload analytics context and rebuild the brief."
+            actionLabel="Retry brief"
+            onAction={() => {
+              void onRefresh();
+            }}
+          />
+        )}
+
         {/* ── Empty ─────────────────────────────────────────────────────── */}
-        {!isLoading && !brief && (
-          <EmptyState message={'NO BRIEF\nAVAILABLE.'} actionLabel="REFRESH" onAction={onRefresh} />
+        {!isLoading && !brief && !routeError && (
+          <RouteStatePanel
+            eyebrow="No brief yet"
+            title="No daily brief available"
+            body="There is not enough recent activity to generate a useful summary yet. Refresh after more signature traffic lands."
+            actionLabel="Refresh brief"
+            onAction={() => {
+              void onRefresh();
+            }}
+          />
         )}
 
         {/* ── Bullets ───────────────────────────────────────────────────── */}
@@ -252,6 +300,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.xxl,
     gap: spacing.md,
+  },
+  routeState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.xxl,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.coralMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateTitle: {
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    marginTop: spacing.sm,
+    width: '100%',
   },
   loadingText: {
     marginTop: spacing.sm,

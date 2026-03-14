@@ -1,18 +1,6 @@
 import { FC } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
-import { spacing, borderRadius } from '../constants/theme';
-
-// ─── Color palette ─────────────────────────────────────────────────────────────
-
-const C = {
-  surfaceVariant: '#1A1A2E',
-  onSurfaceVariant: '#8888AA',
-  primary: '#7C3AED',
-  tertiary: '#10B981',
-  tertiaryContainer: '#0A2018',
-  error: '#FF4D6A',
-  errorContainer: '#3D0020',
-} as const;
+import { colors, radius, spacing, type } from '../constants/design';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -27,6 +15,8 @@ export interface MetricCardProps {
   deltaPositive?: boolean;
   /** Left-border accent color */
   accentColor?: string;
+  /** Stable selector for tests and automation */
+  testID?: string;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -36,12 +26,13 @@ export const MetricCard: FC<MetricCardProps> = ({
   value,
   delta,
   deltaPositive,
-  accentColor = C.primary,
+  accentColor = colors.coral,
+  testID = 'metric-card',
 }) => {
   const hasDelta = delta !== undefined && delta !== null;
 
   return (
-    <View style={[styles.card, { borderLeftColor: accentColor }]}>
+    <View testID={testID} style={[styles.card, { borderLeftColor: accentColor }]}>
       <Text style={[styles.value, { color: accentColor }]} numberOfLines={1}>
         {value}
       </Text>
@@ -50,10 +41,17 @@ export const MetricCard: FC<MetricCardProps> = ({
         <View
           style={[
             styles.deltaChip,
-            { backgroundColor: deltaPositive ? C.tertiaryContainer : C.errorContainer },
+            {
+              backgroundColor: deltaPositive ? colors.successMuted : colors.coralMuted,
+            },
           ]}
         >
-          <Text style={[styles.deltaText, { color: deltaPositive ? C.tertiary : C.error }]}>
+          <Text
+            style={[
+              styles.deltaText,
+              { color: deltaPositive ? colors.success : colors.coral },
+            ]}
+          >
             {deltaPositive ? '+' : ''}
             {delta}
           </Text>
@@ -72,8 +70,8 @@ export const MetricCard: FC<MetricCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: C.surfaceVariant,
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     borderLeftWidth: 3,
     padding: spacing.md,
     gap: spacing.xs,
@@ -81,20 +79,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   value: {
-    fontSize: 28,
-    fontWeight: '700',
-    lineHeight: 34,
+    ...type.headline,
   },
   label: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: C.onSurfaceVariant,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    ...type.caption,
+    color: colors.fgSecondary,
   },
   deltaChip: {
     alignSelf: 'flex-start',
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 2,
     marginTop: 2,

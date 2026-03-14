@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import PaywallScreen from '../../app/paywall/index';
 
 const mockBack = jest.fn();
@@ -32,9 +32,9 @@ jest.mock('react-native-purchases', () => ({
 }));
 
 jest.mock('../../lib/services/revenuecat', () => ({
-  initRevenueCat: jest.fn().mockResolvedValue(false),
+  initRevenueCat: jest.fn().mockResolvedValue(true),
   isRevenueCatConfigured: jest.fn().mockReturnValue(false),
-  getOfferings: jest.fn().mockResolvedValue(null),
+  getOfferings: jest.fn().mockResolvedValue({ current: null }),
 }));
 
 jest.mock('expo-constants', () => ({
@@ -43,67 +43,73 @@ jest.mock('expo-constants', () => ({
 }));
 
 describe('PaywallScreen', () => {
+  async function renderScreen() {
+    const screen = render(<PaywallScreen />);
+    await waitFor(() => expect(screen.getByText('RESTORE PURCHASES')).toBeTruthy());
+    return screen;
+  }
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('renders the header', () => {
-    const { getByText } = render(<PaywallScreen />);
+  it('renders the header', async () => {
+    const { getByText } = await renderScreen();
     expect(getByText('UPGRADE')).toBeTruthy();
   });
 
-  it('renders all four plan tiers', () => {
-    const { getByText } = render(<PaywallScreen />);
+  it('renders all four plan tiers', async () => {
+    const { getByText } = await renderScreen();
     expect(getByText('FREE')).toBeTruthy();
     expect(getByText('PRO')).toBeTruthy();
     expect(getByText('BUSINESS')).toBeTruthy();
     expect(getByText('ENTERPRISE')).toBeTruthy();
   });
 
-  it('shows prices for each tier', () => {
-    const { getByText } = render(<PaywallScreen />);
+  it('shows prices for each tier', async () => {
+    const { getByText } = await renderScreen();
     expect(getByText('$0')).toBeTruthy();
     expect(getByText('$9.99')).toBeTruthy();
     expect(getByText('$24.99')).toBeTruthy();
     expect(getByText('CUSTOM')).toBeTruthy();
   });
 
-  it('shows CURRENT PLAN label for the active plan', () => {
-    const { getAllByText } = render(<PaywallScreen />);
+  it('shows CURRENT PLAN label for the active plan', async () => {
+    const { getAllByText } = await renderScreen();
     expect(getAllByText('CURRENT PLAN')[0]).toBeTruthy();
   });
 
-  it('renders the period label for Pro tier', () => {
-    const { getByText } = render(<PaywallScreen />);
+  it('renders the period label for Pro tier', async () => {
+    const { getByText } = await renderScreen();
     expect(getByText('/ MO')).toBeTruthy();
   });
 
-  it('renders the CTA button for the current plan', () => {
-    const { getAllByText } = render(<PaywallScreen />);
+  it('renders the CTA button for the current plan', async () => {
+    const { getAllByText } = await renderScreen();
     // The CTA button label when selected plan matches current plan
     expect(getAllByText('CURRENT PLAN')[0]).toBeTruthy();
   });
 
-  it('renders feature list items', () => {
-    const { getByText } = render(<PaywallScreen />);
+  it('renders feature list items', async () => {
+    const { getByText } = await renderScreen();
     expect(getByText('— 1 signature')).toBeTruthy();
     expect(getByText('— Unlimited signatures')).toBeTruthy();
   });
 
-  it('renders disclaimer text', () => {
-    const { getByText } = render(<PaywallScreen />);
+  it('renders disclaimer text', async () => {
+    const { getByText } = await renderScreen();
     expect(getByText('ANNUAL BILLING SAVES 20%. CANCEL ANYTIME.')).toBeTruthy();
   });
 
-  it('renders the tagline', () => {
-    const { getByText } = render(<PaywallScreen />);
+  it('renders the tagline', async () => {
+    const { getByText } = await renderScreen();
     expect(
       getByText('Unlock premium features to supercharge your email signatures.')
     ).toBeTruthy();
   });
 
-  it('selecting a different plan updates the CTA label', () => {
-    const { getByText } = render(<PaywallScreen />);
+  it('selecting a different plan updates the CTA label', async () => {
+    const { getByText } = await renderScreen();
     // Press the PRO plan card
     fireEvent.press(getByText('PRO'));
     expect(getByText('START PRO')).toBeTruthy();

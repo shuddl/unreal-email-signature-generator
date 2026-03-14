@@ -1,4 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { parseSignatureRequest } from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,28 +8,31 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, content-type',
 };
 
+function json(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const { SUPABASE_URL: supabaseUrl, SUPABASE_ANON_KEY: supabaseAnonKey } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_ANON_KEY',
+    ] as const);
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     // User-scoped client — RLS policies enforce data access
@@ -37,21 +42,14 @@ Deno.serve(async (req: Request) => {
 
     const { data: { user }, error: authError } = await db.auth.getUser();
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
-    const { signatureId } = await req.json();
-
-    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!signatureId || typeof signatureId !== 'string' || !UUID_RE.test(signatureId)) {
-      return new Response(JSON.stringify({ error: 'Invalid signatureId' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+    const parsedBody = parseSignatureRequest(await req.json().catch(() => null));
+    if ('error' in parsedBody) {
+      return json({ error: parsedBody.error, code: parsedBody.code }, parsedBody.status);
     }
+    const { signatureId } = parsedBody;
 
     // RLS ensures user can only access their own signatures
     const { data: signature, error: sigError } = await db
@@ -61,22 +59,10 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (sigError || !signature) {
-      return new Response(JSON.stringify({ error: 'Signature not found' }), {
-        status: 404,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Signature not found', code: 'SIGNATURE_NOT_FOUND' }, 404);
     }
 
-    const resendKey = Deno.env.get('RESEND_API_KEY');
-    if (!resendKey) {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          message: 'Email sending not configured. Use Copy HTML to install your signature.',
-        }),
-        { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
-      );
-    }
+    const { RESEND_API_KEY: resendKey } = getRequiredEnv(['RESEND_API_KEY'] as const);
 
     // Send test email via Resend API
     const resendRes = await fetch('https://api.resend.com/emails', {
@@ -96,20 +82,24 @@ Deno.serve(async (req: Request) => {
     if (!resendRes.ok) {
       const errBody = await resendRes.text();
       console.error('Resend error:', errBody);
-      return new Response(JSON.stringify({ error: 'Failed to send test email' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json(
+        {
+          error: 'Failed to send test email',
+          code: 'EMAIL_DELIVERY_FAILED',
+        },
+        502
+      );
     }
 
-    return new Response(
-      JSON.stringify({ success: true, message: `Test email sent to ${user.email}` }),
-      { headers: { 'Content-Type': 'application/json', ...corsHeaders } },
-    );
-  } catch {
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
+    return json({
+      success: true,
+      code: 'TEST_EMAIL_SENT',
+      message: `Test email sent to ${user.email}`,
     });
+  } catch (error) {
+    if (isMissingEnvError(error)) {
+      return json({ error: 'Server configuration error', code: 'MISSING_ENV', missing: error.keys }, 500);
+    }
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

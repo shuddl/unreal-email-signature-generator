@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import { ORG_ROLE_LABELS, type OrgMemberRecord } from '../../lib/types/organization';
+import { emitRouteEvent } from '../../lib/analytics/route-events';
 import { ScreenHeader, Text, Button, Divider, EmptyState } from '../../components/ui';
 import { colors, spacing, type as typeTokens } from '../../lib/constants/design';
 
@@ -33,6 +34,7 @@ export default function OrgScreen() {
   } = useOrganizationStore();
 
   useEffect(() => {
+    emitRouteEvent({ name: 'org_overview_view', route: '/org' });
     loadOrg().then(() => {
       loadMembers();
       loadDepartments();

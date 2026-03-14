@@ -3,6 +3,8 @@ import { parseUserAgent } from '../utils/parse-user-agent';
 import { extractGeo } from '../utils/extract-geo';
 import { logEvent } from '../utils/log-event';
 import { resolveScheduledBanner } from '../utils/schedule-resolver';
+import type { CampaignRow } from '../utils/schedule-resolver';
+import { jsonError } from '../utils/http';
 
 interface BannerRow {
   id: string;
@@ -47,13 +49,13 @@ export async function handleBanner(request: Request, id: string, env: Env): Prom
 
   if (!lookupRes.ok) {
     console.error(`Banner lookup failed: ${lookupRes.status}`);
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   const rows: BannerRow[] = await lookupRes.json();
 
   if (!rows.length || !rows[0].is_active) {
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   // Resolve A/B variant (returns original banner if not in an A/B test)
@@ -70,7 +72,7 @@ export async function handleBanner(request: Request, id: string, env: Env): Prom
         },
       });
       if (campRes.ok) {
-        const campaigns = await campRes.json();
+        const campaigns = (await campRes.json()) as CampaignRow[];
         const scheduled = resolveScheduledBanner(campaigns);
         if (scheduled?.bannerId && scheduled.bannerId !== banner.id) {
           // Fetch the scheduled banner
@@ -126,10 +128,10 @@ export async function handleBanner(request: Request, id: string, env: Env): Prom
   try {
     const imageUrl = new URL(banner.image_url);
     if (imageUrl.protocol !== 'http:' && imageUrl.protocol !== 'https:') {
-      return new Response('Not Found', { status: 404 });
+      return jsonError(404, 'NOT_FOUND', 'Not Found');
     }
   } catch {
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   // Redirect to the image URL with caching

@@ -1,5 +1,6 @@
-import { AgentTask, AgentProfile } from '../types/agent';
+import { AgentTask, AgentProfile, AgentCampaignChannel } from '../types/agent';
 import { useSignatureVariantsStore } from '../stores/signature-variants';
+import type { CtaType, VariantType } from '../stores/signature-variants';
 import { useAgentCampaignsStore } from '../stores/agent-campaigns';
 import { supabase } from '../supabase';
 
@@ -29,6 +30,30 @@ export function shouldAutoApprove(task: AgentTask, profile: AgentProfile | null)
   }
 
   return false;
+}
+
+const VARIANT_TYPES: VariantType[] = ['outbound', 'support', 'investor', 'recruiting', 'custom'];
+const CTA_TYPES: CtaType[] = ['book_call', 'case_study', 'download', 'waitlist', 'follow', 'custom'];
+const CAMPAIGN_CHANNELS: AgentCampaignChannel[] = ['email', 'social_x', 'social_linkedin'];
+
+function toVariantType(value: string | undefined): VariantType {
+  return VARIANT_TYPES.includes(value as VariantType) ? (value as VariantType) : 'outbound';
+}
+
+function toCtaType(value: string | null | undefined): CtaType | null {
+  if (!value) {
+    return null;
+  }
+  return CTA_TYPES.includes(value as CtaType) ? (value as CtaType) : null;
+}
+
+function toCampaignChannel(value: string | undefined): AgentCampaignChannel | null {
+  if (!value) {
+    return null;
+  }
+  return CAMPAIGN_CHANNELS.includes(value as AgentCampaignChannel)
+    ? (value as AgentCampaignChannel)
+    : null;
 }
 
 // ─── Approval Engine ─────────────────────────────────────────────────────────
@@ -79,9 +104,9 @@ export async function executeApprovedTask(
           userId,
           signatureId: payload.signatureId,
           name: payload.name ?? 'Agent Variant',
-          variantType: (payload.variantType as any) ?? 'outbound',
+          variantType: toVariantType(payload.variantType),
           html: payload.html ?? '',
-          ctaType: (payload.ctaType as any) ?? null,
+          ctaType: toCtaType(payload.ctaType),
           ctaLabel: payload.ctaLabel ?? null,
           ctaDestinationUrl: payload.ctaDestinationUrl ?? null,
           trackingSlug: payload.trackingSlug ?? null,
@@ -105,11 +130,15 @@ export async function executeApprovedTask(
         if (!payload.name || !payload.channel) {
           return { success: false, error: 'Missing campaign name or channel in task payload' };
         }
+        const channel = toCampaignChannel(payload.channel);
+        if (!channel) {
+          return { success: false, error: 'Invalid campaign channel in task payload' };
+        }
 
         await useAgentCampaignsStore.getState().createCampaign({
           agentTaskId: task.id,
           name: payload.name,
-          channel: payload.channel as any,
+          channel,
           goals: payload.goals,
           audience: payload.audience,
           schedule: payload.schedule,
@@ -131,7 +160,8 @@ export async function executeApprovedTask(
 
         if (winningVariant) {
           // Set winner to weight=100, deactivate siblings
-          await (supabase.from as any)('signature_variants')
+          await supabase
+            .from('signature_variants')
             .update({ weight: 100 })
             .eq('id', payload.variantId);
 

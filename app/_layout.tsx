@@ -60,6 +60,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="editor" options={{ presentation: 'modal' }} />
         <Stack.Screen name="template" />
+        <Stack.Screen name="templates" />
         <Stack.Screen name="signature" />
         <Stack.Screen name="banner" />
         <Stack.Screen name="dynamic" />

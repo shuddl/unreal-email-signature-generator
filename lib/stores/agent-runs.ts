@@ -1,19 +1,13 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { AgentRun } from '../types/agent';
+import type { Database, Json } from '../types/database';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-interface AgentRunRow {
-  id: string;
-  user_id: string;
-  start_time: string;
-  end_time: string | null;
-  status: string;
-  input: Record<string, unknown> | null;
-  output: Record<string, unknown> | null;
-  error: string | null;
-}
+type AgentRunRow = Database['public']['Tables']['agent_runs']['Row'];
+type AgentRunInsert = Database['public']['Tables']['agent_runs']['Insert'];
+type AgentRunUpdate = Database['public']['Tables']['agent_runs']['Update'];
 
 interface AgentRunsStore {
   runs: AgentRun[];
@@ -26,15 +20,28 @@ interface AgentRunsStore {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+function asRecord(value: Json | null | undefined): Record<string, unknown> | null {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as unknown as Record<string, unknown>;
+  }
+  return null;
+}
+
 function toRun(row: AgentRunRow): AgentRun {
+  const startTime = row.start_time ?? row.started_at;
+  const endTime = row.end_time ?? row.completed_at;
+
+  const derivedStatus: AgentRun['status'] =
+    row.error ? 'failed' : endTime ? 'completed' : 'running';
+
   return {
     id: row.id,
     userId: row.user_id,
-    startTime: row.start_time,
-    endTime: row.end_time,
-    status: row.status as AgentRun['status'],
-    input: row.input,
-    output: row.output,
+    startTime: startTime ?? new Date(0).toISOString(),
+    endTime: endTime ?? null,
+    status: (row.status as AgentRun['status'] | null) ?? derivedStatus,
+    input: asRecord(row.input),
+    output: asRecord(row.output),
     error: row.error,
   };
 }
@@ -49,8 +56,9 @@ export const useAgentRunsStore = create<AgentRunsStore>((set, get) => ({
   loadRuns: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('agent_runs')
-      .select('*')
+    const { data, error } = await supabase
+      .from('agent_runs')
+      .select()
       .order('start_time', { ascending: false })
       .limit(100);
 
@@ -74,14 +82,15 @@ export const useAgentRunsStore = create<AgentRunsStore>((set, get) => ({
       return null;
     }
 
-    const row = {
+    const row: AgentRunInsert = {
       user_id: userData.user.id,
       start_time: new Date().toISOString(),
       status: 'running',
-      input: input.input ?? {},
+      input: (input.input ?? {}) as unknown as Json,
     };
 
-    const { data, error } = await (supabase.from as any)('agent_runs')
+    const { data, error } = await supabase
+      .from('agent_runs')
       .insert(row)
       .select()
       .single();
@@ -102,14 +111,15 @@ export const useAgentRunsStore = create<AgentRunsStore>((set, get) => ({
   },
 
   updateRun: async (id, updates) => {
-    const row = {
+    const row: AgentRunUpdate = {
       status: updates.status,
-      output: updates.output,
+      output: (updates.output ?? null) as unknown as Json,
       error: updates.error,
       end_time: new Date().toISOString(),
     };
 
-    const { error } = await (supabase.from as any)('agent_runs')
+    const { error } = await supabase
+      .from('agent_runs')
       .update(row)
       .eq('id', id);
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   ScrollView,
@@ -12,6 +12,8 @@ import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { Text, Button, Input, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { isValidEmail, normalizeAuthError } from '../../lib/auth/validation';
+import { classifyAuthError, emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -20,16 +22,46 @@ export default function ForgotPasswordScreen() {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
 
+  useEffect(() => {
+    emitOnboardingEvent({ name: 'auth_forgot_password_view' });
+  }, []);
+
   async function handleReset() {
+    if (loading || sent) return;
+
+    const normalizedEmail = email.trim();
+    if (!isValidEmail(normalizedEmail)) {
+      setError('Enter a valid email address.');
+      emitOnboardingEvent({
+        name: 'auth_forgot_password_failure',
+        method: 'password',
+        errorCode: 'validation',
+      });
+      return;
+    }
+
     setLoading(true);
     setError('');
-    const { error: authError } = await supabase.auth.resetPasswordForEmail(email);
-    if (authError) {
-      setError(authError.message);
-    } else {
-      setSent(true);
+    emitOnboardingEvent({ name: 'auth_forgot_password_submit', method: 'password' });
+    try {
+      const { error: authError } = await supabase.auth.resetPasswordForEmail(normalizedEmail);
+      if (authError) {
+        setError(normalizeAuthError(authError.message));
+        emitOnboardingEvent({
+          name: 'auth_forgot_password_failure',
+          method: 'password',
+          errorCode: classifyAuthError(authError.message),
+        });
+      } else {
+        setSent(true);
+        emitOnboardingEvent({ name: 'auth_forgot_password_success', method: 'password' });
+      }
+    } catch (e) {
+      setError(normalizeAuthError((e as Error).message));
+      emitOnboardingEvent({ name: 'auth_forgot_password_failure', method: 'password', errorCode: 'unknown' });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   return (
@@ -75,7 +107,7 @@ export default function ForgotPasswordScreen() {
 
             {sent ? (
               <Text variant="body" style={styles.sentMessage}>
-                CHECK YOUR INBOX. WE'VE SENT A RESET LINK.
+                CHECK YOUR INBOX. WE&apos;VE SENT A RESET LINK.
               </Text>
             ) : null}
 
@@ -90,11 +122,13 @@ export default function ForgotPasswordScreen() {
           <View style={styles.bottom}>
             {!sent && (
               <>
-                {loading ? (
-                  <ActivityIndicator color={colors.fg} style={styles.loader} />
-                ) : (
-                  <Button label="SEND RESET LINK" mode="primary" onPress={handleReset} />
-                )}
+                <Button
+                  label={loading ? 'SENDING LINK...' : 'SEND RESET LINK'}
+                  mode="primary"
+                  onPress={handleReset}
+                  disabled={loading}
+                />
+                {loading ? <ActivityIndicator color={colors.fg} style={styles.loader} /> : null}
                 <View style={styles.dividerRow}>
                   <Divider />
                 </View>
@@ -105,6 +139,7 @@ export default function ForgotPasswordScreen() {
               label="BACK TO SIGN IN"
               mode="ghost"
               onPress={() => router.replace('/(auth)/login')}
+              disabled={loading}
             />
           </View>
         </ScrollView>

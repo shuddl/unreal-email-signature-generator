@@ -1,5 +1,5 @@
 import { Pressable, Text, StyleSheet } from 'react-native';
-import { colors, type, spacing } from '../../lib/constants/design';
+import { colors, radius, touchTarget, type, spacing } from '../../lib/constants/design';
 
 type Mode = 'primary' | 'secondary' | 'ghost' | 'destructive';
 
@@ -37,14 +37,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: touchTarget.min,
+    borderRadius: radius.none,
   },
   full: { width: '100%' },
   primary: { backgroundColor: colors.fg },
   secondary: { backgroundColor: 'transparent', borderWidth: 0.5, borderColor: colors.fg },
   ghost: { backgroundColor: 'transparent', borderWidth: 0.5, borderColor: colors.border },
   destructive: { backgroundColor: 'transparent', borderWidth: 0.5, borderColor: colors.coral },
-  pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.4 },
+  pressed: { opacity: 0.82 },
+  disabled: { opacity: 0.45 },
   label: { ...type.caption, letterSpacing: 2 },
   primaryLabel: { color: colors.white },
   secondaryLabel: { color: colors.fg },

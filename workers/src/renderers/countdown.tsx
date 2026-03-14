@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 interface CountdownConfig {
   targetDate: string;
   label?: string;
@@ -19,24 +21,10 @@ function TimeUnit({
   label: string;
   textColor: string;
   accentColor: string;
-}): React.ReactElement {
+}): ReactNode {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        padding: '0 12px',
-      }}
-    >
-      <div
-        style={{
-          fontSize: 32,
-          fontWeight: 700,
-          color: accentColor,
-          lineHeight: 1,
-        }}
-      >
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 12px' }}>
+      <div style={{ fontSize: 32, fontWeight: 700, color: accentColor, lineHeight: 1 }}>
         {String(value).padStart(2, '0')}
       </div>
       <div
@@ -45,7 +33,7 @@ function TimeUnit({
           color: textColor,
           opacity: 0.7,
           marginTop: 4,
-          textTransform: 'uppercase' as const,
+          textTransform: 'uppercase',
           letterSpacing: 1,
         }}
       >
@@ -55,28 +43,17 @@ function TimeUnit({
   );
 }
 
-function Separator({ color }: { color: string }): React.ReactElement {
+function Separator({ color }: { color: string }): ReactNode {
   return (
     <div
-      style={{
-        fontSize: 28,
-        fontWeight: 700,
-        color,
-        opacity: 0.5,
-        lineHeight: 1,
-        paddingBottom: 14,
-      }}
+      style={{ fontSize: 28, fontWeight: 700, color, opacity: 0.5, lineHeight: 1, paddingBottom: 14 }}
     >
       :
     </div>
   );
 }
 
-export function createCountdownJsx(config: CountdownConfig): {
-  jsx: React.ReactElement;
-  width: number;
-  height: number;
-} {
+export function createCountdownJsx(config: CountdownConfig): { jsx: ReactNode; width: number; height: number } {
   const {
     targetDate,
     label,
@@ -106,9 +83,7 @@ export function createCountdownJsx(config: CountdownConfig): {
           borderRadius: 8,
         }}
       >
-        <div style={{ fontSize: 24, fontWeight: 700, color: accentColor }}>
-          {expiredText}
-        </div>
+        <div style={{ fontSize: 24, fontWeight: 700, color: accentColor }}>{expiredText}</div>
       </div>
     );
     return { jsx, width, height };
@@ -139,7 +114,7 @@ export function createCountdownJsx(config: CountdownConfig): {
             color: textColor,
             opacity: 0.8,
             marginBottom: 4,
-            textTransform: 'uppercase' as const,
+            textTransform: 'uppercase',
             letterSpacing: 2,
           }}
         >
@@ -147,33 +122,13 @@ export function createCountdownJsx(config: CountdownConfig): {
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center' }}>
-        <TimeUnit
-          value={days}
-          label="Days"
-          textColor={textColor}
-          accentColor={accentColor}
-        />
+        <TimeUnit value={days} label="Days" textColor={textColor} accentColor={accentColor} />
         <Separator color={textColor} />
-        <TimeUnit
-          value={hours}
-          label="Hrs"
-          textColor={textColor}
-          accentColor={accentColor}
-        />
+        <TimeUnit value={hours} label="Hrs" textColor={textColor} accentColor={accentColor} />
         <Separator color={textColor} />
-        <TimeUnit
-          value={minutes}
-          label="Min"
-          textColor={textColor}
-          accentColor={accentColor}
-        />
+        <TimeUnit value={minutes} label="Min" textColor={textColor} accentColor={accentColor} />
         <Separator color={textColor} />
-        <TimeUnit
-          value={seconds}
-          label="Sec"
-          textColor={textColor}
-          accentColor={accentColor}
-        />
+        <TimeUnit value={seconds} label="Sec" textColor={textColor} accentColor={accentColor} />
       </div>
     </div>
   );

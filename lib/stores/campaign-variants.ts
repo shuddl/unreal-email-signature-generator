@@ -1,22 +1,13 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { CampaignVariant } from '../types/agent';
+import type { Database } from '../types/database';
 
 // ─── Row Type ────────────────────────────────────────────────────────────────
 
-interface CampaignVariantRow {
-  id: string;
-  campaign_id: string;
-  user_id: string;
-  name: string;
-  subject_line: string | null;
-  body_copy: string;
-  hook: string | null;
-  cta_signature_variant_id: string | null;
-  is_control: boolean;
-  weight: number;
-  created_at: string;
-}
+type CampaignVariantRow = Database['public']['Tables']['campaign_variants']['Row'];
+type CampaignVariantInsert = Database['public']['Tables']['campaign_variants']['Insert'];
+type CampaignVariantUpdate = Database['public']['Tables']['campaign_variants']['Update'];
 
 // ─── Mapper ──────────────────────────────────────────────────────────────────
 
@@ -69,7 +60,8 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
   loadVariants: async (campaignId: string) => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('campaign_variants')
+    const { data, error } = await supabase
+      .from('campaign_variants')
       .select('*')
       .eq('campaign_id', campaignId)
       .order('created_at', { ascending: true });
@@ -91,7 +83,7 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
       throw new Error('Not authenticated');
     }
 
-    const row = {
+    const row: CampaignVariantInsert = {
       campaign_id: input.campaignId,
       user_id: userData.user.id,
       name: input.name,
@@ -103,7 +95,8 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
       weight: input.weight ?? 50,
     };
 
-    const { data, error } = await (supabase.from as any)('campaign_variants')
+    const { data, error } = await supabase
+      .from('campaign_variants')
       .insert(row)
       .select()
       .single();
@@ -122,7 +115,7 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
   updateVariant: async (id: string, updates: Partial<CampaignVariant>) => {
     set({ error: null });
 
-    const row: Record<string, unknown> = {};
+    const row: CampaignVariantUpdate = {};
     if (updates.name !== undefined) row.name = updates.name;
     if (updates.subjectLine !== undefined) row.subject_line = updates.subjectLine;
     if (updates.bodyCopy !== undefined) row.body_copy = updates.bodyCopy;
@@ -130,7 +123,8 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
     if (updates.weight !== undefined) row.weight = updates.weight;
     if (updates.isControl !== undefined) row.is_control = updates.isControl;
 
-    const { error } = await (supabase.from as any)('campaign_variants')
+    const { error } = await supabase
+      .from('campaign_variants')
       .update(row)
       .eq('id', id);
 
@@ -147,7 +141,8 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
   deleteVariant: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('campaign_variants')
+    const { error } = await supabase
+      .from('campaign_variants')
       .delete()
       .eq('id', id);
 
@@ -171,7 +166,8 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
     }
 
     // Set winner to weight=100
-    const { error: winErr } = await (supabase.from as any)('campaign_variants')
+    const { error: winErr } = await supabase
+      .from('campaign_variants')
       .update({ weight: 100, is_control: true })
       .eq('id', variantId);
 
@@ -186,7 +182,8 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
       .map((v) => v.id);
 
     if (siblingIds.length > 0) {
-      await (supabase.from as any)('campaign_variants')
+      await supabase
+        .from('campaign_variants')
         .update({ weight: 0 })
         .in('id', siblingIds);
     }

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -9,7 +9,8 @@ import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { Stat } from '../../components/ui/Stat';
-import { colors, spacing } from '../../lib/constants/design';
+import { colors, spacing, radius } from '../../lib/constants/design';
+import { emitRouteEvent } from '../../lib/analytics/route-events';
 
 function getDaysRemaining(isoDate: string): number | null {
   const target = new Date(isoDate);
@@ -32,11 +33,17 @@ export default function CountdownScreen() {
   const [accentColor, setAccentColor] = useState('#3B82F6');
   const [error, setError] = useState<string | null>(null);
 
-  // Live preview of days remaining from the entered date
+  useEffect(() => {
+    emitRouteEvent({ name: 'dynamic_countdown_create_view', route: '/dynamic/countdown' });
+  }, []);
+
   const daysRemaining = useMemo(() => getDaysRemaining(targetDate), [targetDate]);
 
   const handleCreate = useCallback(async () => {
-    if (!targetDate.trim()) return;
+    if (!targetDate.trim()) {
+      return;
+    }
+
     setError(null);
 
     try {
@@ -54,19 +61,10 @@ export default function CountdownScreen() {
       if (id) {
         router.replace(`/dynamic/${id}`);
       }
-    } catch (err: any) {
-      setError(err.message ?? 'Creation failed');
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : 'Creation failed');
     }
-  }, [
-    targetDate,
-    label,
-    expiredText,
-    backgroundColor,
-    textColor,
-    accentColor,
-    createBlock,
-    router,
-  ]);
+  }, [accentColor, backgroundColor, createBlock, expiredText, label, router, targetDate, textColor]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -74,8 +72,6 @@ export default function CountdownScreen() {
       <Divider />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-
-        {/* Live preview stat — coral label as the one accent element */}
         {daysRemaining !== null && (
           <>
             <View style={styles.statRow}>
@@ -93,23 +89,35 @@ export default function CountdownScreen() {
           label="Target Date (ISO 8601)"
           placeholder="2026-03-15T00:00:00Z"
           value={targetDate}
-          onChangeText={setTargetDate}
+          onChangeText={(value) => {
+            setError(null);
+            setTargetDate(value);
+          }}
           autoCapitalize="none"
           autoCorrect={false}
+          editable={!isLoading}
         />
 
         <Input
           label="Label"
           placeholder="e.g., Product Launch"
           value={label}
-          onChangeText={setLabel}
+          onChangeText={(value) => {
+            setError(null);
+            setLabel(value);
+          }}
+          editable={!isLoading}
         />
 
         <Input
           label="Expired Text"
           placeholder="LIVE NOW"
           value={expiredText}
-          onChangeText={setExpiredText}
+          onChangeText={(value) => {
+            setError(null);
+            setExpiredText(value);
+          }}
+          editable={!isLoading}
         />
 
         <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
@@ -120,34 +128,51 @@ export default function CountdownScreen() {
           label="Background"
           placeholder="#1E293B"
           value={backgroundColor}
-          onChangeText={setBackgroundColor}
+          onChangeText={(value) => {
+            setError(null);
+            setBackgroundColor(value);
+          }}
           autoCapitalize="none"
           autoCorrect={false}
+          editable={!isLoading}
         />
 
         <Input
           label="Text"
           placeholder="#FFFFFF"
           value={textColor}
-          onChangeText={setTextColor}
+          onChangeText={(value) => {
+            setError(null);
+            setTextColor(value);
+          }}
           autoCapitalize="none"
           autoCorrect={false}
+          editable={!isLoading}
         />
 
         <Input
           label="Accent"
           placeholder="#3B82F6"
           value={accentColor}
-          onChangeText={setAccentColor}
+          onChangeText={(value) => {
+            setError(null);
+            setAccentColor(value);
+          }}
           autoCapitalize="none"
           autoCorrect={false}
+          editable={!isLoading}
         />
 
-        {error && (
-          <Text variant="caption" color={colors.coral}>
-            {error}
+        {error ? (
+          <View style={styles.errorCard}>
+            <Text variant="title" style={styles.errorTitle}>Countdown creation failed</Text>
+            <Text variant="body" color={colors.fgSecondary}>{error}</Text>
+          </View>
+        ) : !targetDate.trim() ? (
+          <Text variant="body" color={colors.fgSecondary} style={styles.helperText}>
+            Enter a target date to save this countdown block.
           </Text>
-        )}
+        ) : null}
 
         {isLoading && (
           <View style={styles.loadingRow}>
@@ -184,6 +209,21 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     letterSpacing: 1.5,
+  },
+  errorCard: {
+    backgroundColor: colors.coralMuted,
+    borderWidth: 1,
+    borderColor: colors.coral,
+    borderRadius: radius.none,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  errorTitle: {
+    color: colors.fg,
+    fontWeight: '700',
+  },
+  helperText: {
+    marginTop: -spacing.xs,
   },
   loadingRow: {
     flexDirection: 'row',

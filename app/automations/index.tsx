@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, FlatList, StyleSheet, Alert, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAutomationStore } from '../../lib/stores/automations';
 import { AUTOMATION_RULES, type AutomationRuleRecord } from '../../lib/types/automation';
+import { emitRouteEvent } from '../../lib/analytics/route-events';
 import {
   Text,
   ScreenHeader,
   Card,
   Divider,
-  EmptyState,
   Button,
 } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
-
-// ─── Custom toggle ────────────────────────────────────────────────────────────
 
 function Toggle({ value, onToggle }: { value: boolean; onToggle: () => void }) {
   return (
@@ -33,7 +31,32 @@ function Toggle({ value, onToggle }: { value: boolean; onToggle: () => void }) {
   );
 }
 
-// ─── Automation card ──────────────────────────────────────────────────────────
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+      </View>
+      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <View style={styles.routeStateActionWrap}>
+        <Button label={actionLabel} onPress={onAction} mode="primary" />
+      </View>
+    </View>
+  );
+}
 
 function AutomationCard({
   item,
@@ -44,7 +67,7 @@ function AutomationCard({
   onToggle: (id: string, isActive: boolean) => void;
   onDelete: (id: string, label: string) => void;
 }) {
-  const meta = AUTOMATION_RULES.find((r) => r.type === item.ruleType);
+  const meta = AUTOMATION_RULES.find((rule) => rule.type === item.ruleType);
   const label = meta?.label ?? item.ruleType;
   const description = meta?.description ?? '';
 
@@ -58,10 +81,7 @@ function AutomationCard({
           <Text variant="title" style={styles.ruleName}>{label.toUpperCase()}</Text>
           <Text variant="body" color={colors.fgSecondary}>{description}</Text>
         </View>
-        <Toggle
-          value={item.isActive}
-          onToggle={() => onToggle(item.id, item.isActive)}
-        />
+        <Toggle value={item.isActive} onToggle={() => onToggle(item.id, item.isActive)} />
       </View>
 
       {item.lastTriggeredAt && (
@@ -77,16 +97,10 @@ function AutomationCard({
 
       <Divider />
 
-      <Button
-        label="REMOVE"
-        mode="destructive"
-        onPress={() => onDelete(item.id, label)}
-      />
+      <Button label="REMOVE" mode="destructive" onPress={() => onDelete(item.id, label)} />
     </Card>
   );
 }
-
-// ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AutomationsScreen() {
   const { rules, isLoading, error, loadRules, createRule, toggleRule, deleteRule, evaluateRules } =
@@ -94,12 +108,13 @@ export default function AutomationsScreen() {
   const [evaluating, setEvaluating] = useState(false);
 
   useEffect(() => {
+    emitRouteEvent({ name: 'automations_view', route: '/automations' });
     loadRules();
   }, [loadRules]);
 
   const handleToggle = useCallback(
     (id: string, currentActive: boolean) => {
-      toggleRule(id, !currentActive);
+      void toggleRule(id, !currentActive);
     },
     [toggleRule]
   );
@@ -108,7 +123,7 @@ export default function AutomationsScreen() {
     (id: string, label: string) => {
       Alert.alert('Delete Rule', `Remove "${label}"?`, [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => deleteRule(id) },
+        { text: 'Delete', style: 'destructive', onPress: () => void deleteRule(id) },
       ]);
     },
     [deleteRule]
@@ -116,7 +131,7 @@ export default function AutomationsScreen() {
 
   const handleAddRule = useCallback(
     (ruleType: string) => {
-      createRule({ ruleType: ruleType as AutomationRuleRecord['ruleType'] });
+      void createRule({ ruleType: ruleType as AutomationRuleRecord['ruleType'] });
     },
     [createRule]
   );
@@ -127,19 +142,41 @@ export default function AutomationsScreen() {
     setEvaluating(false);
   }, [evaluateRules]);
 
-  const activeRuleTypes = rules.map((r) => r.ruleType);
-  const availableRules = AUTOMATION_RULES.filter((ar) => !activeRuleTypes.includes(ar.type));
+  const activeRuleTypes = rules.map((rule) => rule.ruleType);
+  const availableRules = useMemo(
+    () => AUTOMATION_RULES.filter((rule) => !activeRuleTypes.includes(rule.type)),
+    [activeRuleTypes]
+  );
+  const suggestedRule = availableRules[0] ?? null;
 
   if (isLoading && rules.length === 0) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader
-          title="AUTOMATIONS"
-          action={{ label: 'NEW', onPress: () => {} }}
-        />
+        <ScreenHeader title="AUTOMATIONS" action={{ label: 'NEW', onPress: () => {} }} />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
+          <Text variant="caption" color={colors.fgSecondary}>LOADING AUTOMATIONS...</Text>
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && rules.length === 0) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScreenHeader
+          title="AUTOMATIONS"
+          action={{ label: evaluating ? '...' : 'RUN', onPress: handleEvaluate }}
+        />
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Automations failed to load"
+          body="We could not restore your automation rules. Retry to reload saved rules, toggles, and evaluation controls."
+          actionLabel="RETRY AUTOMATIONS"
+          onAction={() => {
+            void loadRules();
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -165,19 +202,15 @@ export default function AutomationsScreen() {
                 ADD RULE
               </Text>
               <View style={styles.addRulesRow}>
-                {availableRules.map((ar, i) => (
-                  <View key={ar.type} style={styles.addRuleItem}>
-                    {i > 0 && (
-                      <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>
-                    )}
+                {availableRules.map((rule, index) => (
+                  <View key={rule.type} style={styles.addRuleItem}>
+                    {index > 0 && <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>}
                     <Pressable
-                      onPress={() => handleAddRule(ar.type)}
+                      onPress={() => handleAddRule(rule.type)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Add ${ar.label} automation`}
+                      accessibilityLabel={`Add ${rule.label} automation`}
                     >
-                      <Text variant="body" color={colors.fg}>
-                        {ar.label.toUpperCase()}
-                      </Text>
+                      <Text variant="body" color={colors.fg}>{rule.label.toUpperCase()}</Text>
                     </Pressable>
                   </View>
                 ))}
@@ -187,29 +220,40 @@ export default function AutomationsScreen() {
           ) : null
         }
         ListEmptyComponent={
-          <EmptyState message="NO RULES." />
+          suggestedRule ? (
+            <RouteStatePanel
+              eyebrow="No rules yet"
+              title="No automation rules yet"
+              body="Start with the highest-value rule first, then layer in more triggers once the first automation is running cleanly."
+              actionLabel={`ADD ${suggestedRule.label.toUpperCase()}`}
+              onAction={() => handleAddRule(suggestedRule.type)}
+            />
+          ) : (
+            <RouteStatePanel
+              eyebrow="All set"
+              title="Automation catalog is fully configured"
+              body="Every available automation rule is already in place. Run the evaluation pass to verify the current set."
+              actionLabel="RUN AUTOMATIONS"
+              onAction={() => {
+                void handleEvaluate();
+              }}
+            />
+          )
         }
         renderItem={({ item }) => (
-          <AutomationCard
-            item={item}
-            onToggle={handleToggle}
-            onDelete={handleDelete}
-          />
+          <AutomationCard item={item} onToggle={handleToggle} onDelete={handleDelete} />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
 
-      {/* Error banner */}
-      {error && (
+      {error && rules.length > 0 ? (
         <View style={styles.errorBanner}>
           <Text variant="caption" color={colors.bg}>{error.toUpperCase()}</Text>
         </View>
-      )}
+      ) : null}
     </SafeAreaView>
   );
 }
-
-// ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
   safe: {
@@ -220,13 +264,36 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  routeState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.coralMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateTitle: {
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    marginTop: spacing.sm,
+    width: '100%',
   },
   list: {
     padding: spacing.md,
     paddingBottom: spacing.xxl,
   },
-
-  // Add section header
   addSection: {
     marginBottom: spacing.md,
   },
@@ -243,8 +310,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-
-  // Rule card
   ruleCard: {
     gap: spacing.sm,
   },
@@ -267,8 +332,6 @@ const styles = StyleSheet.create({
   lastTriggered: {
     marginTop: spacing.xs,
   },
-
-  // Custom toggle — 44×24 pressable, 20×20 thumb
   toggleOuter: {
     width: 44,
     height: 24,
@@ -291,12 +354,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     marginRight: 2,
   },
-
   separator: {
     height: spacing.sm,
   },
-
-  // Error banner
   errorBanner: {
     position: 'absolute',
     bottom: spacing.xl,

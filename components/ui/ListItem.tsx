@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   pressed: { backgroundColor: colors.surface },
-  left: { flex: 1, gap: 2 },
+  left: { flex: 1, gap: spacing.xs / 2 },
   right: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { ...type.title, color: colors.fg },
   subtitle: { ...type.caption, color: colors.fgSecondary },

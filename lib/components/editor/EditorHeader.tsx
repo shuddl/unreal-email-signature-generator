@@ -1,17 +1,6 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { spacing } from '../../constants/theme';
-
-// ─── Color palette ────────────────────────────────────────────────────────────
-
-const C = {
-  background: '#080810',
-  surface: '#0F0F18',
-  onSurface: '#F0F0FF',
-  onSurfaceVariant: '#8888AA',
-  primary: '#7C3AED',
-  border: '#2A2A4A',
-} as const;
+import { colors, spacing, touchTarget } from '../../constants/design';
 
 interface EditorHeaderProps {
   name: string;
@@ -45,7 +34,7 @@ export function EditorHeader({
         onChangeText={onNameChange}
         style={styles.nameInput}
         placeholder="Signature Name"
-        placeholderTextColor={C.onSurfaceVariant}
+        placeholderTextColor={colors.fgSecondary}
       />
 
       <View style={styles.actions}>
@@ -78,29 +67,29 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: C.surface,
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: colors.border,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     height: 56,
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: touchTarget.min,
+    height: touchTarget.min,
     justifyContent: 'center',
     alignItems: 'center',
   },
   backIcon: {
     fontSize: 28,
-    color: C.onSurface,
+    color: colors.fg,
     lineHeight: 32,
   },
   nameInput: {
     flex: 1,
     marginHorizontal: spacing.xs,
     backgroundColor: 'transparent',
-    color: C.onSurface,
+    color: colors.fg,
     fontSize: 16,
     fontWeight: '500',
   },
@@ -109,8 +98,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   actionButton: {
-    width: 36,
-    height: 36,
+    width: touchTarget.min,
+    height: touchTarget.min,
     justifyContent: 'center',
     alignItems: 'center',
   },

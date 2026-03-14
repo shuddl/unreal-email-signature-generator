@@ -9,6 +9,7 @@ import type {
   CRMEvent,
   EnrichmentConfig,
 } from '../types/integration';
+import type { Json } from '../types/database';
 
 // ─── OAuth Config ────────────────────────────────────────────────────────────
 
@@ -45,7 +46,7 @@ interface IntegrationRow {
   id: string;
   provider: string;
   status: string;
-  config: Record<string, unknown>;
+  config: Json;
   last_sync_at: string | null;
   error_message: string | null;
   created_at: string;
@@ -54,11 +55,15 @@ interface IntegrationRow {
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function toRecord(row: IntegrationRow): IntegrationRecord {
+  const config = row.config && typeof row.config === 'object' && !Array.isArray(row.config)
+    ? (row.config as unknown as IntegrationConfig)
+    : ({} as IntegrationConfig);
+
   return {
     id: row.id,
     provider: row.provider as IntegrationProvider,
     status: row.status as IntegrationStatus,
-    config: row.config as unknown as IntegrationConfig,
+    config,
     lastSyncAt: row.last_sync_at,
     errorMessage: row.error_message,
     createdAt: row.created_at,
@@ -134,7 +139,8 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
   loadIntegrations: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await (supabase.from as any)('integrations')
+    const { data, error } = await supabase
+      .from('integrations')
       .select()
       .order('created_at', { ascending: false });
 
@@ -152,10 +158,11 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
   addIntegration: async (input: CreateIntegrationInput) => {
     set({ error: null });
 
-    const { data, error } = await (supabase.from as any)('integrations')
+    const { data, error } = await supabase
+      .from('integrations')
       .insert({
         provider: input.provider,
-        config: input.config,
+        config: input.config as unknown as Json,
         status: 'active',
       })
       .select()
@@ -175,7 +182,10 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
   updateConfig: async (id: string, config: IntegrationConfig) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('integrations').update({ config }).eq('id', id);
+    const { error } = await supabase
+      .from('integrations')
+      .update({ config: config as unknown as Json })
+      .eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -190,7 +200,7 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
   toggleIntegration: async (id: string, status: IntegrationStatus) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('integrations').update({ status }).eq('id', id);
+    const { error } = await supabase.from('integrations').update({ status }).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -205,7 +215,7 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
   removeIntegration: async (id: string) => {
     set({ error: null });
 
-    const { error } = await (supabase.from as any)('integrations').delete().eq('id', id);
+    const { error } = await supabase.from('integrations').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -338,11 +348,11 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
 
     // Fetch banners and signatures for keyword matching
     const [bannersRes, signaturesRes] = await Promise.all([
-      (supabase.from as any)('banners').select('id, name').eq('status', 'active'),
-      (supabase.from as any)('signatures').select('id, name').eq('is_active', true),
+      supabase.from('banners').select('id, name').eq('status', 'active'),
+      supabase.from('signatures').select('id, name').eq('is_active', true),
     ]);
 
-    const banners: Array<{ id: string; name: string }> = bannersRes.data ?? [];
+    const banners: Array<{ id: string; name: string | null }> = bannersRes.data ?? [];
     const signatures: Array<{ id: string; name: string }> = signaturesRes.data ?? [];
 
     /** Returns true if any word (>3 chars) in eventTitle appears in contentName. */
@@ -357,7 +367,7 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
     }
 
     return events.map((event) => {
-      const matchedBanner = banners.find((b) => keywordMatch(event.name, b.name));
+      const matchedBanner = banners.find((b) => b.name && keywordMatch(event.name, b.name));
       const matchedSignature = signatures.find((s) => keywordMatch(event.name, s.name));
 
       // Fallback to first available if no keyword match
@@ -369,7 +379,7 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
         eventStartTime: event.startTime,
         eventProvider: event.provider,
         suggestedBannerId: banner?.id,
-        suggestedBannerName: banner?.name,
+        suggestedBannerName: banner?.name ?? undefined,
         suggestedSignatureId: signature?.id,
         suggestedSignatureName: signature?.name,
       };

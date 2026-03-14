@@ -1,23 +1,13 @@
-import { useState, useCallback } from 'react';
-import { View, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, TextInput, Text, Pressable } from 'react-native';
+import { useState, useCallback, useEffect } from 'react';
+import { View, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import { ORG_ROLE_LABELS, type OrgRole } from '../../lib/types/organization';
-import { spacing, borderRadius } from '../../lib/constants/theme';
-
-const C = {
-  bg: '#080810',
-  surface: '#0F0F18',
-  card: '#12121E',
-  border: '#2A2A4A',
-  text: '#F0F0FF',
-  textMuted: '#8888AA',
-  textPlaceholder: '#555577',
-  error: '#FF4D6A',
-  primary: '#7C3AED',
-  primaryLight: '#1E0A3C',
-  white: '#FFFFFF',
-} as const;
+import { isValidEmail } from '../../lib/auth/validation';
+import { emitRouteEvent } from '../../lib/analytics/route-events';
+import { ScreenHeader, Text, Input, Button, Divider } from '../../components/ui';
+import { colors, spacing } from '../../lib/constants/design';
 
 const ASSIGNABLE_ROLES: OrgRole[] = ['org_admin', 'dept_admin', 'member'];
 
@@ -31,177 +21,153 @@ export default function InviteMemberScreen() {
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    emitRouteEvent({ name: 'org_invite_view', route: '/org/invite' });
+  }, []);
+
+  const trimmedEmail = email.trim().toLowerCase();
+  const emailValid = isValidEmail(trimmedEmail);
+
   const handleInvite = useCallback(async () => {
-    const trimmed = email.trim().toLowerCase();
-    if (!trimmed) return;
+    if (!trimmedEmail) {
+      setError('EMAIL IS REQUIRED.');
+      return;
+    }
+    if (!emailValid) {
+      setError('ENTER A VALID EMAIL ADDRESS.');
+      return;
+    }
 
     setIsSending(true);
     setError(null);
 
     try {
-      await inviteMember({ email: trimmed, role, departmentId });
+      await inviteMember({ email: trimmedEmail, role, departmentId });
       router.back();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to send invite');
+      setError((err?.message ?? 'FAILED TO SEND INVITE').toUpperCase());
     } finally {
       setIsSending(false);
     }
-  }, [email, role, departmentId, inviteMember, router]);
+  }, [trimmedEmail, emailValid, role, departmentId, inviteMember, router]);
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
-          <Text style={styles.backText}>{'<'} Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Invite Member</Text>
-        <View style={styles.backBtn} />
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScreenHeader title="INVITE MEMBER" showBack />
+      <Divider />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.sectionTitle}>Email Address</Text>
-        <TextInput
-          style={styles.input}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Input
+          label="EMAIL ADDRESS"
           placeholder="colleague@company.com"
-          placeholderTextColor={C.textPlaceholder}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
+          autoCorrect={false}
         />
 
-        <Text style={styles.sectionTitle}>Role</Text>
+        <Text variant="caption" color={colors.fgSecondary}>
+          ASSIGN A ROLE FOR ACCESS LEVEL.
+        </Text>
         <View style={styles.chipRow}>
-          {ASSIGNABLE_ROLES.map((r) => (
+          {ASSIGNABLE_ROLES.map((nextRole) => (
             <Pressable
-              key={r}
-              onPress={() => setRole(r)}
-              style={[styles.chip, role === r && styles.chipSelected]}
+              key={nextRole}
+              onPress={() => setRole(nextRole)}
+              style={[styles.chip, role === nextRole && styles.chipActive]}
               accessibilityRole="radio"
-              accessibilityLabel={ORG_ROLE_LABELS[r]}
-              accessibilityState={{ selected: role === r }}
+              accessibilityLabel={ORG_ROLE_LABELS[nextRole]}
+              accessibilityState={{ selected: role === nextRole }}
             >
-              <Text style={[styles.chipText, role === r && styles.chipTextSelected]}>
-                {ORG_ROLE_LABELS[r]}
+              <Text
+                variant="caption"
+                color={role === nextRole ? colors.bg : colors.fgSecondary}
+              >
+                {ORG_ROLE_LABELS[nextRole].toUpperCase()}
               </Text>
             </Pressable>
           ))}
         </View>
 
-        {departments.length > 0 && (
+        {departments.length > 0 ? (
           <>
-            <Text style={styles.sectionTitle}>Department (optional)</Text>
+            <Text variant="caption" color={colors.fgSecondary}>
+              DEPARTMENT (OPTIONAL)
+            </Text>
             <View style={styles.chipRow}>
               <Pressable
                 onPress={() => setDepartmentId(undefined)}
-                style={[styles.chip, !departmentId && styles.chipSelected]}
+                style={[styles.chip, !departmentId && styles.chipActive]}
                 accessibilityRole="radio"
                 accessibilityLabel="No department"
                 accessibilityState={{ selected: !departmentId }}
               >
-                <Text style={[styles.chipText, !departmentId && styles.chipTextSelected]}>None</Text>
+                <Text variant="caption" color={!departmentId ? colors.bg : colors.fgSecondary}>
+                  NONE
+                </Text>
               </Pressable>
-              {departments.map((d) => (
+              {departments.map((department) => (
                 <Pressable
-                  key={d.id}
-                  onPress={() => setDepartmentId(d.id)}
-                  style={[styles.chip, departmentId === d.id && styles.chipSelected]}
+                  key={department.id}
+                  onPress={() => setDepartmentId(department.id)}
+                  style={[styles.chip, departmentId === department.id && styles.chipActive]}
                   accessibilityRole="radio"
-                  accessibilityLabel={d.name}
-                  accessibilityState={{ selected: departmentId === d.id }}
+                  accessibilityLabel={department.name}
+                  accessibilityState={{ selected: departmentId === department.id }}
                 >
-                  <Text style={[styles.chipText, departmentId === d.id && styles.chipTextSelected]}>
-                    {d.name}
+                  <Text
+                    variant="caption"
+                    color={departmentId === department.id ? colors.bg : colors.fgSecondary}
+                  >
+                    {department.name.toUpperCase()}
                   </Text>
                 </Pressable>
               ))}
             </View>
           </>
-        )}
-
-        {error ? (
-          <Text style={styles.errorText}>{error}</Text>
         ) : null}
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.inviteBtn,
-            (!email.trim() || isSending) && styles.inviteBtnDisabled,
-            pressed && styles.inviteBtnPressed,
-          ]}
+        {error ? (
+          <Text variant="caption" color={colors.coral}>
+            {error}
+          </Text>
+        ) : null}
+
+        <Button
+          label={isSending ? 'SENDING INVITE...' : 'SEND INVITE'}
+          mode="primary"
           onPress={handleInvite}
-          disabled={!email.trim() || isSending}
-          accessibilityLabel="Send Invite"
-        >
-          {isSending ? (
-            <ActivityIndicator color={C.white} size="small" />
-          ) : (
-            <Text style={styles.inviteBtnText}>{isSending ? 'Sending...' : 'Send Invite'}</Text>
-          )}
-        </Pressable>
+          disabled={isSending || !trimmedEmail || !emailValid}
+        />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
-  header: {
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+  },
+  chipRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.md,
-    backgroundColor: C.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
-  backBtn: { width: 60 },
-  backText: { color: C.primary, fontSize: 15 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: C.text },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: C.text,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  input: {
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: borderRadius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    color: C.text,
-    fontSize: 15,
-    marginBottom: 0,
-  },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: {
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: borderRadius.full,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    marginBottom: spacing.xs,
+    borderWidth: 0.5,
+    borderColor: colors.border,
   },
-  chipSelected: { backgroundColor: C.primaryLight, borderColor: C.primary },
-  chipText: { fontSize: 13, color: C.textMuted, fontWeight: '500' },
-  chipTextSelected: { color: C.primary, fontWeight: '700' },
-  errorText: { color: C.error, fontSize: 13, marginTop: spacing.sm },
-  inviteBtn: {
-    backgroundColor: C.primary,
-    borderRadius: borderRadius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.lg,
+  chipActive: {
+    backgroundColor: colors.fg,
+    borderColor: colors.fg,
   },
-  inviteBtnDisabled: { opacity: 0.5 },
-  inviteBtnPressed: { opacity: 0.85 },
-  inviteBtnText: { color: C.white, fontSize: 16, fontWeight: '700' },
 });

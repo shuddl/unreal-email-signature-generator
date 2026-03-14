@@ -1,4 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  ensureLineHeight,
+  hasRequiredConfigShape,
+  parseGeneratePayload,
+  parseGeneratedConfig,
+} from './contracts.ts';
+import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
 
 // ─── CORS Headers ─────────────────────────────────────────────────────────────
 
@@ -8,6 +15,13 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, content-type',
 };
 
+function json(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+  });
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 //
 // Assumptions:
@@ -15,42 +29,6 @@ const corsHeaders = {
 //   since Deno edge functions cannot import from lib/.
 // - lineHeight is required in GlobalStyles (added in Phase 3).
 // - agentProfile fields are optional; we use them to personalise block content.
-
-interface SignatureBlock {
-  id: string;
-  type: string;
-  enabled: boolean;
-  order: number;
-  config: Record<string, unknown>;
-}
-
-interface GlobalStyles {
-  primaryColor: string;
-  secondaryColor: string;
-  fontFamily: string;
-  fontSize: number;
-  lineHeight: number;
-  linkColor: string;
-  maxWidth: number;
-}
-
-interface SignatureConfig {
-  layout: 'horizontal' | 'vertical' | 'hybrid' | 'two_column' | 'card';
-  blocks: SignatureBlock[];
-  styles: GlobalStyles;
-}
-
-interface AgentProfileFields {
-  roleTitle?: string;
-  tone?: string;
-  primaryOffer?: string;
-  brandVoice?: string;
-}
-
-interface GeneratePayload {
-  brief: string;
-  agentProfile?: AgentProfileFields;
-}
 
 // ─── System Prompt ────────────────────────────────────────────────────────────
 //
@@ -121,58 +99,37 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
   try {
     // ── Auth verification (user JWT) ────────────────────────────────────────
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const { SUPABASE_URL: supabaseUrl, SUPABASE_SERVICE_ROLE_KEY: supabaseKey } = getRequiredEnv([
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
+    ] as const);
     const db = createClient(supabaseUrl, supabaseKey);
 
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     const { data: { user }, error: authError } = await db.auth.getUser(
       authHeader.replace('Bearer ', ''),
     );
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
     // ── Parse & validate input ──────────────────────────────────────────────
-    const body: GeneratePayload = await req.json();
-    const { brief, agentProfile } = body;
-
-    if (!brief || typeof brief !== 'string' || brief.trim().length < 10) {
-      return new Response(
-        JSON.stringify({ error: 'brief must be at least 10 characters' }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders },
-        },
-      );
+    const parsedPayload = parseGeneratePayload(await req.json().catch(() => null));
+    if ('error' in parsedPayload) {
+      return json({ error: parsedPayload.error, code: parsedPayload.code }, parsedPayload.status);
     }
+    const { brief, agentProfile } = parsedPayload;
 
-    const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!anthropicApiKey) {
-      console.error('[generate-signature] ANTHROPIC_API_KEY not configured');
-      return new Response(JSON.stringify({ error: 'AI service not configured' }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
-    }
+    const { ANTHROPIC_API_KEY: anthropicApiKey } = getRequiredEnv(['ANTHROPIC_API_KEY'] as const);
 
     // ── Build user message (optionally enriched with agent profile) ─────────
     let userMessage = `Generate a complete email signature config for this brief:\n\n${brief.trim()}`;
@@ -213,13 +170,7 @@ Deno.serve(async (req: Request) => {
     if (!apiResponse.ok) {
       const errText = await apiResponse.text();
       console.error(`[generate-signature] Anthropic API error (${apiResponse.status}): ${errText}`);
-      return new Response(
-        JSON.stringify({ error: 'AI generation failed', detail: `Status ${apiResponse.status}` }),
-        {
-          status: 502,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders },
-        },
-      );
+      return json({ error: 'AI generation failed', code: 'AI_GENERATION_FAILED' }, 502);
     }
 
     interface ClaudeResponse {
@@ -232,27 +183,18 @@ Deno.serve(async (req: Request) => {
 
     if (!textBlock || typeof textBlock.text !== 'string') {
       console.error('[generate-signature] Claude returned no text block');
-      return new Response(JSON.stringify({ error: 'AI returned an empty response' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return json({ error: 'AI returned an empty response', code: 'AI_EMPTY_RESPONSE' }, 502);
     }
 
     // ── Parse & validate the generated config ───────────────────────────────
-    let rawText = textBlock.text.trim();
-
-    // Strip markdown code fences if Claude included them despite instructions
-    if (rawText.startsWith('```')) {
-      rawText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-    }
-
-    let generatedConfig: SignatureConfig;
-    try {
-      generatedConfig = JSON.parse(rawText) as SignatureConfig;
-    } catch (parseErr) {
-      console.error(`[generate-signature] Failed to parse Claude JSON: ${parseErr}`);
+    const generatedConfig = parseGeneratedConfig(textBlock.text);
+    if (!generatedConfig) {
+      console.error('[generate-signature] Failed to parse Claude JSON');
       return new Response(
-        JSON.stringify({ error: 'AI returned invalid JSON — please try again' }),
+        JSON.stringify({
+          error: 'AI returned invalid JSON — please try again',
+          code: 'INVALID_AI_JSON',
+        }),
         {
           status: 502,
           headers: { 'Content-Type': 'application/json', ...corsHeaders },
@@ -261,15 +203,13 @@ Deno.serve(async (req: Request) => {
     }
 
     // Basic structural validation
-    if (
-      !generatedConfig.layout ||
-      !Array.isArray(generatedConfig.blocks) ||
-      generatedConfig.blocks.length === 0 ||
-      !generatedConfig.styles
-    ) {
+    if (!hasRequiredConfigShape(generatedConfig)) {
       console.error('[generate-signature] Generated config missing required fields');
       return new Response(
-        JSON.stringify({ error: 'AI returned an incomplete signature — please try again' }),
+        JSON.stringify({
+          error: 'AI returned an incomplete signature — please try again',
+          code: 'INCOMPLETE_AI_CONFIG',
+        }),
         {
           status: 502,
           headers: { 'Content-Type': 'application/json', ...corsHeaders },
@@ -277,31 +217,33 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Ensure lineHeight exists (defensive default for older schema responses)
-    if (!generatedConfig.styles.lineHeight) {
-      generatedConfig.styles.lineHeight = 1.4;
-    }
+    const normalizedConfig = ensureLineHeight(generatedConfig);
 
     const tokenUsage = claudeResp.usage;
     console.log(
-      `[generate-signature] Success for user ${user.id}. blocks=${generatedConfig.blocks.length} layout=${generatedConfig.layout} tokens_in=${tokenUsage?.input_tokens} tokens_out=${tokenUsage?.output_tokens}`,
+      `[generate-signature] Success for user ${user.id}. blocks=${normalizedConfig.blocks.length} layout=${normalizedConfig.layout} tokens_in=${tokenUsage?.input_tokens} tokens_out=${tokenUsage?.output_tokens}`,
     );
 
-    return new Response(
-      JSON.stringify({
-        config: generatedConfig,
-        reasoning: `Generated ${generatedConfig.blocks.length} blocks with ${generatedConfig.layout} layout.`,
-      }),
+    return json(
       {
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        config: normalizedConfig,
+        reasoning: `Generated ${normalizedConfig.blocks.length} blocks with ${normalizedConfig.layout} layout.`,
       },
+      200
     );
   } catch (err) {
+    if (isMissingEnvError(err)) {
+      return json(
+        {
+          error: 'Server configuration error',
+          code: 'MISSING_ENV',
+          missing: err.keys,
+        },
+        500
+      );
+    }
     const message = err instanceof Error ? err.message : 'Unknown error';
     console.error(`[generate-signature] Internal error: ${message}`);
-    return new Response(JSON.stringify({ error: 'Internal error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

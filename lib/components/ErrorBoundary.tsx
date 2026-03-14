@@ -1,6 +1,6 @@
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { spacing } from '../constants/theme';
+import { colors, radius, spacing, touchTarget, type } from '../constants/design';
 
 interface Props {
   children: ReactNode;
@@ -57,26 +57,27 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
+    ...type.headline,
     marginBottom: spacing.sm,
-    color: '#0F172A',
+    color: colors.fg,
   },
   message: {
-    fontSize: 14,
-    color: '#64748B',
+    ...type.body,
+    color: colors.fgSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   button: {
-    backgroundColor: '#2563EB',
-    borderRadius: 8,
+    backgroundColor: colors.fg,
+    borderRadius: radius.none,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
+    minHeight: touchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    ...type.caption,
+    color: colors.white,
   },
 });

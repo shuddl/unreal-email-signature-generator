@@ -4,32 +4,32 @@ import { evaluateExperiment } from '../../lib/agent/ab-testing';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../lib/stores/campaigns';
 import type { CampaignRecord } from '../../lib/types/campaign';
-import { spacing, borderRadius } from '../../lib/constants/theme';
+import { colors, radius, spacing, touchTarget } from '../../lib/constants/design';
 
 // ─── Colors ───────────────────────────────────────────────────────────────────
 
 const C = {
-  bg: '#080810',
-  surface: '#0F0F18',
-  card: '#12121E',
-  border: '#2A2A4A',
-  text: '#F0F0FF',
-  textMuted: '#8888AA',
-  textTertiary: '#555577',
-  primary: '#7C3AED',
-  primaryContainer: '#1E0A3C',
-  error: '#FF4D6A',
-  warning: '#F59E0B',
-  success: '#10B981',
-  white: '#FFFFFF',
-  onSurface: '#F0F0FF',
+  bg: colors.bg,
+  surface: colors.surface,
+  card: colors.surface,
+  border: colors.border,
+  text: colors.fg,
+  textMuted: colors.fgSecondary,
+  textTertiary: colors.fgTertiary,
+  primary: colors.fg,
+  primaryContainer: colors.coralMuted,
+  error: colors.coral,
+  warning: colors.warning,
+  success: colors.success,
+  white: colors.white,
+  onSurface: colors.fg,
 } as const;
 
 // ─── Channel config ───────────────────────────────────────────────────────────
 
 type Channel = 'email' | 'x' | 'linkedin';
 
-const CHANNELS: Array<{ value: Channel; label: string; color: string }> = [
+const CHANNELS: { value: Channel; label: string; color: string }[] = [
   { value: 'email', label: 'Email', color: C.primary },
   { value: 'x', label: 'X Thread', color: '#000000' },
   { value: 'linkedin', label: 'LinkedIn', color: '#0077B5' },
@@ -111,6 +111,37 @@ function EmptyRow() {
   return <Text style={styles.emptyRow}>None yet</Text>;
 }
 
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text style={styles.routeStateBadgeText}>{eyebrow}</Text>
+      </View>
+      <Text style={styles.routeStateTitle}>{title}</Text>
+      <Text style={styles.routeStateBody}>{body}</Text>
+      <TouchableOpacity
+        style={styles.routeStateAction}
+        onPress={onAction}
+        accessibilityLabel={actionLabel}
+      >
+        <Text style={styles.routeStateActionText}>{actionLabel}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 // ─── Active card ──────────────────────────────────────────────────────────────
 
 function ActiveCard({ campaign, onPause }: { campaign: CampaignRecord; onPause: (id: string) => void }) {
@@ -122,7 +153,7 @@ function ActiveCard({ campaign, onPause }: { campaign: CampaignRecord; onPause: 
   const channelColor = CHANNEL_COLORS[channel];
 
   return (
-    <View style={styles.card}>
+    <View style={styles.card} testID={`campaign-console-card-active-${campaign.id}`}>
       <View style={styles.cardHeaderRow}>
         <Text style={styles.cardTitle} numberOfLines={1}>{campaign.name}</Text>
         <View style={[styles.channelBadge, { backgroundColor: channelColor + '18' }]}>
@@ -156,7 +187,7 @@ function TestingCard({ campaign, onPickWinner }: { campaign: CampaignRecord; onP
   const total = aClicks + bClicks;
 
   return (
-    <View style={styles.card}>
+    <View style={styles.card} testID={`campaign-console-card-testing-${campaign.id}`}>
       <Text style={styles.cardTitle} numberOfLines={1}>{campaign.name}</Text>
       <View style={styles.abRow}>
         <View style={styles.abVariant}>
@@ -184,7 +215,7 @@ function TestingCard({ campaign, onPickWinner }: { campaign: CampaignRecord; onP
 
 function DraftCard({ campaign, onLaunch, onEdit }: { campaign: CampaignRecord; onLaunch: (id: string) => void; onEdit: (id: string) => void }) {
   return (
-    <View style={styles.card}>
+    <View style={styles.card} testID={`campaign-console-card-draft-${campaign.id}`}>
       <Text style={styles.cardTitle} numberOfLines={1}>{campaign.name}</Text>
       <Text style={styles.metaText}>Created {formatCreatedDate(campaign.createdAt)}</Text>
       <View style={styles.cardActions}>
@@ -203,7 +234,7 @@ function DraftCard({ campaign, onLaunch, onEdit }: { campaign: CampaignRecord; o
 
 function ScheduledCard({ campaign, onCancel }: { campaign: CampaignRecord; onCancel: (id: string) => void }) {
   return (
-    <View style={styles.card}>
+    <View style={styles.card} testID={`campaign-console-card-scheduled-${campaign.id}`}>
       <Text style={styles.cardTitle} numberOfLines={1}>{campaign.name}</Text>
       <Text style={styles.metaText}>Scheduled for {getScheduledDate(campaign)}</Text>
       <View style={styles.cardActions}>
@@ -332,8 +363,8 @@ const modal = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   container: {
     backgroundColor: C.surface,
-    borderTopLeftRadius: borderRadius.lg,
-    borderTopRightRadius: borderRadius.lg,
+    borderTopLeftRadius: radius.none,
+    borderTopRightRadius: radius.none,
     borderWidth: 1,
     borderColor: C.border,
     padding: spacing.md,
@@ -346,32 +377,42 @@ const modal = StyleSheet.create({
     backgroundColor: C.card,
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: borderRadius.sm,
+    borderRadius: radius.none,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     color: C.text,
     fontSize: 15,
     marginBottom: spacing.sm,
+    minHeight: touchTarget.min,
   },
   textArea: { minHeight: 96, textAlignVertical: 'top' },
   segmentRow: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.md },
   segment: {
     flex: 1,
     paddingVertical: spacing.sm,
-    borderRadius: borderRadius.sm,
+    borderRadius: radius.none,
     borderWidth: 1,
     borderColor: C.border,
     alignItems: 'center',
     backgroundColor: C.card,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
   },
   segmentActive: { backgroundColor: C.primaryContainer, borderColor: C.primary },
   segmentText: { fontSize: 13, color: C.textMuted, fontWeight: '500' },
-  segmentTextActive: { color: C.primary, fontWeight: '700' },
+  segmentTextActive: { color: colors.coral, fontWeight: '700' },
   errorText: { color: C.error, fontSize: 13, marginBottom: spacing.sm },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, marginTop: spacing.md, paddingBottom: spacing.md },
-  cancelBtn: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  cancelBtn: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, minHeight: touchTarget.min, justifyContent: 'center' },
   cancelText: { color: C.textMuted, fontSize: 15 },
-  saveBtn: { backgroundColor: C.primary, borderRadius: borderRadius.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
+  saveBtn: {
+    backgroundColor: C.primary,
+    borderRadius: radius.none,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
+  },
   saveBtnDisabled: { opacity: 0.5 },
   saveBtnText: { color: C.white, fontSize: 15, fontWeight: '700' },
 });
@@ -380,7 +421,7 @@ const modal = StyleSheet.create({
 
 export default function CampaignConsoleScreen() {
   const router = useRouter();
-  const { campaigns, isLoading, loadCampaigns, updateStatus } = useCampaignStore();
+  const { campaigns, isLoading, error, loadCampaigns, updateStatus } = useCampaignStore();
   const [modalVisible, setModalVisible] = useState(false);
   const [snackbar, setSnackbar] = useState<string | null>(null);
 
@@ -449,6 +490,54 @@ export default function CampaignConsoleScreen() {
     );
   }
 
+  if (error && campaigns.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+            <Text style={styles.backText}>{'<'} Back</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Campaign Console</Text>
+          <View style={styles.backBtn} />
+        </View>
+
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Campaigns failed to load"
+          body="We could not load your campaign queue. Retry to reconnect and restore the console."
+          actionLabel="Retry loading campaigns"
+          onAction={() => {
+            void loadCampaigns();
+          }}
+        />
+      </View>
+    );
+  }
+
+  if (campaigns.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+            <Text style={styles.backText}>{'<'} Back</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Campaign Console</Text>
+          <View style={styles.backBtn} />
+        </View>
+
+        <RouteStatePanel
+          eyebrow="Ready to launch"
+          title="No campaigns live yet"
+          body="Start with a single outbound campaign, then iterate from real performance instead of guessing."
+          actionLabel="Create your first campaign"
+          onAction={() => setModalVisible(true)}
+        />
+
+        <NewCampaignModal visible={modalVisible} onDismiss={() => setModalVisible(false)} onCreated={handleCreated} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -479,7 +568,12 @@ export default function CampaignConsoleScreen() {
 
       <NewCampaignModal visible={modalVisible} onDismiss={() => setModalVisible(false)} onCreated={handleCreated} />
 
-      <TouchableOpacity style={styles.fab} onPress={() => setModalVisible(true)} accessibilityLabel="New Campaign">
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => setModalVisible(true)}
+        accessibilityLabel="New Campaign"
+        testID="campaign-console-fab"
+      >
         <Text style={styles.fabText}>+ New Campaign</Text>
       </TouchableOpacity>
 
@@ -500,6 +594,50 @@ export default function CampaignConsoleScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  routeState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.sm,
+  },
+  routeStateBadge: {
+    borderRadius: radius.pill,
+    backgroundColor: C.primaryContainer,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  routeStateBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.coral,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  routeStateTitle: {
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '700',
+    color: C.text,
+    textAlign: 'center',
+  },
+  routeStateBody: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: C.textMuted,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  routeStateAction: {
+    marginTop: spacing.sm,
+    backgroundColor: C.primary,
+    borderRadius: radius.none,
+    minHeight: touchTarget.min,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    justifyContent: 'center',
+  },
+  routeStateActionText: { color: C.white, fontSize: 15, fontWeight: '700' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -520,7 +658,7 @@ const styles = StyleSheet.create({
   emptyRow: { fontStyle: 'italic', color: C.textTertiary, paddingVertical: spacing.xs, paddingHorizontal: spacing.xs, fontSize: 13 },
   card: {
     backgroundColor: C.card,
-    borderRadius: borderRadius.md,
+    borderRadius: radius.none,
     borderWidth: 1,
     borderColor: C.border,
     marginBottom: spacing.sm,
@@ -529,10 +667,10 @@ const styles = StyleSheet.create({
   },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs, gap: spacing.xs },
   cardTitle: { flex: 1, fontWeight: '600', fontSize: 14, color: C.text },
-  channelBadge: { borderRadius: borderRadius.full, paddingHorizontal: 8, paddingVertical: 2 },
+  channelBadge: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
   channelBadgeText: { fontSize: 10, fontWeight: '700' },
-  ctaChip: { alignSelf: 'flex-start', backgroundColor: C.primaryContainer, borderRadius: borderRadius.full, paddingHorizontal: 8, paddingVertical: 2, marginBottom: spacing.sm },
-  ctaChipText: { fontSize: 10, color: C.primary },
+  ctaChip: { alignSelf: 'flex-start', backgroundColor: C.primaryContainer, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2, marginBottom: spacing.sm },
+  ctaChipText: { fontSize: 10, color: colors.coral },
   progressRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs },
   progressLabel: { color: C.textMuted, fontSize: 12 },
   progressPct: { color: C.primary, fontWeight: '600', fontSize: 12 },
@@ -543,7 +681,13 @@ const styles = StyleSheet.create({
   abClicks: { fontWeight: '600', fontSize: 14, color: C.text, marginBottom: spacing.xs },
   abDivider: { width: 1, height: 48, backgroundColor: C.border },
   cardActions: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xs },
-  actionBtn: { borderRadius: borderRadius.sm, paddingVertical: 6, paddingHorizontal: spacing.md },
+  actionBtn: {
+    borderRadius: radius.none,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
+  },
   actionBtnOutline: { borderWidth: 1, borderColor: C.border },
   actionBtnFilled: { backgroundColor: C.primary },
   actionBtnText: { fontSize: 13, fontWeight: '600', color: C.text },
@@ -552,10 +696,12 @@ const styles = StyleSheet.create({
     right: spacing.md,
     bottom: spacing.lg,
     backgroundColor: C.primary,
-    borderRadius: borderRadius.full,
+    borderRadius: radius.none,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
-    elevation: 4,
+    boxShadow: '0px 2px 6px rgba(10, 10, 10, 0.12)',
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
   },
   fabText: { color: C.white, fontSize: 14, fontWeight: '700' },
   snackbar: {
@@ -564,7 +710,7 @@ const styles = StyleSheet.create({
     left: spacing.md,
     right: spacing.md,
     backgroundColor: C.surface,
-    borderRadius: borderRadius.md,
+    borderRadius: radius.none,
     borderWidth: 1,
     borderColor: C.border,
     flexDirection: 'row',
@@ -574,5 +720,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   snackbarText: { color: C.text, fontSize: 14, flex: 1 },
-  snackbarDismiss: { color: C.primary, fontSize: 16, marginLeft: spacing.sm },
+  snackbarDismiss: { color: colors.coral, fontSize: 16, marginLeft: spacing.sm },
 });

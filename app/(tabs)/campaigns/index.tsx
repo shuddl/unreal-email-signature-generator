@@ -3,6 +3,7 @@ import { View, FlatList, StyleSheet, Alert, ActivityIndicator, Pressable } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../../lib/stores/campaigns';
+import { emitRouteEvent } from '../../../lib/analytics/route-events';
 import {
   Text,
   ScreenHeader,
@@ -23,11 +24,48 @@ const STATUS_MAP: Record<FilterTab, CampaignStatus[]> = {
   completed: ['completed', 'paused'],
 };
 
-const FILTER_TABS: Array<{ value: FilterTab; label: string }> = [
+const FILTER_TABS: { value: FilterTab; label: string }[] = [
   { value: 'active', label: 'ACTIVE' },
   { value: 'scheduled', label: 'SCHEDULED' },
   { value: 'completed', label: 'COMPLETED' },
 ];
+
+function RouteStatePanel({
+  eyebrow,
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.routeState}>
+      <View style={styles.routeStateBadge}>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
+      </View>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
+      <View style={styles.routeStateActionWrap}>
+        <Pressable onPress={onAction} accessibilityRole="button">
+          <Text variant="title" color={colors.fg}>
+            {actionLabel}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
 // ─── Campaign card ────────────────────────────────────────────────────────────
 
@@ -91,6 +129,7 @@ export default function CampaignsScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
+    emitRouteEvent({ name: 'campaign_list_view', route: '/campaigns' });
     loadCampaigns();
   }, [loadCampaigns]);
 
@@ -124,6 +163,9 @@ export default function CampaignsScreen() {
         />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
+          <Text variant="caption" color={colors.fgSecondary} style={styles.loadingLabel}>
+            LOADING CAMPAIGNS...
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -136,9 +178,15 @@ export default function CampaignsScreen() {
           title="CAMPAIGNS"
           action={{ label: 'NEW', onPress: () => router.push('/campaign/create') }}
         />
-        <View style={styles.centered}>
-          <Text variant="body" color={colors.coral}>{error}</Text>
-        </View>
+        <RouteStatePanel
+          eyebrow="Load issue"
+          title="Campaigns failed to load"
+          body="We could not restore your scheduled and active campaigns. Retry before making launch or delete decisions."
+          actionLabel="RETRY CAMPAIGNS"
+          onAction={() => {
+            void loadCampaigns();
+          }}
+        />
       </SafeAreaView>
     );
   }
@@ -206,6 +254,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
+    gap: spacing.md,
+  },
+  loadingLabel: {
+    letterSpacing: 0.6,
   },
   tabRow: {
     flexDirection: 'row',
@@ -242,5 +294,30 @@ const styles = StyleSheet.create({
   },
   meta: {
     marginTop: spacing.xs,
+  },
+  routeState: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xxl,
+  },
+  routeStateBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    marginBottom: spacing.md,
+  },
+  routeStateTitle: {
+    marginBottom: spacing.sm,
+  },
+  routeStateBody: {
+    maxWidth: 320,
+  },
+  routeStateActionWrap: {
+    marginTop: spacing.lg,
+    alignSelf: 'flex-start',
   },
 });

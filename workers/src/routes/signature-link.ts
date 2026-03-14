@@ -1,4 +1,5 @@
 import type { Env } from '../types';
+import { jsonError } from '../utils/http';
 
 interface SignatureVariantRow {
   id: string;
@@ -32,19 +33,19 @@ export async function handleSignatureLink(
 
   if (!lookupRes.ok) {
     console.error(`signature_variants lookup failed: ${lookupRes.status}`);
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   const rows: SignatureVariantRow[] = await lookupRes.json();
 
   if (!rows.length) {
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   const variant = rows[0];
 
   if (!variant.cta_destination_url) {
-    return new Response('Not Found', { status: 404 });
+    return jsonError(404, 'NOT_FOUND', 'Not Found');
   }
 
   // 2. Validate destination URL protocol to prevent open redirect
@@ -52,11 +53,11 @@ export async function handleSignatureLink(
   try {
     const parsed = new URL(variant.cta_destination_url);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return new Response('Invalid destination', { status: 400 });
+      return jsonError(400, 'INVALID_DESTINATION', 'Invalid destination');
     }
     destinationUrl = parsed.href;
   } catch {
-    return new Response('Invalid destination', { status: 400 });
+    return jsonError(400, 'INVALID_DESTINATION', 'Invalid destination');
   }
 
   // 3. Log click (fire-and-forget — do not await)
