@@ -1,9 +1,4 @@
-import type {
-  EnrichmentResult,
-  SocialLink,
-  CompanyEnrichment,
-  IndividualEnrichment,
-} from '../../lib/types/enrichment';
+import type { EnrichmentResult } from '../../lib/types/enrichment';
 
 describe('enrichment types', () => {
   it('EnrichmentResult can be constructed with all fields', () => {

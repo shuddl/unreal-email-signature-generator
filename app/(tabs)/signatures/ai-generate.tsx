@@ -10,13 +10,12 @@ import {
   TextInput,
   StyleSheet,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAiSignatureGeneratorStore } from '../../../lib/stores/ai-signature-generator';
 import { useSignatureStore } from '../../../lib/stores/signatures';
-import { Text, Button, Divider, ScreenHeader } from '../../../components/ui';
+import { Text, Button, Divider, ScreenHeader, StatusBanner } from '../../../components/ui';
 import { colors, spacing, type } from '../../../lib/constants/design';
 
 // Minimum brief length to enable the generate button.
@@ -30,8 +29,10 @@ export default function AiGenerateScreen() {
   const { createSignature, updateSignature } = useSignatureStore();
 
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleGenerate = useCallback(async () => {
+    setSaveError(null);
     await generate();
   }, [generate]);
 
@@ -39,6 +40,7 @@ export default function AiGenerateScreen() {
     if (!generatedConfig) return;
 
     setIsSaving(true);
+    setSaveError(null);
     try {
       // createSignature creates a blank signature, then we immediately update it
       // with the AI-generated config. Two calls are required because createSignature
@@ -48,33 +50,17 @@ export default function AiGenerateScreen() {
       await updateSignature(id, generatedConfig);
 
       clear();
-      Alert.alert(
-        'Saved!',
-        'Your AI signature has been saved. You can now edit it in the editor.',
-        [
-          {
-            text: 'Open Editor',
-            onPress: () => {
-              router.replace(`/editor/${id}`);
-            },
-          },
-          {
-            text: 'Back to Signatures',
-            onPress: () => {
-              router.back();
-            },
-          },
-        ]
-      );
+      router.replace(`/editor/${id}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to save signature';
-      Alert.alert('Save Failed', message);
+      setSaveError(message);
     } finally {
       setIsSaving(false);
     }
   }, [generatedConfig, createSignature, updateSignature, clear, router]);
 
   const handleRegenerate = useCallback(async () => {
+    setSaveError(null);
     await generate();
   }, [generate]);
 
@@ -115,6 +101,11 @@ export default function AiGenerateScreen() {
           <Text variant="caption" color={colors.fgSecondary} style={styles.charCount}>
             {brief.trim().length} / {MIN_BRIEF_LENGTH} min chars
           </Text>
+          {!isLoading && brief.trim().length > 0 && brief.trim().length < MIN_BRIEF_LENGTH ? (
+            <Text variant="caption" color={colors.fgSecondary}>
+              Add a few more details so the generator has enough context.
+            </Text>
+          ) : null}
         </View>
 
         <Divider />
@@ -143,14 +134,14 @@ export default function AiGenerateScreen() {
           <>
             <Divider />
             <View style={styles.section}>
-              <Text variant="caption" color={colors.coral} style={styles.errorText}>
-                {error}
-              </Text>
-              <View style={styles.buttonRow}>
-                <View style={styles.buttonFlex}>
-                  <Button label="RETRY" onPress={handleGenerate} mode="ghost" />
-                </View>
-              </View>
+              <StatusBanner
+                variant="error"
+                eyebrow="Generation issue"
+                title="AI generation failed"
+                body={error}
+                actionLabel="RETRY"
+                onAction={handleGenerate}
+              />
             </View>
           </>
         )}
@@ -224,6 +215,14 @@ export default function AiGenerateScreen() {
 
             {/* Action buttons */}
             <View style={styles.section}>
+              {saveError ? (
+                <StatusBanner
+                  variant="error"
+                  eyebrow="Save issue"
+                  title="Signature save failed"
+                  body={saveError}
+                />
+              ) : null}
               <Button
                 label={isSaving ? 'SAVING...' : 'SAVE SIGNATURE'}
                 onPress={handleSave}
@@ -331,22 +330,15 @@ const styles = StyleSheet.create({
   loadingText: {
     textAlign: 'center',
   },
-  errorText: {
-    lineHeight: 20,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  buttonFlex: {
-    flex: 1,
-  },
   reasoningBadge: {
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderWidth: 0.5,
     borderColor: colors.border,
+  },
+  buttonFlex: {
+    flex: 1,
   },
   configSummary: {
     borderWidth: 0.5,

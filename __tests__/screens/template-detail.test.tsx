@@ -119,8 +119,10 @@ describe('TemplatePreviewScreen', () => {
     fireEvent.press(getByText('USE TEMPLATE'));
 
     await waitFor(() => {
-      expect(getByText('SERVICE DOWN')).toBeTruthy();
+      expect(getByText('Template apply failed')).toBeTruthy();
     });
+
+    expect(getByText('service down')).toBeTruthy();
 
     expect(mockEmitRouteEvent).toHaveBeenCalledWith({
       name: 'template_use_failure',
@@ -128,5 +130,18 @@ describe('TemplatePreviewScreen', () => {
       entityId: 'tpl-1',
       errorCode: 'unknown',
     });
+  });
+
+  it('shows a recoverable not-found state when the template is missing', () => {
+    mockTemplateState = {
+      templates: [],
+      loadTemplates: jest.fn().mockResolvedValue(undefined),
+      isLoading: false,
+      applyTemplate: (...args: any[]) => mockApplyTemplate(...args),
+    };
+
+    const { getByText } = render(<TemplatePreviewScreen />);
+    expect(getByText('This template could not be found')).toBeTruthy();
+    expect(getByText('BACK TO GALLERY')).toBeTruthy();
   });
 });

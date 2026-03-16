@@ -11,6 +11,32 @@ interface EnrichmentStore {
   clear: () => void;
 }
 
+function buildFallbackEnrichmentResult(email: string, websiteOverride?: string): EnrichmentResult {
+  const domain = email.split('@')[1]?.toLowerCase() ?? '';
+  const website = websiteOverride ?? (domain ? `https://${domain}` : '');
+
+  return {
+    individual: {
+      fullName: null,
+      headshotUrl: null,
+      email,
+      confidence: {},
+    },
+    company: {
+      name: null,
+      description: null,
+      logoUrl: null,
+      website,
+      socialLinks: [],
+      brandColors: { primary: null, secondary: null },
+      phone: null,
+      address: null,
+      confidence: {},
+    },
+    cachedAt: new Date().toISOString(),
+  };
+}
+
 export const useEnrichmentStore = create<EnrichmentStore>((set) => ({
   result: null,
   isLoading: false,
@@ -26,22 +52,45 @@ export const useEnrichmentStore = create<EnrichmentStore>((set) => ({
     if (error) {
       // Try to extract the real error message from the edge function response body
       let message = error.message;
+      let responseError: string | null = null;
       if (error instanceof FunctionsHttpError) {
         try {
           const body = await error.context.json();
-          if (body?.error) message = body.error;
+          if (body?.error) {
+            responseError = body.error;
+            message = body.error;
+          }
         } catch {
           // JSON parse failed — fall back to the generic message
         }
       }
-      set({ isLoading: false, error: message, result: null });
+      console.error('[enrichment] lookup failed', {
+        email,
+        message: error.message,
+        responseError,
+      });
+      set({
+        isLoading: false,
+        error: message,
+        result: buildFallbackEnrichmentResult(email),
+      });
       return;
     }
 
     if (data && data.individual && data.company) {
       set({ isLoading: false, result: data as EnrichmentResult });
     } else {
-      set({ isLoading: false, error: 'Unexpected response format', result: null });
+      console.error('[enrichment] lookup returned unexpected payload', { email, data });
+      set({
+        isLoading: false,
+        error: 'Unexpected response format',
+        result: buildFallbackEnrichmentResult(
+          email,
+          typeof (data as { company?: { website?: string } } | null)?.company?.website === 'string'
+            ? (data as { company: { website: string } }).company.website
+            : undefined
+        ),
+      });
     }
   },
 

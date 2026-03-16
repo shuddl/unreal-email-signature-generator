@@ -44,7 +44,7 @@ jest.mock('../../lib/supabase', () => ({
         data: { session: { access_token: 'test-token' } },
       }),
     },
-    from: jest.fn((table: string) => ({
+    from: jest.fn((_table: string) => ({
       select: jest.fn().mockReturnValue({
         order: jest.fn().mockImplementation(() => {
           if (mockShouldError) {

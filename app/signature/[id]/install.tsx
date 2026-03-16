@@ -3,7 +3,7 @@ import { View, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useInstallStore } from '../../../lib/stores/install';
-import { Button, Card, Divider, ScreenHeader, Text } from '../../../components/ui';
+import { Button, Card, Divider, ScreenHeader, StatusBanner, Text } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
 
 interface InstallGuide {
@@ -138,19 +138,30 @@ export default function InstallGuideScreen() {
         </View>
 
         {copyError ? (
-          <Text variant="caption" color={colors.coral}>
-            {copyError.toUpperCase()}
-          </Text>
-        ) : null}
-        {testEmailError ? (
-          <Text variant="caption" color={colors.coral}>
-            {testEmailError.toUpperCase()}
-          </Text>
-        ) : null}
-        {notice ? (
-          <Text variant="caption" color={colors.coral}>
-            {notice}
-          </Text>
+          <StatusBanner
+            variant="error"
+            eyebrow="Copy issue"
+            title="HTML copy failed"
+            body={copyError}
+          />
+        ) : testEmailError ? (
+          <StatusBanner
+            variant="error"
+            eyebrow="Test issue"
+            title="Test email failed"
+            body={testEmailError}
+          />
+        ) : notice ? (
+          <StatusBanner
+            variant="success"
+            eyebrow="Ready"
+            title={notice === 'SIGNATURE HTML COPIED.' ? 'Signature HTML copied' : 'Test email sent'}
+            body={
+              notice === 'SIGNATURE HTML COPIED.'
+                ? 'Paste it into your email client, then expand the instructions below for a client-specific walkthrough.'
+                : 'Check your inbox and confirm the signature renders the way you expect before installing it broadly.'
+            }
+          />
         ) : null}
 
         <Divider />

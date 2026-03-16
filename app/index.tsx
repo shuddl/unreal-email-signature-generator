@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,8 @@ function RouteStatePanel({
   body,
   actionLabel,
   onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
   isLoading = false,
 }: {
   eyebrow: string;
@@ -20,6 +22,8 @@ function RouteStatePanel({
   body: string;
   actionLabel?: string;
   onAction?: () => void;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
   isLoading?: boolean;
 }) {
   return (
@@ -44,8 +48,20 @@ function RouteStatePanel({
             </Text>
           </View>
         ) : actionLabel && onAction ? (
-          <View style={styles.routeStateActionWrap}>
-            <Button label={actionLabel} onPress={onAction} mode="primary" />
+          <View style={styles.routeStateActions}>
+            <View style={styles.routeStateActionWrap}>
+              <Button label={actionLabel} onPress={onAction} mode="primary" />
+            </View>
+            {secondaryActionLabel && onSecondaryAction ? (
+              <View style={styles.routeStateSecondaryActionWrap}>
+                <Button
+                  label={secondaryActionLabel}
+                  onPress={onSecondaryAction}
+                  mode="ghost"
+                  fullWidth={false}
+                />
+              </View>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -57,8 +73,10 @@ export default function Index() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { signatures, loadSignatures, isLoading, error } = useSignatureStore();
   const hasRequestedWorkspace = useRef(false);
+  const [shouldBypassWorkspaceRestore, setShouldBypassWorkspaceRestore] = useState(false);
 
   const restoreWorkspace = useCallback(() => {
+    setShouldBypassWorkspaceRestore(false);
     hasRequestedWorkspace.current = true;
     void loadSignatures();
   }, [loadSignatures]);
@@ -70,11 +88,16 @@ export default function Index() {
       }
     } else {
       hasRequestedWorkspace.current = false;
+      setShouldBypassWorkspaceRestore(false);
     }
   }, [isAuthenticated, restoreWorkspace]);
 
   if (!isAuthenticated) {
     return <Redirect href="/(auth)/login" />;
+  }
+
+  if (shouldBypassWorkspaceRestore) {
+    return <Redirect href="/setup" />;
   }
 
   if (!hasRequestedWorkspace.current || isLoading) {
@@ -97,6 +120,10 @@ export default function Index() {
         body="We could not restore your saved signatures. Retry before continuing so setup does not override an existing workspace."
         actionLabel="RETRY WORKSPACE"
         onAction={restoreWorkspace}
+        secondaryActionLabel="CONTINUE TO SETUP"
+        onSecondaryAction={() => {
+          setShouldBypassWorkspaceRestore(true);
+        }}
       />
     );
   }
@@ -136,7 +163,14 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   routeStateActionWrap: {
+    alignSelf: 'flex-start',
+  },
+  routeStateActions: {
     marginTop: spacing.lg,
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  routeStateSecondaryActionWrap: {
     alignSelf: 'flex-start',
   },
   loadingWrap: {

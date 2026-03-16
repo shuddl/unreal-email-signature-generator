@@ -1,5 +1,0 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
-
-exports[`renderAppDownloadBlock matches snapshot with both badges 1`] = `"<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse;"><tr><td style="padding-right: 8px;"><a href="https://apps.apple.com/app/myapp" style="text-decoration: none;"><img src="https://cdn.emailsiggy.app/badges/app-store.png" alt="Download on the App Store" height="45" style="display: block; border: 0;" /></a></td><td><a href="https://play.google.com/store/apps/myapp" style="text-decoration: none;"><img src="https://cdn.emailsiggy.app/badges/google-play.png" alt="Get it on Google Play" height="45" style="display: block; border: 0;" /></a></td></tr></table>"`;
-
-exports[`renderAppDownloadBlock matches snapshot with only App Store badge 1`] = `"<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse;"><tr><td><a href="https://apps.apple.com/app/myapp" style="text-decoration: none;"><img src="https://cdn.emailsiggy.app/badges/app-store.png" alt="Download on the App Store" height="40" style="display: block; border: 0;" /></a></td></tr></table>"`;

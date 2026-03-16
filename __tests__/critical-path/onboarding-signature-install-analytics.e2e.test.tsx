@@ -31,6 +31,7 @@ jest.mock('../../lib/supabase', () => {
   const mockSignatureRows: Record<string, unknown>[] = [];
   const mockAnalyticsEvents: Record<string, unknown>[] = [];
   let authSession: { access_token: string } | null = { access_token: 'session-token' };
+  let authUser: { id: string } | null = { id: 'user_123' };
   const invokeErrorByFunction: Record<string, { message: string } | null> = {};
 
   const buildSummary = (events: Record<string, unknown>[]) => {
@@ -130,6 +131,10 @@ jest.mock('../../lib/supabase', () => {
         getSession: jest
           .fn()
           .mockImplementation(async () => ({ data: { session: authSession } })),
+        getUser: jest.fn().mockImplementation(async () => ({
+          data: { user: authUser },
+          error: authSession ? null : { message: 'Not authenticated' },
+        })),
       },
       functions: {
         invoke: jest
@@ -162,6 +167,7 @@ jest.mock('../../lib/supabase', () => {
       mockSignatureRows,
       setSession: (session: { access_token: string } | null) => {
         authSession = session;
+        authUser = session ? { id: 'user_123' } : null;
       },
       setInvokeError: (name: string, message: string | null) => {
         invokeErrorByFunction[name] = message ? { message } : null;

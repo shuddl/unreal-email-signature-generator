@@ -5,12 +5,31 @@
 
 let mockRows: any[] = [];
 let mockShouldError = false;
+let mockQueryError: { message: string; code?: string; details?: string; hint?: string } | null = null;
+let mockAuthUser: { id: string } | null = { id: 'user_123' };
+let mockAuthError: { message: string } | null = null;
+let mockInsertSelectShouldError = false;
+let mockInsertSelectError: { message: string; code?: string; details?: string; hint?: string } | null = null;
+let mockFunctionData: unknown = null;
+let mockFunctionError: { message: string } | null = null;
 
 jest.mock('../../lib/supabase', () => {
   // This factory runs once at module load. We return a mock `supabase` object
   // whose `from` method produces chainable query builders.
   return {
     supabase: {
+      auth: {
+        getUser: jest.fn().mockImplementation(async () => ({
+          data: { user: mockAuthUser },
+          error: mockAuthError,
+        })),
+      },
+      functions: {
+        invoke: jest.fn().mockImplementation(async () => ({
+          data: mockFunctionData,
+          error: mockFunctionError,
+        })),
+      },
       from: jest.fn((table: string) => {
         if (table === 'signature_versions') {
           return {
@@ -32,30 +51,53 @@ jest.mock('../../lib/supabase', () => {
           };
         }
         return {
-          select: jest.fn().mockReturnValue({
+          select: jest.fn().mockImplementation(() => ({
+            eq: jest.fn().mockImplementation((col: string, val: string) => ({
+              order: jest.fn().mockImplementation(() => {
+                if (mockShouldError) {
+                  return Promise.resolve({
+                    data: null,
+                    error: mockQueryError ?? { message: 'DB error' },
+                  });
+                }
+                return Promise.resolve({
+                  data: mockRows.filter((row) => row[col] === val),
+                  error: null,
+                });
+              }),
+            })),
             order: jest.fn().mockImplementation(() => {
               if (mockShouldError) {
-                return Promise.resolve({ data: null, error: { message: 'DB error' } });
+                return Promise.resolve({
+                  data: null,
+                  error: mockQueryError ?? { message: 'DB error' },
+                });
               }
               return Promise.resolve({ data: [...mockRows], error: null });
             }),
-          }),
+          })),
           insert: jest.fn().mockImplementation((row: any) => {
             const newRow = {
-              id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-              user_id: 'user_123',
+              id: row.id ?? `sig_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+              user_id: row.user_id ?? 'user_123',
               name: row.name ?? 'Untitled Signature',
               config: row.config,
               html: row.html ?? null,
-              version: 1,
+              version: row.version ?? 1,
               is_default: row.is_default ?? false,
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
+              created_at: row.created_at ?? new Date().toISOString(),
+              updated_at: row.updated_at ?? new Date().toISOString(),
             };
             mockRows.push(newRow);
-            return {
+            const insertBuilder = {
               select: jest.fn().mockReturnValue({
                 single: jest.fn().mockImplementation(() => {
+                  if (mockInsertSelectShouldError) {
+                    return Promise.resolve({
+                      data: null,
+                      error: mockInsertSelectError ?? { message: 'Insert select error' },
+                    });
+                  }
                   if (mockShouldError) {
                     return Promise.resolve({ data: null, error: { message: 'Insert error' } });
                   }
@@ -63,6 +105,10 @@ jest.mock('../../lib/supabase', () => {
                 }),
               }),
             };
+            if (mockShouldError) {
+              return Promise.resolve({ error: { message: 'Insert error' } });
+            }
+            return insertBuilder;
           }),
           update: jest.fn().mockImplementation((updates: any) => ({
             eq: jest.fn().mockImplementation((col: string, val: string) => {
@@ -121,8 +167,16 @@ import { useSignatureStore } from '../../lib/stores/signatures';
 // ─── Reset state between tests ─────────────────────────────────────────────
 
 beforeEach(() => {
+  jest.clearAllMocks();
   mockRows = [];
   mockShouldError = false;
+  mockQueryError = null;
+  mockAuthUser = { id: 'user_123' };
+  mockAuthError = null;
+  mockInsertSelectShouldError = false;
+  mockInsertSelectError = null;
+  mockFunctionData = null;
+  mockFunctionError = null;
 
   useSignatureStore.setState({
     signatures: [],
@@ -192,6 +246,23 @@ describe('signature store', () => {
       expect(useSignatureStore.getState().error).toMatch(/limit|plan|upgrade/i);
 
       usePlanStore.getState().canCreateSignature.mockReturnValue(true);
+    });
+
+    it('creates a local draft even when the insert follow-up select is blocked', async () => {
+      mockInsertSelectShouldError = true;
+      mockInsertSelectError = {
+        message: 'infinite recursion detected in policy for relation "org_members"',
+        code: '42P17',
+      };
+
+      const id = await useSignatureStore.getState().createSignature('Draft');
+
+      const state = useSignatureStore.getState();
+      expect(id).toBeTruthy();
+      expect(state.signatures).toHaveLength(1);
+      expect(state.signatures[0].id).toBe(id);
+      expect(state.signatures[0].name).toBe('Draft');
+      expect(state.error).toBeNull();
     });
   });
 
@@ -271,12 +342,113 @@ describe('signature store', () => {
       expect(state.signatures[0].isDefault).toBe(true);
     });
 
+    it('requires an authenticated Supabase user before querying signatures', async () => {
+      mockAuthUser = null;
+
+      await useSignatureStore.getState().loadSignatures();
+
+      const { supabase } = require('../../lib/supabase');
+      const state = useSignatureStore.getState();
+      expect(supabase.auth.getUser).toHaveBeenCalledTimes(1);
+      expect(state.error).toBe('Not authenticated');
+      expect(state.signatures).toEqual([]);
+      expect((supabase.from as jest.Mock).mock.calls.map((call: [string]) => call[0])).not.toContain(
+        'signatures'
+      );
+    });
+
     it('sets error on failure', async () => {
       mockShouldError = true;
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
       await useSignatureStore.getState().loadSignatures();
 
       const state = useSignatureStore.getState();
       expect(state.error).toBe('DB error');
+      consoleError.mockRestore();
+    });
+
+    it('logs structured diagnostics when the signatures query fails', async () => {
+      mockShouldError = true;
+      mockQueryError = {
+        message: 'permission denied for table signatures',
+        code: '42501',
+        details: 'policy denied',
+        hint: 'check RLS',
+      };
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      await useSignatureStore.getState().loadSignatures();
+
+      expect(consoleError).toHaveBeenCalledWith('[signatures] load failed', {
+        message: 'permission denied for table signatures',
+        code: '42501',
+        details: 'policy denied',
+        hint: 'check RLS',
+      });
+      expect(useSignatureStore.getState().error).toBe('permission denied for table signatures');
+
+      consoleError.mockRestore();
+    });
+
+    it('falls back to the signatures edge function when org_members recursion blocks the direct query', async () => {
+      mockShouldError = true;
+      mockQueryError = {
+        message: 'infinite recursion detected in policy for relation "org_members"',
+        code: '42P17',
+      };
+      mockFunctionData = {
+        signatures: [
+          {
+            id: 'sig_fn_1',
+            name: 'Recovered Sig',
+            config: {
+              layout: 'vertical',
+              blocks: [],
+              styles: {
+                primaryColor: '#000',
+                secondaryColor: '#666',
+                fontFamily: 'Arial',
+                fontSize: 14,
+                lineHeight: 1.4,
+                linkColor: '#2563EB',
+                maxWidth: 600,
+              },
+            },
+            html: '<div>fn</div>',
+            version: 3,
+            is_default: false,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-02T00:00:00Z',
+          },
+        ],
+      };
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      await useSignatureStore.getState().loadSignatures();
+
+      const { supabase } = require('../../lib/supabase');
+      expect(supabase.functions.invoke).toHaveBeenCalledWith('list-signatures');
+      expect(useSignatureStore.getState().signatures).toHaveLength(1);
+      expect(useSignatureStore.getState().signatures[0].id).toBe('sig_fn_1');
+      expect(useSignatureStore.getState().error).toBeNull();
+
+      consoleError.mockRestore();
+    });
+
+    it('surfaces the fallback error when the recovery edge function also fails', async () => {
+      mockShouldError = true;
+      mockQueryError = {
+        message: 'infinite recursion detected in policy for relation "org_members"',
+        code: '42P17',
+      };
+      mockFunctionError = { message: 'Function recovery failed' };
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      await useSignatureStore.getState().loadSignatures();
+
+      expect(useSignatureStore.getState().error).toBe('Function recovery failed');
+
+      consoleError.mockRestore();
     });
   });
 

@@ -337,12 +337,12 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
 
     if (error || !data?.events) return [];
 
-    const events = data.events as Array<{
+    const events = data.events as {
       id: string;
       name: string;
       startTime: string;
       provider: 'google_calendar' | 'calendly';
-    }>;
+    }[];
 
     if (events.length === 0) return [];
 
@@ -352,8 +352,8 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
       supabase.from('signatures').select('id, name').eq('is_active', true),
     ]);
 
-    const banners: Array<{ id: string; name: string | null }> = bannersRes.data ?? [];
-    const signatures: Array<{ id: string; name: string }> = signaturesRes.data ?? [];
+    const banners: { id: string; name: string | null }[] = bannersRes.data ?? [];
+    const signatures: { id: string; name: string }[] = signaturesRes.data ?? [];
 
     /** Returns true if any word (>3 chars) in eventTitle appears in contentName. */
     function keywordMatch(eventTitle: string, contentName: string): boolean {

@@ -1,8 +1,6 @@
 import type {
   BannerRecord,
   GenerateOptions,
-  StylePreset,
-  BannerDimension,
   ABVariant,
 } from '../../lib/types/banner';
 import { STYLE_PRESETS, BANNER_DIMENSIONS } from '../../lib/types/banner';

@@ -8,7 +8,7 @@ export default function AgentTabEntry() {
 
   useEffect(() => {
     loadProfile();
-  }, []);
+  }, [loadProfile]);
 
   useEffect(() => {
     if (!isLoading) {

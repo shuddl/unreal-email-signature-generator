@@ -69,10 +69,75 @@ describe('enrichment store', () => {
       data: null,
       error: { message: 'Edge Function failed' },
     });
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     await useEnrichmentStore.getState().enrich('bad@email.com');
     const state = useEnrichmentStore.getState();
     expect(state.error).toBe('Edge Function failed');
-    expect(state.result).toBeNull();
+    expect(state.result).toEqual({
+      individual: {
+        fullName: null,
+        headshotUrl: null,
+        email: 'bad@email.com',
+        confidence: {},
+      },
+      company: {
+        name: null,
+        description: null,
+        logoUrl: null,
+        website: 'https://email.com',
+        socialLinks: [],
+        brandColors: { primary: null, secondary: null },
+        phone: null,
+        address: null,
+        confidence: {},
+      },
+      cachedAt: expect.any(String),
+    });
+    expect(consoleError).toHaveBeenCalledWith('[enrichment] lookup failed', {
+      email: 'bad@email.com',
+      message: 'Edge Function failed',
+      responseError: null,
+    });
+    consoleError.mockRestore();
+  });
+
+  it('falls back to a minimal result when the function returns an unexpected payload', async () => {
+    const { supabase } = require('../../lib/supabase');
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: { company: { website: 'https://acme.com' } },
+      error: null,
+    });
+
+    await useEnrichmentStore.getState().enrich('test@acme.com');
+
+    const state = useEnrichmentStore.getState();
+    expect(state.error).toBe('Unexpected response format');
+    expect(state.result).toEqual({
+      individual: {
+        fullName: null,
+        headshotUrl: null,
+        email: 'test@acme.com',
+        confidence: {},
+      },
+      company: {
+        name: null,
+        description: null,
+        logoUrl: null,
+        website: 'https://acme.com',
+        socialLinks: [],
+        brandColors: { primary: null, secondary: null },
+        phone: null,
+        address: null,
+        confidence: {},
+      },
+      cachedAt: expect.any(String),
+    });
+    expect(consoleError).toHaveBeenCalledWith('[enrichment] lookup returned unexpected payload', {
+      email: 'test@acme.com',
+      data: { company: { website: 'https://acme.com' } },
+    });
+    consoleError.mockRestore();
   });
 });

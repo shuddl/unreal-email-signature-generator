@@ -49,13 +49,21 @@ Security release gate:
 npm run test:ci
 ```
 
+Remote schema deploy guard:
+
+```bash
+node scripts/check-supabase-migration-ledger.mjs
+```
+
 Reference checklist: `docs/SECURITY_VERIFICATION_CHECKLIST.md`.
 Secret policy reference: `docs/SECRETS_POLICY.md`.
+UI quality reference: `docs/UI_ACCESSIBILITY_STATE_CHECKLIST.md`.
+Supabase deployment safety reference: `docs/ops/SUPABASE_MIGRATION_LEDGER_RUNBOOK.md`.
 
-## Current Expected State (March 12, 2026)
+## Current Expected State (March 16, 2026)
 
 - Toolchain commands execute deterministically.
-- Branch quality gates are expected to run clean on errors (warnings may still exist and are tracked separately).
+- Branch quality gates are expected to run clean without lint warnings.
 
 ## CI Contract
 

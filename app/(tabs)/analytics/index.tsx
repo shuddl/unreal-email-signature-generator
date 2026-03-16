@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { View, ScrollView, StyleSheet, Dimensions, Alert, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineChart } from 'react-native-chart-kit';
@@ -15,6 +15,7 @@ import {
   Divider,
   ListItem,
   EmptyState,
+  StatusBanner,
 } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
 import type { BreakdownItem, LinkSummary, BannerPerformance } from '../../../lib/types/analytics';
@@ -102,12 +103,14 @@ const INSIGHT_LABELS: Record<InsightType, string> = {
 function AIInsightsSection() {
   const { insights, isLoading, error, lastGeneratedAt, generateInsights, markAsRead } =
     useAnalyticsInsightsStore();
+  const [generateError, setGenerateError] = useState<string | null>(null);
 
   const handleGenerate = useCallback(async () => {
+    setGenerateError(null);
     try {
       await generateInsights('30d');
     } catch {
-      Alert.alert('Error', 'Failed to generate insights. Please try again.');
+      setGenerateError('Failed to generate insights. Please try again.');
     }
   }, [generateInsights]);
 
@@ -146,13 +149,20 @@ function AIInsightsSection() {
         </View>
       )}
 
-      {error && (
+      {error || generateError ? (
         <View style={insightStyles.errorRow}>
-          <Text variant="caption" color={colors.coral}>
-            {error}
-          </Text>
+          <StatusBanner
+            variant="error"
+            eyebrow="Insight issue"
+            title="Insights generation failed"
+            body={generateError ?? error ?? ''}
+            actionLabel="RETRY"
+            onAction={() => {
+              void handleGenerate();
+            }}
+          />
         </View>
-      )}
+      ) : null}
 
       {/* Loading skeletons — 3 placeholder cards while AI thinks */}
       {isLoading && (
@@ -378,10 +388,16 @@ export default function AnalyticsScreen() {
       <SafeAreaView style={styles.safe}>
         <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
         <View style={styles.centered}>
-          <Text variant="body" color={colors.coral}>{error}</Text>
-          <Pressable onPress={loadSummary} style={styles.retryButton}>
-            <Text variant="caption" color={colors.coral}>RETRY</Text>
-          </Pressable>
+          <StatusBanner
+            variant="error"
+            eyebrow="Load issue"
+            title="Analytics failed to load"
+            body={error}
+            actionLabel="RETRY"
+            onAction={() => {
+              void loadSummary();
+            }}
+          />
         </View>
       </SafeAreaView>
     );
@@ -437,7 +453,7 @@ export default function AnalyticsScreen() {
     totals.opens > 0 ? `${((totals.clicks / totals.opens) * 100).toFixed(1)}%` : '—';
 
   // Date range options
-  const DATE_RANGES: Array<{ value: number; label: string }> = [
+  const DATE_RANGES: { value: number; label: string }[] = [
     { value: 7, label: '7D' },
     { value: 30, label: '30D' },
     { value: 90, label: '90D' },
@@ -465,7 +481,7 @@ export default function AnalyticsScreen() {
               ALL
             </Text>
           </Pressable>
-          {signatures.map((sig, i) => (
+          {signatures.map((sig) => (
             <View key={sig.id} style={styles.filterItem}>
               <Text variant="body" color={colors.coral}>{' · '}</Text>
               <Pressable onPress={() => setSignatureFilter(sig.id)}>
@@ -723,12 +739,5 @@ const styles = StyleSheet.create({
 
   bottomPad: {
     height: spacing.xxl,
-  },
-  retryButton: {
-    marginTop: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.coral,
   },
 });

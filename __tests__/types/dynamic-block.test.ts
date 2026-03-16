@@ -1,9 +1,5 @@
 import type {
   DynamicBlockRecord,
-  DynamicBlockType,
-  QrCodeConfig,
-  CountdownConfig,
-  QrType,
 } from '../../lib/types/dynamic-block';
 import { DYNAMIC_BLOCK_TYPES, QR_TYPES, QR_ERROR_CORRECTIONS } from '../../lib/types/dynamic-block';
 

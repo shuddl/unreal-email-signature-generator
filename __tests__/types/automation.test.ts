@@ -1,7 +1,5 @@
 import {
   AUTOMATION_RULES,
-  type AutomationRuleType,
-  type AutomationRuleConfig,
   type AutomationRuleRecord,
   type CreateAutomationRuleInput,
 } from '../../lib/types/automation';

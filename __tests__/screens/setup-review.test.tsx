@@ -35,9 +35,11 @@ const enrichmentResult = {
   cachedAt: '2026-03-12T00:00:00.000Z',
 };
 let mockEnrichmentResult: any = enrichmentResult;
+let mockEnrichmentError: string | null = null;
 
 jest.mock('../../lib/stores/enrichment', () => ({
-  useEnrichmentStore: (selector: (state: any) => unknown) => selector({ result: mockEnrichmentResult }),
+  useEnrichmentStore: (selector: (state: any) => unknown) =>
+    selector({ result: mockEnrichmentResult, error: mockEnrichmentError }),
 }));
 
 const mockCreateSignature = jest.fn();
@@ -80,6 +82,13 @@ jest.mock('../../components/ui', () => {
     Button: ({ label, onPress, disabled }: any) => (
       <RNText onPress={disabled ? undefined : onPress}>{label}</RNText>
     ),
+    StatusBanner: ({ eyebrow, title, body }: any) => (
+      <View>
+        {eyebrow ? <RNText>{eyebrow}</RNText> : null}
+        <RNText>{title}</RNText>
+        {body ? <RNText>{body}</RNText> : null}
+      </View>
+    ),
     ScreenHeader: ({ title }: any) => <RNText>{title}</RNText>,
     ListItem: ({ title, rightText }: any) => (
       <RNText>
@@ -94,6 +103,7 @@ describe('SetupReviewScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockEnrichmentResult = enrichmentResult;
+    mockEnrichmentError = null;
   });
 
   it('redirects to setup when enrichment result is missing', () => {
@@ -140,7 +150,7 @@ describe('SetupReviewScreen', () => {
 
     await waitFor(() => {
       expect(mockReplace).not.toHaveBeenCalled();
-      expect(screen.getByText("We couldn't finish setup. Please try again.")).toBeTruthy();
+      expect(screen.getByText("We couldn't finish setup")).toBeTruthy();
     });
     expect(mockEmitOnboardingEvent).toHaveBeenCalledWith({
       name: 'setup_review_failure',
@@ -184,5 +194,16 @@ describe('SetupReviewScreen', () => {
       expect(mockUpdateSignatureOrThrow).toHaveBeenCalledTimes(1);
       expect(mockReplace).toHaveBeenCalledWith('/editor/sig_999');
     });
+  });
+
+  it('shows a degraded-mode banner when enrichment failed upstream', () => {
+    mockEnrichmentError = 'Lookup failed';
+
+    const screen = render(<SetupReviewScreen />);
+
+    expect(screen.getByText('Limited setup data')).toBeTruthy();
+    expect(
+      screen.getByText(/We couldn't verify company details from your email/)
+    ).toBeTruthy();
   });
 });

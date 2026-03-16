@@ -25,7 +25,7 @@ export async function initRevenueCat(): Promise<boolean> {
     await Purchases.configure({ apiKey });
     configured = true;
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -43,7 +43,7 @@ export async function getOfferings(): Promise<PurchasesOfferings | null> {
   if (!configured) return null;
   try {
     return await Purchases.getOfferings();
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -57,7 +57,7 @@ export async function restorePurchases(): Promise<CustomerInfo | null> {
   try {
     const info = await Purchases.restorePurchases();
     return info;
-  } catch (e) {
+  } catch {
     return null;
   }
 }

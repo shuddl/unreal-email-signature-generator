@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { useEditorStore } from '../../lib/stores/editor';
-import { useInstallStore } from '../../lib/stores/install';
 import { EditorCanvas } from '../../lib/components/editor/EditorCanvas';
 import { BlockList } from '../../lib/components/editor/BlockList';
 import { BlockPicker } from '../../lib/components/editor/BlockPicker';
@@ -30,8 +29,6 @@ export default function EditorScreen() {
   const saveDraft = useEditorStore((s) => s.saveDraft);
   const discardDraft = useEditorStore((s) => s.discardDraft);
   const openStylePanel = useEditorStore((s) => s.openStylePanel);
-
-  const copySignatureHTML = useInstallStore((s) => s.copySignatureHTML);
 
   const [name, setName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -66,16 +63,6 @@ export default function EditorScreen() {
 
     setIsSaving(false);
   }, [id, name, saveDraft, updateSignature, renameSignature, signatures]);
-
-  const handleCopy = useCallback(async () => {
-    if (!id) return;
-    await copySignatureHTML(id);
-  }, [id, copySignatureHTML]);
-
-  const handleHistory = useCallback(() => {
-    if (!id) return;
-    router.push(`/signature/${id}/versions`);
-  }, [id, router]);
 
   const handleAddBlock = useCallback(() => {
     // Opens block picker — delegated to BlockPicker component which listens to store state

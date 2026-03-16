@@ -40,6 +40,11 @@ function asOrgRole(value: string): OrgRole {
   return 'member';
 }
 
+function toPersistedOrgRole(value: OrgRole): MemberInsert['role'] {
+  if (value === 'org_admin') return 'admin';
+  return value;
+}
+
 function toOrg(row: OrgRow): OrganizationRecord {
   return {
     id: row.id,
@@ -175,7 +180,7 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     const row: MemberInsert = {
         org_id: org.id,
         email: input.email,
-        role: input.role,
+        role: toPersistedOrgRole(input.role),
         department_id: input.departmentId ?? null,
         is_active: true,
       };

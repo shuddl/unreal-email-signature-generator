@@ -7,7 +7,7 @@ import { usePlanStore } from '../../lib/stores/plan';
 import { generateSignatureHTML } from '../../lib/html-generator';
 import { UpgradePrompt } from '../../lib/components/UpgradePrompt';
 import { classifyRouteError, emitRouteEvent } from '../../lib/analytics/route-events';
-import { Text, Card, Button, Divider, ScreenHeader } from '../../components/ui';
+import { Text, Card, Button, Divider, ScreenHeader, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 export default function TemplatePreviewScreen() {
@@ -84,17 +84,21 @@ export default function TemplatePreviewScreen() {
   if (!template) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader
-          title={templatesLoading ? 'LOADING...' : 'NOT FOUND'}
-          showBack
-        />
+        <ScreenHeader title={templatesLoading ? 'LOADING...' : 'TEMPLATE'} showBack />
         <View style={styles.centered}>
           {templatesLoading ? (
             <ActivityIndicator size="large" color={colors.fg} />
           ) : (
-            <Text variant="body" color={colors.fgSecondary}>
-              This template could not be found.
-            </Text>
+            <StatusBanner
+              variant="info"
+              eyebrow="Template unavailable"
+              title="This template could not be found"
+              body="Go back to the gallery and choose another layout or refresh the template list."
+              actionLabel="BACK TO GALLERY"
+              onAction={() => {
+                router.back();
+              }}
+            />
           )}
         </View>
       </SafeAreaView>
@@ -177,11 +181,14 @@ export default function TemplatePreviewScreen() {
 
       {/* Action bar */}
       <View style={styles.actionBar}>
-        {error && (
-          <Text variant="caption" color={colors.coral} style={styles.errorText}>
-            {error.toUpperCase()}
-          </Text>
-        )}
+        {error ? (
+          <StatusBanner
+            variant="error"
+            eyebrow="Apply issue"
+            title="Template apply failed"
+            body={error}
+          />
+        ) : null}
         <Button
           label="USE TEMPLATE"
           onPress={handleUseTemplate}
@@ -244,8 +251,5 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.bg,
     gap: spacing.sm,
-  },
-  errorText: {
-    textAlign: 'center',
   },
 });

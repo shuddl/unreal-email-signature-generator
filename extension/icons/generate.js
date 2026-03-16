@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global __dirname, require */
+/* global __dirname */
 /**
  * Email Siggy — Icon Generator
  *

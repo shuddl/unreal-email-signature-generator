@@ -1,6 +1,7 @@
 import {
   checkRotationInterval,
   getDayOfWeekInTimezone,
+  isAuthorizedServiceInvocation,
   summarizeExecutionResults,
 } from '../../supabase/functions/execute-campaigns/contracts';
 
@@ -61,6 +62,41 @@ describe('execute-campaigns contracts', () => {
       ).toBe(true);
       expect(
         checkRotationInterval({ interval: 'monthly' }, new Date('2026-04-02T00:00:00.000Z'))
+      ).toBe(false);
+    });
+  });
+
+  describe('isAuthorizedServiceInvocation', () => {
+    it('accepts an exact Bearer service-role token match', () => {
+      expect(
+        isAuthorizedServiceInvocation('Bearer service-role-secret', 'service-role-secret')
+      ).toBe(true);
+    });
+
+    it('accepts an exact Bearer cron-secret token match when configured', () => {
+      expect(
+        isAuthorizedServiceInvocation(
+          'Bearer cron-secret',
+          'service-role-secret',
+          'cron-secret'
+        )
+      ).toBe(true);
+    });
+
+    it('rejects missing or malformed authorization headers', () => {
+      expect(isAuthorizedServiceInvocation(null, 'service-role-secret')).toBe(false);
+      expect(isAuthorizedServiceInvocation('', 'service-role-secret')).toBe(false);
+      expect(isAuthorizedServiceInvocation('service-role-secret', 'service-role-secret')).toBe(
+        false
+      );
+    });
+
+    it('rejects non-matching bearer tokens', () => {
+      expect(
+        isAuthorizedServiceInvocation('Bearer user-jwt-token', 'service-role-secret')
+      ).toBe(false);
+      expect(
+        isAuthorizedServiceInvocation('Bearer wrong-secret', 'service-role-secret')
       ).toBe(false);
     });
   });

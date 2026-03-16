@@ -196,4 +196,13 @@ describe('IntegrationHubScreen', () => {
 
     expect(loadIntegrations).toHaveBeenCalledTimes(2);
   });
+
+  it('shows inline validation when saving an enrichment integration without an API key', () => {
+    const { getByText } = render(<IntegrationHubScreen />);
+    fireEvent.press(getByText('LINKEDIN'));
+    fireEvent.press(getByText('SAVE'));
+
+    expect(getByText('API key required')).toBeTruthy();
+    expect(getByText('Enter your LinkedIn API key to continue.')).toBeTruthy();
+  });
 });

@@ -1,5 +1,5 @@
-import { createDefaultBlock, BLOCK_METADATA, BlockMeta } from '../../lib/editor/block-defaults';
-import { BlockType, SignatureBlock } from '../../lib/html-generator/types';
+import { createDefaultBlock, BLOCK_METADATA } from '../../lib/editor/block-defaults';
+import { BlockType } from '../../lib/html-generator/types';
 
 // ─── All 17 block types ─────────────────────────────────────────────────────
 

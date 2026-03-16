@@ -1,15 +1,21 @@
 import { useState, useCallback, useEffect } from 'react';
-import { View, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import type { BrandKit } from '../../lib/types/organization';
-import { ScreenHeader, Text, Input, Button, Divider, ListItem } from '../../components/ui';
+import {
+  ScreenHeader,
+  Text,
+  Input,
+  Button,
+  Divider,
+  ListItem,
+  StatusBanner,
+} from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
 
 export default function BrandKitScreen() {
-  const router = useRouter();
   const { org, updateBrandKit } = useOrganizationStore();
 
   const existing = org?.brandKit;
@@ -21,6 +27,12 @@ export default function BrandKitScreen() {
   // Fonts stored as comma-separated string
   const [fonts, setFonts] = useState((existing?.allowedFonts ?? []).join(', '));
   const [isSaving, setIsSaving] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{
+    variant: 'error' | 'success';
+    eyebrow: string;
+    title: string;
+    body: string;
+  } | null>(null);
 
   useEffect(() => {
     emitRouteEvent({ name: 'org_brand_kit_view', route: '/org/brand-kit' });
@@ -39,6 +51,7 @@ export default function BrandKitScreen() {
 
   const handleSave = useCallback(async () => {
     setIsSaving(true);
+    setStatusBanner(null);
 
     const brandKit: BrandKit = {
       ...existing,
@@ -48,9 +61,19 @@ export default function BrandKitScreen() {
 
     try {
       await updateBrandKit(brandKit);
-      Alert.alert('Saved', 'Brand kit updated successfully.');
+      setStatusBanner({
+        variant: 'success',
+        eyebrow: 'Saved',
+        title: 'Brand kit updated',
+        body: 'Your organization color and font rules are ready for downstream signature setup.',
+      });
     } catch (err: any) {
-      Alert.alert('Error', err?.message ?? 'Failed to save brand kit.');
+      setStatusBanner({
+        variant: 'error',
+        eyebrow: 'Save issue',
+        title: 'Brand kit save failed',
+        body: err?.message ?? 'Failed to save brand kit.',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -146,6 +169,16 @@ export default function BrandKitScreen() {
         <Divider />
 
         <View style={styles.saveWrapper}>
+          {statusBanner ? (
+            <View style={styles.statusWrap}>
+              <StatusBanner
+                variant={statusBanner.variant}
+                eyebrow={statusBanner.eyebrow}
+                title={statusBanner.title}
+                body={statusBanner.body}
+              />
+            </View>
+          ) : null}
           <Button
             mode="primary"
             label={isSaving ? 'SAVING...' : 'SAVE BRAND KIT'}
@@ -206,5 +239,9 @@ const styles = StyleSheet.create({
   saveWrapper: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
+    gap: spacing.md,
+  },
+  statusWrap: {
+    marginBottom: spacing.xs,
   },
 });

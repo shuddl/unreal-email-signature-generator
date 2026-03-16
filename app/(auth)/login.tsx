@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../../lib/supabase';
-import { Text, Button, Input, Divider } from '../../components/ui';
+import { Text, Button, Input, Divider, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 import { isValidEmail, normalizeAuthError } from '../../lib/auth/validation';
 import { classifyAuthError, emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
@@ -162,12 +162,14 @@ export default function LoginScreen() {
               autoComplete="password"
             />
             {error ? (
-              <Text
-                variant="caption"
-                style={{ color: colors.coral, marginTop: spacing.sm }}
-              >
-                {error}
-              </Text>
+              <View style={styles.statusWrap}>
+                <StatusBanner
+                  variant="error"
+                  eyebrow="Login issue"
+                  title={error}
+                  body="Double-check your details or use Apple sign-in if this account was created there."
+                />
+              </View>
             ) : null}
           </View>
 
@@ -187,6 +189,8 @@ export default function LoginScreen() {
               cornerRadius={0}
               style={styles.appleButton}
               onPress={handleAppleSignIn}
+              accessibilityLabel="Sign in with Apple"
+              accessibilityHint="Continue using your Apple account."
             />
 
             <View style={styles.dividerRow}>
@@ -235,6 +239,9 @@ const styles = StyleSheet.create({
   },
   middle: {
     marginVertical: spacing.xl,
+  },
+  statusWrap: {
+    marginTop: spacing.sm,
   },
   fieldGap: {
     height: spacing.md,

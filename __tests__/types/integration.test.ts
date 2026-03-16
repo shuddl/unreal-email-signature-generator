@@ -1,9 +1,5 @@
 import type {
-  IntegrationProvider,
-  IntegrationDirection,
-  IntegrationStatus,
   IntegrationRecord,
-  IntegrationConfig,
   CrmConfig,
   SlackConfig,
   WebhookConfig,

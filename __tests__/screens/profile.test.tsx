@@ -1,6 +1,5 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-
 const mockReplace = jest.fn();
 const mockSingle = jest.fn();
 const mockSelectEq = jest.fn(() => ({ single: mockSingle }));
@@ -12,7 +11,6 @@ const mockFrom = jest.fn(() => ({
   update: mockUpdate,
 }));
 const mockResetPasswordForEmail = jest.fn().mockResolvedValue({});
-const mockSignOut = jest.fn().mockResolvedValue({});
 
 const mockAuthStoreState: {
   user: { id: string; email: string } | null;
@@ -25,7 +23,6 @@ jest.mock('../../lib/supabase', () => ({
     from: mockFrom,
     auth: {
       resetPasswordForEmail: mockResetPasswordForEmail,
-      signOut: mockSignOut,
     },
   },
 }));
@@ -106,5 +103,25 @@ describe('ProfileScreen', () => {
     await waitFor(() => expect(screen.getAllByDisplayValue('Email Siggy').length).toBeGreaterThan(0));
     expect(screen.getByDisplayValue('founder@emailsiggy.app')).toBeTruthy();
     expect(screen.getByText('SAVE CHANGES')).toBeTruthy();
+  });
+
+  it('shows inline success feedback after saving profile changes', async () => {
+    const screen = render(<ProfileScreen />);
+
+    await waitFor(() => expect(screen.getByText('SAVE CHANGES')).toBeTruthy());
+    fireEvent.press(screen.getByText('SAVE CHANGES'));
+
+    await waitFor(() => expect(screen.getByText('Profile updated')).toBeTruthy());
+  });
+
+  it('surfaces deletion availability as inline guidance instead of a blocking alert', async () => {
+    const screen = render(<ProfileScreen />);
+
+    await waitFor(() => expect(screen.getByText('DELETE ACCOUNT')).toBeTruthy());
+    fireEvent.press(screen.getByText('DELETE ACCOUNT'));
+
+    await waitFor(() =>
+      expect(screen.getByText('Verified account deletion is not available here yet')).toBeTruthy()
+    );
   });
 });

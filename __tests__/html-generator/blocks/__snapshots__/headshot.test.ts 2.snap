@@ -1,5 +1,0 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
-
-exports[`renderHeadshotBlock matches snapshot with full config (circle) 1`] = `"<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse;"><tr><td><!--[if mso]><v:oval xmlns:v="urn:schemas-microsoft-com:vml" style="width:100px;height:100px;" stroked="true" strokecolor="#333333" strokeweight="2px"><v:fill type="frame" src="https://cdn.example.com/photo.jpg" /></v:oval><![endif]--><!--[if !mso]><!--><img src="https://cdn.example.com/photo.jpg" alt="John Doe" width="100" height="100" style="display: block; border: 2px solid #333333; border-radius: 50%; object-fit: cover;" /><!--<![endif]--></td></tr></table>"`;
-
-exports[`renderHeadshotBlock matches snapshot with square shape 1`] = `"<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse;"><tr><td><img src="https://cdn.example.com/photo.jpg" alt="Profile photo" width="90" height="90" style="display: block; border: 0; object-fit: cover;" /></td></tr></table>"`;

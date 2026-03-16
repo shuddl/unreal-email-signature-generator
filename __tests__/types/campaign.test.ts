@@ -1,13 +1,9 @@
 import type {
   CampaignRecord,
   CampaignStatus,
-  ContentType,
-  ScheduleType,
-  TargetScope,
   OneTimeSchedule,
   RecurringSchedule,
   RotatingSchedule,
-  ScheduleRules,
   CreateCampaignInput,
 } from '../../lib/types/campaign';
 import { CONTENT_TYPES, SCHEDULE_TYPES } from '../../lib/types/campaign';

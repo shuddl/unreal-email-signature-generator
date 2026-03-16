@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { View, ScrollView, StyleSheet, Alert, Linking, ActivityIndicator } from 'react-native';
+import { View, ScrollView, StyleSheet, Linking, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/stores/auth';
-import { ScreenHeader, Text, Input, Button, Divider, ListItem } from '../../components/ui';
+import { ScreenHeader, Text, Input, Button, Divider, ListItem, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 const PRIVACY_URL = 'https://emailsiggy.app/privacy';
@@ -79,6 +79,12 @@ export default function ProfileScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<{
+    variant: 'error' | 'success' | 'info';
+    eyebrow: string;
+    title: string;
+    body: string;
+  } | null>(null);
 
   const loadProfile = useCallback(async () => {
     if (!user?.id) {
@@ -90,6 +96,7 @@ export default function ProfileScreen() {
 
     setIsLoading(true);
     setLoadError(null);
+    setStatusBanner(null);
 
     try {
       const { data, error } = await supabase
@@ -158,9 +165,19 @@ export default function ProfileScreen() {
         .eq('id', user.id);
 
       if (error) throw error;
-      Alert.alert('Saved', 'Profile updated successfully.');
+      setStatusBanner({
+        variant: 'success',
+        eyebrow: 'Saved',
+        title: 'Profile updated',
+        body: 'Your signature setup details are saved and ready to use across the app.',
+      });
     } catch {
-      Alert.alert('Error', 'Failed to save profile. Please try again.');
+      setStatusBanner({
+        variant: 'error',
+        eyebrow: 'Save issue',
+        title: 'Profile save failed',
+        body: 'We couldn&apos;t save your latest profile edits. Retry before leaving this screen.',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -170,29 +187,29 @@ export default function ProfileScreen() {
     if (!user?.email) return;
     try {
       await supabase.auth.resetPasswordForEmail(user.email);
-      Alert.alert('Email sent', 'Check your inbox for a password reset link.');
+      setStatusBanner({
+        variant: 'success',
+        eyebrow: 'Email sent',
+        title: 'Password reset sent',
+        body: `Check ${user.email} for a reset link, then return here after updating your password.`,
+      });
     } catch {
-      Alert.alert('Error', 'Failed to send reset email.');
+      setStatusBanner({
+        variant: 'error',
+        eyebrow: 'Reset issue',
+        title: 'Password reset failed',
+        body: 'We couldn&apos;t send the reset email right now. Try again in a moment.',
+      });
     }
   }, [user]);
 
   const handleDeleteAccount = useCallback(() => {
-    Alert.alert(
-      'Delete Account',
-      'This will permanently delete your account and all data. This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            // Assumption: deletion is handled by a Supabase edge function or admin API.
-            // For now, sign out and show a message — full deletion requires a server-side call.
-            await supabase.auth.signOut();
-          },
-        },
-      ]
-    );
+    setStatusBanner({
+      variant: 'info',
+      eyebrow: 'Deletion flow pending',
+      title: 'Verified account deletion is not available here yet',
+      body: 'Use the privacy policy link below for current data-handling details. Full in-app deletion remains a tracked follow-up.',
+    });
   }, []);
 
   if (!user?.id) {
@@ -254,6 +271,17 @@ export default function ProfileScreen() {
       >
         <ScreenHeader title="PROFILE" showBack />
         <Divider />
+
+        {statusBanner ? (
+          <View style={styles.statusWrap}>
+            <StatusBanner
+              variant={statusBanner.variant}
+              eyebrow={statusBanner.eyebrow}
+              title={statusBanner.title}
+              body={statusBanner.body}
+            />
+          </View>
+        ) : null}
 
         <View style={styles.fields}>
           <Input
@@ -351,6 +379,10 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: spacing.xxl,
+  },
+  statusWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
   loadingContainer: {
     flex: 1,

@@ -21,7 +21,7 @@ import {
   type EnrichmentConfig,
   type CalendarConfig,
 } from '../../lib/types/integration';
-import { ScreenHeader, Text, Divider, Button } from '../../components/ui';
+import { ScreenHeader, Text, Divider, Button, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
 
@@ -105,6 +105,12 @@ export default function IntegrationsScreen() {
   } | null>(null);
 
   const [calendlyModal, setCalendlyModal] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{
+    variant: 'error' | 'success' | 'info';
+    eyebrow: string;
+    title: string;
+    body: string;
+  } | null>(null);
 
   useEffect(() => {
     emitRouteEvent({ name: 'integrations_view', route: '/integrations' });
@@ -135,7 +141,12 @@ export default function IntegrationsScreen() {
             : resolvedProvider === 'salesforce'
               ? 'Salesforce'
               : 'Google Calendar';
-        Alert.alert('Connected', `${label} connected.`);
+        setStatusBanner({
+          variant: 'success',
+          eyebrow: 'Connected',
+          title: `${label} connected`,
+          body: 'The OAuth flow completed and this integration is ready for use.',
+        });
       } catch {
         // Error surfaces via store.error
       }
@@ -153,7 +164,12 @@ export default function IntegrationsScreen() {
       if (supported) {
         await Linking.openURL(url);
       } else {
-        Alert.alert('Error', 'Cannot open authorization URL.');
+        setStatusBanner({
+          variant: 'error',
+          eyebrow: 'OAuth issue',
+          title: 'Cannot open authorization URL',
+          body: 'This device could not start the provider sign-in flow. Retry after checking available browser handlers.',
+        });
       }
     },
     [startOAuthFlow],
@@ -161,10 +177,24 @@ export default function IntegrationsScreen() {
 
   const handleSyncNow = useCallback(
     async (item: IntegrationRecord) => {
-      await syncEvents(item.id, [
-        { type: 'open', signatureId: 'manual-sync-test', timestamp: new Date().toISOString() },
-      ]);
-      Alert.alert('Sync complete', 'Test event sent.');
+      try {
+        await syncEvents(item.id, [
+          { type: 'open', signatureId: 'manual-sync-test', timestamp: new Date().toISOString() },
+        ]);
+        setStatusBanner({
+          variant: 'success',
+          eyebrow: 'Sync complete',
+          title: 'Test event sent',
+          body: 'The integration received a fresh sync event so you can validate the downstream connection.',
+        });
+      } catch (issue) {
+        setStatusBanner({
+          variant: 'error',
+          eyebrow: 'Sync issue',
+          title: 'Integration sync failed',
+          body: issue instanceof Error ? issue.message : 'Retry after reconnecting the integration.',
+        });
+      }
     },
     [syncEvents],
   );
@@ -252,9 +282,12 @@ export default function IntegrationsScreen() {
       } else if (meta.provider === 'calendly') {
         handleCalendarSetup('calendly');
       } else {
-        Alert.alert(meta.label.toUpperCase(), `${meta.description}\n\nSetup coming soon.`, [
-          { text: 'OK' },
-        ]);
+        setStatusBanner({
+          variant: 'info',
+          eyebrow: 'Setup pending',
+          title: `${meta.label} is not configurable here yet`,
+          body: meta.description,
+        });
       }
     },
     [handleOAuthConnect, handleCalendarSetup],
@@ -361,6 +394,16 @@ export default function IntegrationsScreen() {
           <>
             <ScreenHeader title="INTEGRATIONS" showBack />
             <Divider />
+            {statusBanner ? (
+              <View style={styles.statusWrap}>
+                <StatusBanner
+                  variant={statusBanner.variant}
+                  eyebrow={statusBanner.eyebrow}
+                  title={statusBanner.title}
+                  body={statusBanner.body}
+                />
+              </View>
+            ) : null}
           </>
         }
         contentContainerStyle={styles.listContent}
@@ -414,13 +457,15 @@ function EnrichmentConfigModal({
   const [apiKey, setApiKey] = useState(existingConfig?.apiKey ?? '');
   const [autoEnrich, setAutoEnrich] = useState(existingConfig?.autoEnrich ?? false);
   const [isSaving, setIsSaving] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const label = provider === 'linkedin' ? 'LinkedIn' : 'Clearbit';
 
   const handleSave = async () => {
     if (!apiKey.trim()) {
-      Alert.alert('Missing API Key', `Enter your ${label} API key to continue.`);
+      setValidationError(`Enter your ${label} API key to continue.`);
       return;
     }
+    setValidationError(null);
     setIsSaving(true);
     try {
       await onSave(existingId, { apiKey: apiKey.trim(), autoEnrich });
@@ -441,6 +486,17 @@ function EnrichmentConfigModal({
             ? 'Enter your LinkedIn API access token.'
             : 'Enter your Clearbit Secret API key.'}
         </Text>
+
+        {validationError ? (
+          <View style={modalStyles.statusWrap}>
+            <StatusBanner
+              variant="info"
+              eyebrow="Missing credential"
+              title="API key required"
+              body={validationError}
+            />
+          </View>
+        ) : null}
 
         <TextInput
           style={modalStyles.input}
@@ -485,15 +541,14 @@ interface CalendlyConfigModalProps {
 function CalendlyConfigModal({ onSave, onClose }: CalendlyConfigModalProps) {
   const [apiKey, setApiKey] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleSave = async () => {
     if (!apiKey.trim()) {
-      Alert.alert(
-        'Missing API Key',
-        'Enter your Calendly Personal Access Token to continue.',
-      );
+      setValidationError('Enter your Calendly Personal Access Token to continue.');
       return;
     }
+    setValidationError(null);
     setIsSaving(true);
     try {
       await onSave({ accessToken: apiKey.trim() });
@@ -513,6 +568,17 @@ function CalendlyConfigModal({ onSave, onClose }: CalendlyConfigModalProps) {
           Enter your Calendly Personal Access Token. Find it at calendly.com → Integrations → API &
           Webhooks.
         </Text>
+
+        {validationError ? (
+          <View style={modalStyles.statusWrap}>
+            <StatusBanner
+              variant="info"
+              eyebrow="Missing credential"
+              title="Calendly token required"
+              body={validationError}
+            />
+          </View>
+        ) : null}
 
         <TextInput
           style={modalStyles.input}
@@ -541,6 +607,10 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: spacing.xxl,
+  },
+  statusWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   centeredState: {
     flex: 1,
@@ -609,6 +679,9 @@ const modalStyles = StyleSheet.create({
     borderTopRightRadius: 16,
     padding: spacing.lg,
     paddingBottom: spacing.xxl,
+  },
+  statusWrap: {
+    marginTop: spacing.md,
   },
   input: {
     borderWidth: 1,

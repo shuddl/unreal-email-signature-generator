@@ -85,6 +85,22 @@ describe('RootIndexScreen', () => {
     expect(loadSignatures).toHaveBeenCalledTimes(2);
   });
 
+  it('lets the user continue to setup from the workspace error state', async () => {
+    const { useSignatureStore } = require('../../lib/stores/signatures');
+    mockAuthState.isAuthenticated = true;
+    useSignatureStore.setState({
+      loadSignatures: jest.fn().mockImplementation(async () => {
+        useSignatureStore.setState({ isLoading: false, error: 'Load failed', signatures: [] });
+      }),
+    });
+
+    const screen = render(<RootIndexScreen />);
+    await waitFor(() => expect(screen.getByText('Workspace failed to load')).toBeTruthy());
+
+    fireEvent.press(screen.getByText('CONTINUE TO SETUP'));
+    await waitFor(() => expect(screen.getByText('REDIRECT:/setup')).toBeTruthy());
+  });
+
   it('redirects authenticated users without signatures to setup after restore', async () => {
     const { useSignatureStore } = require('../../lib/stores/signatures');
     mockAuthState.isAuthenticated = true;

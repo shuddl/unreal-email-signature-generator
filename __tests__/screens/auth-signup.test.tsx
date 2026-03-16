@@ -40,6 +40,13 @@ jest.mock('../../components/ui', () => {
     Button: ({ label, onPress, disabled }: any) => (
       <RNText onPress={disabled ? undefined : onPress}>{label}</RNText>
     ),
+    StatusBanner: ({ eyebrow, title, body }: any) => (
+      <View>
+        {eyebrow ? <RNText>{eyebrow}</RNText> : null}
+        <RNText>{title}</RNText>
+        {body ? <RNText>{body}</RNText> : null}
+      </View>
+    ),
     Input: ({ label, value, onChangeText, editable = true, ...props }: any) => (
       <TextInput
         accessibilityLabel={label}
@@ -71,6 +78,11 @@ describe('SignupScreen', () => {
 
     expect(mockSignUp).not.toHaveBeenCalled();
     expect(screen.getByText('Passwords do not match.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Update the form and try again. We only ask for the fields needed to create your account.'
+      )
+    ).toBeTruthy();
     expect(mockEmitOnboardingEvent).toHaveBeenCalledWith({
       name: 'auth_signup_failure',
       method: 'password',
@@ -105,6 +117,7 @@ describe('SignupScreen', () => {
     await waitFor(() => {
       expect(screen.getByText('DONE.')).toBeTruthy();
     });
+    expect(screen.getByText('Confirm your email')).toBeTruthy();
 
     expect(mockEmitOnboardingEvent).toHaveBeenCalledWith({
       name: 'auth_signup_success',

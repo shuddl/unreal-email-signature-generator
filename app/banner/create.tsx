@@ -15,6 +15,7 @@ import { Divider } from '../../components/ui/Divider';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
+import { StatusBanner } from '../../components/ui/StatusBanner';
 import { colors, spacing } from '../../lib/constants/design';
 
 type Phase = 'form' | 'preview';
@@ -105,6 +106,11 @@ export default function BannerCreateScreen() {
           <Text variant="caption" color={colors.fgSecondary} style={styles.charCounter}>
             {prompt.length}/{PROMPT_MAX_LENGTH}
           </Text>
+          {!isGenerating && prompt.trim().length === 0 ? (
+            <Text variant="caption" color={colors.fgSecondary}>
+              Describe the goal, audience, or offer to unlock generation.
+            </Text>
+          ) : null}
 
           <Text variant="caption" color={colors.fgSecondary} style={styles.sectionLabel}>
             STYLE
@@ -161,11 +167,14 @@ export default function BannerCreateScreen() {
             autoCapitalize="none"
           />
 
-          {error && (
-            <Text variant="caption" color={colors.coral} style={styles.errorText}>
-              {error}
-            </Text>
-          )}
+          {error ? (
+            <StatusBanner
+              variant="error"
+              eyebrow="Generation issue"
+              title="Banner generation failed"
+              body={error}
+            />
+          ) : null}
 
           {isGenerating && (
             <View style={styles.loadingRow}>
@@ -241,11 +250,25 @@ export default function BannerCreateScreen() {
           </View>
         )}
 
-        {error && (
-          <Text variant="caption" color={colors.coral} style={styles.errorText}>
-            {error}
-          </Text>
-        )}
+        {error ? (
+          <StatusBanner
+            variant="error"
+            eyebrow="Selection issue"
+            title="Banner selection failed"
+            body={error}
+          />
+        ) : null}
+
+        {!selectedId && options.length === 0 ? (
+          <StatusBanner
+            variant="info"
+            eyebrow="No previews"
+            title="No banner options are ready yet"
+            body="Go back and regenerate to request a fresh set of banner concepts."
+            actionLabel="BACK TO FORM"
+            onAction={handleBackToForm}
+          />
+        ) : null}
 
         <View style={styles.buttonWrap}>
           <Button
@@ -295,9 +318,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  errorText: {
-    color: colors.coral,
   },
   buttonWrap: {
     paddingTop: spacing.sm,

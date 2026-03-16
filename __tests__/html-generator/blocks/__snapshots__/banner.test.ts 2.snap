@@ -1,3 +1,0 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
-
-exports[`renderBannerBlock matches snapshot with full config 1`] = `"<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse;"><tr><td><a href="https://example.com/promo" style="text-decoration: none;"><img src="https://cdn.example.com/banner.png" alt="Spring Sale" width="500" height="150" style="display: block; border: 0;" /></a></td></tr></table>"`;

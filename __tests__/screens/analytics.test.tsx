@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -73,8 +73,20 @@ jest.mock('expo-print', () => ({
 
 import AnalyticsScreen from '../../app/(tabs)/analytics/index';
 import { useAnalyticsStore } from '../../lib/stores/analytics';
+import { useAnalyticsInsightsStore } from '../../lib/stores/analytics-insights';
 
 describe('AnalyticsScreen', () => {
+  beforeEach(() => {
+    useAnalyticsInsightsStore.setState({
+      insights: [],
+      isLoading: false,
+      error: null,
+      lastGeneratedAt: null,
+      generateInsights: jest.fn().mockResolvedValue(undefined),
+      markAsRead: jest.fn(),
+    });
+  });
+
   it('renders loading state', () => {
     useAnalyticsStore.setState({ isLoading: true, summary: null });
     const { getByTestId } = render(<AnalyticsScreen />);
@@ -113,6 +125,7 @@ describe('AnalyticsScreen', () => {
   it('renders error state', () => {
     useAnalyticsStore.setState({ isLoading: false, summary: null, error: 'Something went wrong' });
     const { getByText } = render(<AnalyticsScreen />);
+    expect(getByText('Analytics failed to load')).toBeTruthy();
     expect(getByText('Something went wrong')).toBeTruthy();
   });
 
@@ -179,5 +192,53 @@ describe('AnalyticsScreen', () => {
     const { getByText } = render(<AnalyticsScreen />);
     // ScreenHeader renders action.label.toUpperCase() → "EXPORT"
     expect(getByText('EXPORT')).toBeTruthy();
+  });
+
+  it('renders inline insights error state when AI insights fail', () => {
+    useAnalyticsStore.setState({
+      isLoading: false,
+      summary: {
+        totals: { opens: 10, uniqueOpens: 8, clicks: 5, uniqueClicks: 4 },
+        dailySeries: [],
+        topLinks: [],
+        deviceBreakdown: [],
+        emailClientBreakdown: [],
+        geoBreakdown: [],
+        bannerPerformance: [],
+      },
+    });
+    useAnalyticsInsightsStore.setState({
+      error: 'insights offline',
+    });
+
+    const { getByText } = render(<AnalyticsScreen />);
+    expect(getByText('Insights generation failed')).toBeTruthy();
+    expect(getByText('insights offline')).toBeTruthy();
+  });
+
+  it('shows inline insights retry state when generation action throws', async () => {
+    useAnalyticsStore.setState({
+      isLoading: false,
+      summary: {
+        totals: { opens: 10, uniqueOpens: 8, clicks: 5, uniqueClicks: 4 },
+        dailySeries: [],
+        topLinks: [],
+        deviceBreakdown: [],
+        emailClientBreakdown: [],
+        geoBreakdown: [],
+        bannerPerformance: [],
+      },
+    });
+    const generateInsights = jest.fn().mockRejectedValue(new Error('fail'));
+    useAnalyticsInsightsStore.setState({
+      generateInsights,
+    });
+
+    const { getByText } = render(<AnalyticsScreen />);
+    fireEvent.press(getByText('GENERATE'));
+
+    await waitFor(() => {
+      expect(getByText('Insights generation failed')).toBeTruthy();
+    });
   });
 });

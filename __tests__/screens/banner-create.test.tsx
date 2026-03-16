@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -49,6 +49,18 @@ jest.mock('react-native-safe-area-context', () => {
 import BannerCreateScreen from '../../app/banner/create';
 
 describe('BannerCreateScreen', () => {
+  beforeEach(() => {
+    const { useBannerStore } = require('../../lib/stores/banners');
+    useBannerStore.setState({
+      isGenerating: false,
+      error: null,
+      previewOptions: [],
+      generateBannerOptions: jest.fn(),
+      selectBannerOption: jest.fn(),
+      clearPreviewOptions: jest.fn(),
+    });
+  });
+
   it('renders prompt input', () => {
     const { getByPlaceholderText } = render(<BannerCreateScreen />);
     expect(getByPlaceholderText(/summer sale/i)).toBeTruthy();
@@ -78,5 +90,27 @@ describe('BannerCreateScreen', () => {
   it('renders character counter for prompt input', () => {
     const { getByText } = render(<BannerCreateScreen />);
     expect(getByText('0/500')).toBeTruthy();
+  });
+
+  it('shows disabled guidance before generation input is provided', () => {
+    const { getByText } = render(<BannerCreateScreen />);
+    expect(getByText('Describe the goal, audience, or offer to unlock generation.')).toBeTruthy();
+  });
+
+  it('shows inline generation error banner when generation fails', async () => {
+    const { useBannerStore } = require('../../lib/stores/banners');
+    useBannerStore.setState({
+      generateBannerOptions: jest.fn().mockRejectedValue(new Error('generation offline')),
+    });
+
+    const { getByPlaceholderText, getByText } = render(<BannerCreateScreen />);
+    fireEvent.changeText(getByPlaceholderText(/summer sale/i), 'Launch a spring sale banner');
+    fireEvent.press(getByText('GENERATE 4 OPTIONS'));
+
+    await waitFor(() => {
+      expect(getByText('Banner generation failed')).toBeTruthy();
+    });
+
+    expect(getByText('generation offline')).toBeTruthy();
   });
 });

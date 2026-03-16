@@ -48,7 +48,7 @@ function toRun(row: AgentRunRow): AgentRun {
 
 // ─── Store ────────────────────────────────────────────────────────────────────
 
-export const useAgentRunsStore = create<AgentRunsStore>((set, get) => ({
+export const useAgentRunsStore = create<AgentRunsStore>((set) => ({
   runs: [],
   isLoading: false,
   error: null,

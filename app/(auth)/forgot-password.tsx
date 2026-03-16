@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
-import { Text, Button, Input, Divider } from '../../components/ui';
+import { Text, Button, Input, Divider, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 import { isValidEmail, normalizeAuthError } from '../../lib/auth/validation';
 import { classifyAuthError, emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
@@ -106,15 +106,21 @@ export default function ForgotPasswordScreen() {
             />
 
             {sent ? (
-              <Text variant="body" style={styles.sentMessage}>
-                CHECK YOUR INBOX. WE&apos;VE SENT A RESET LINK.
-              </Text>
+              <StatusBanner
+                variant="success"
+                eyebrow="Email sent"
+                title="Check your inbox"
+                body={`We sent a reset link to ${email.trim()}. Open it there, then come back and sign in.`}
+              />
             ) : null}
 
             {error ? (
-              <Text variant="caption" style={styles.errorText}>
-                {error}
-              </Text>
+              <StatusBanner
+                variant="error"
+                eyebrow="Reset issue"
+                title={error}
+                body="Use the same email you signed up with, then request a new reset link."
+              />
             ) : null}
           </View>
 
@@ -170,14 +176,7 @@ const styles = StyleSheet.create({
   },
   middle: {
     marginVertical: spacing.xl,
-  },
-  sentMessage: {
-    color: colors.coral,
-    marginTop: spacing.lg,
-  },
-  errorText: {
-    color: colors.coral,
-    marginTop: spacing.sm,
+    gap: spacing.md,
   },
   bottom: {},
   loader: {

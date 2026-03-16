@@ -114,4 +114,13 @@ describe('PaywallScreen', () => {
     fireEvent.press(getByText('PRO'));
     expect(getByText('START PRO')).toBeTruthy();
   });
+
+  it('shows inline purchase-unavailable guidance when checkout is attempted without a configured store', async () => {
+    const { getByText } = await renderScreen();
+
+    fireEvent.press(getByText('PRO'));
+    fireEvent.press(getByText('START PRO'));
+
+    expect(getByText('In-app purchases are not available right now')).toBeTruthy();
+  });
 });

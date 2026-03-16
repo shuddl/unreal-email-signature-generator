@@ -10,7 +10,7 @@ export interface AgentProfile {
   workHours: { frequency: string; timezone: string };
   brandVoice: string | null;
   bannedPhrases: string[];
-  icpDefinitions: Array<{ name: string; description: string }>;
+  icpDefinitions: { name: string; description: string }[];
   primaryOffer: string | null;
   guardrails: {
     maxSendsPerDay: number;
@@ -151,8 +151,8 @@ export interface SignatureClickAggregate {
   variantName: string;
   totalClicks: number;
   uniqueClicks: number;
-  clicksByDay: Array<{ day: string; clicks: number }>;
-  topCountries: Array<{ country: string; count: number }>;
+  clicksByDay: { day: string; clicks: number }[];
+  topCountries: { country: string; count: number }[];
   deviceSplit: { mobile: number; desktop: number };
 }
 

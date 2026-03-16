@@ -1,8 +1,6 @@
 import type {
   AnalyticsSummary,
   DailySeries,
-  LinkSummary,
-  BreakdownItem,
   BannerPerformance,
 } from '../../lib/types/analytics';
 

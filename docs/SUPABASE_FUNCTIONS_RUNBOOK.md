@@ -36,9 +36,10 @@ Reference parity inventory: `docs/EDGE_FUNCTION_PARITY_MATRIX.md`.
 | `SUPABASE_URL` | Most functions | Yes |
 | `SUPABASE_ANON_KEY` | User-auth functions | Yes |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service/admin queries | Yes for functions that perform elevated DB ops |
+| `CRON_SECRET` | `weekly-digest`, `execute-campaigns` | Required for least-privilege scheduled invocation |
 | `ANTHROPIC_API_KEY` | `generate-signature`, `generate-analytics-insights`, `generate-banner-copy`, `agent-orchestrator` | Required for AI-assisted behavior |
 | `GEMINI_API_KEY` | `generate-banner` | Required for banner generation |
-| `RESEND_API_KEY` | `send-test-email`, `weekly-digest` | Required for outbound email |
+| `RESEND_API_KEY` | `send-test-email`, `weekly-digest` | Required for outbound email; `weekly-digest` still creates in-app notifications when absent |
 | `WORKER_BASE_URL` | `generate-banner` | Required for worker upload handoff |
 | `UPLOAD_SECRET` | `generate-banner` (must match Worker upload route secret) | Required for banner upload |
 | `HUBSPOT_CLIENT_ID` / `HUBSPOT_CLIENT_SECRET` | `oauth-callback` | Required for HubSpot OAuth |

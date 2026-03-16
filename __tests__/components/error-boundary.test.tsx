@@ -34,7 +34,7 @@ describe('ErrorBoundary', () => {
         <ThrowingChild shouldThrow={true} />
       </ErrorBoundary>
     );
-    expect(getByText('Something went wrong')).toBeTruthy();
+    expect(getByText('This screen hit a snag')).toBeTruthy();
     expect(getByText('Test crash')).toBeTruthy();
   });
 
@@ -44,7 +44,7 @@ describe('ErrorBoundary', () => {
         <ThrowingChild shouldThrow={true} />
       </ErrorBoundary>
     );
-    expect(getByText('Try Again')).toBeTruthy();
+    expect(getByText('RELOAD SCREEN')).toBeTruthy();
   });
 
   it('uses the canonical primary action styling for the retry button', () => {

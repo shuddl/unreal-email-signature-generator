@@ -34,7 +34,7 @@ function makeRequest(): Request {
 const originalFetch = global.fetch;
 
 let fetchCallIndex = 0;
-let fetchResponses: Array<{ ok: boolean; status: number; data: any }> = [];
+let fetchResponses: { ok: boolean; status: number; data: any }[] = [];
 
 beforeEach(() => {
   fetchCallIndex = 0;

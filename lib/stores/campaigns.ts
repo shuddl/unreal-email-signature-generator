@@ -59,7 +59,7 @@ interface CampaignStore {
   deleteCampaign: (id: string) => Promise<void>;
 }
 
-export const useCampaignStore = create<CampaignStore>((set, get) => ({
+export const useCampaignStore = create<CampaignStore>((set) => ({
   // ─── Initial State ──────────────────────────────────────────────────────
 
   campaigns: [],

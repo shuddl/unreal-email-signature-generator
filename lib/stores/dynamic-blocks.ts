@@ -49,7 +49,7 @@ interface DynamicBlockState {
   assignToSignature: (blockId: string, signatureId: string | null) => Promise<void>;
 }
 
-export const useDynamicBlockStore = create<DynamicBlockState>((set, get) => ({
+export const useDynamicBlockStore = create<DynamicBlockState>((set) => ({
   // ─── Initial State ──────────────────────────────────────────────────────
 
   blocks: [],

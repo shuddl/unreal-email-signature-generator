@@ -8,6 +8,19 @@ export interface RotationRulesLike {
   interval: 'daily' | 'weekly' | 'monthly';
 }
 
+export function isAuthorizedServiceInvocation(
+  authHeader: string | null,
+  serviceRoleKey: string,
+  cronSecret?: string | null,
+): boolean {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return false;
+  }
+
+  const token = authHeader.slice('Bearer '.length).trim();
+  return token.length > 0 && (token === serviceRoleKey || (!!cronSecret && token === cronSecret));
+}
+
 export function summarizeExecutionResults(results: ExecutionResultLike[]) {
   return {
     executed: results.filter((r) => r.action === 'executed').length,

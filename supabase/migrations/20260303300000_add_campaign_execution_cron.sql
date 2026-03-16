@@ -15,7 +15,7 @@ SELECT cron.schedule(
   SELECT net.http_post(
     url := current_setting('app.settings.supabase_url') || '/functions/v1/execute-campaigns',
     headers := jsonb_build_object(
-      'Authorization', 'Bearer ' || current_setting('app.settings.service_role_key'),
+      'Authorization', 'Bearer ' || current_setting('app.settings.cron_secret'),
       'Content-Type', 'application/json'
     ),
     body := '{}'::jsonb

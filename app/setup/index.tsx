@@ -10,7 +10,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
-import { Text, Button, Input } from '../../components/ui';
+import { useSignatureStore } from '../../lib/stores/signatures';
+import { Text, Button, Input, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 import { emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
 
@@ -19,7 +20,10 @@ const TOTAL_STEPS = 2;
 export default function SetupScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
-  const { isLoading, error, enrich } = useEnrichmentStore();
+  const [manualSetupError, setManualSetupError] = useState<string | null>(null);
+  const [isOpeningManualEditor, setIsOpeningManualEditor] = useState(false);
+  const { isLoading, error, enrich, clear } = useEnrichmentStore();
+  const createSignature = useSignatureStore((s) => s.createSignature);
 
   useEffect(() => {
     emitOnboardingEvent({ name: 'setup_start_view', method: 'enrichment' });
@@ -28,11 +32,22 @@ export default function SetupScreen() {
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleEnrich = useCallback(async () => {
+    if (isLoading || isOpeningManualEditor) return;
+
+    setManualSetupError(null);
     emitOnboardingEvent({ name: 'setup_start_submit', method: 'enrichment' });
     await enrich(email);
     const { result, error: enrichmentError } = useEnrichmentStore.getState();
     if (result) {
-      emitOnboardingEvent({ name: 'setup_start_success', method: 'enrichment' });
+      if (enrichmentError) {
+        emitOnboardingEvent({
+          name: 'setup_start_failure',
+          method: 'enrichment',
+          errorCode: 'enrichment_failed',
+        });
+      } else {
+        emitOnboardingEvent({ name: 'setup_start_success', method: 'enrichment' });
+      }
       router.push('/setup/review');
       return;
     }
@@ -41,12 +56,29 @@ export default function SetupScreen() {
       method: 'enrichment',
       errorCode: enrichmentError ? 'enrichment_failed' : 'unknown',
     });
-  }, [email, enrich, router]);
+  }, [email, enrich, isLoading, isOpeningManualEditor, router]);
 
-  const handleSkip = useCallback(() => {
+  const handleOpenManualEditor = useCallback(async () => {
+    if (isLoading || isOpeningManualEditor) return;
+
     emitOnboardingEvent({ name: 'setup_start_skip', method: 'manual' });
-    router.replace('/(tabs)/signatures');
-  }, [router]);
+    setManualSetupError(null);
+    setIsOpeningManualEditor(true);
+
+    try {
+      const id = await createSignature('My Signature');
+      if (!id) {
+        throw new Error('Failed to create signature');
+      }
+
+      clear();
+      router.replace(`/editor/${id}`);
+    } catch {
+      setManualSetupError("We couldn't open the editor");
+    } finally {
+      setIsOpeningManualEditor(false);
+    }
+  }, [clear, createSignature, isLoading, isOpeningManualEditor, router]);
 
   // Step 1 of 2 — enter work email
   const currentStep = 1;
@@ -103,12 +135,30 @@ export default function SetupScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
-              editable={!isLoading}
+              editable={!isLoading && !isOpeningManualEditor}
             />
 
             {error ? (
-              <Text variant="caption" style={styles.errorText}>
-                Couldn&apos;t look up your company info. You can set it up manually.
+              <StatusBanner
+                variant="error"
+                eyebrow="Lookup issue"
+                title="Company lookup failed"
+                body="We couldn&apos;t pull company details from that address. Open the manual editor to keep moving, or retry with a different work email."
+              />
+            ) : null}
+
+            {manualSetupError ? (
+              <StatusBanner
+                variant="error"
+                eyebrow="Manual setup issue"
+                title="We couldn&apos;t open the editor"
+                body="Retry manual setup or use your work email so we can preload the signature for you."
+              />
+            ) : null}
+
+            {!isLoading && !isValidEmail && email.length > 0 ? (
+              <Text variant="caption" color={colors.fgSecondary}>
+                Enter a valid work email to continue.
               </Text>
             ) : null}
           </View>
@@ -127,19 +177,17 @@ export default function SetupScreen() {
                 label="NEXT"
                 mode="primary"
                 onPress={handleEnrich}
-                disabled={!isValidEmail}
+                disabled={!isValidEmail || isOpeningManualEditor}
               />
             )}
 
-            {/* When enrichment fails, offer a clear path forward without re-trying */}
-            {error ? (
-              <View style={styles.skipWrap}>
-                <Button label="CONTINUE ANYWAY" mode="secondary" onPress={handleSkip} />
-              </View>
-            ) : null}
-
             <View style={styles.skipWrap}>
-              <Button label="SKIP — SET UP MANUALLY" mode="ghost" onPress={handleSkip} />
+              <Button
+                label={isOpeningManualEditor ? 'OPENING EDITOR...' : 'OPEN MANUAL EDITOR'}
+                mode={error || manualSetupError ? 'secondary' : 'ghost'}
+                onPress={handleOpenManualEditor}
+                disabled={isLoading || isOpeningManualEditor}
+              />
             </View>
           </View>
         </ScrollView>
@@ -181,9 +229,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-  },
-  errorText: {
-    color: colors.coral,
   },
   footer: {
     marginTop: spacing.xl,

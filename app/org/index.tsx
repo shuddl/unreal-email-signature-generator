@@ -1,12 +1,12 @@
 import { useCallback, useEffect } from 'react';
-import { View, FlatList, StyleSheet, Alert } from 'react-native';
+import { View, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useOrganizationStore } from '../../lib/stores/organization';
 import { ORG_ROLE_LABELS, type OrgMemberRecord } from '../../lib/types/organization';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
 import { ScreenHeader, Text, Button, Divider, EmptyState } from '../../components/ui';
-import { colors, spacing, type as typeTokens } from '../../lib/constants/design';
+import { colors, spacing } from '../../lib/constants/design';
 
 // Derive initials from display name or email for the avatar square
 function getInitials(displayName: string | null, email: string): string {
@@ -30,7 +30,6 @@ export default function OrgScreen() {
     loadOrg,
     loadMembers,
     loadDepartments,
-    removeMember,
   } = useOrganizationStore();
 
   useEffect(() => {
@@ -41,18 +40,8 @@ export default function OrgScreen() {
     });
   }, [loadOrg, loadMembers, loadDepartments]);
 
-  const handleRemoveMember = useCallback(
-    (id: string, name: string | null) => {
-      Alert.alert('Remove Member', `Remove ${name ?? 'this member'}?`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Remove', style: 'destructive', onPress: () => removeMember(id) },
-      ]);
-    },
-    [removeMember]
-  );
-
   const renderMember = useCallback(
-    ({ item, index }: { item: OrgMemberRecord; index: number }) => (
+    ({ item }: { item: OrgMemberRecord }) => (
       <View>
         <View
           style={styles.memberRow}
@@ -84,7 +73,7 @@ export default function OrgScreen() {
         <Divider />
       </View>
     ),
-    [handleRemoveMember]
+    []
   );
 
   const ListHeader = (

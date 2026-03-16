@@ -209,7 +209,8 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
     }
 
     set((state) => {
-      const { [id]: _removed, ...remainingVariants } = state.variantsByCampaign;
+      const remainingVariants = { ...state.variantsByCampaign };
+      delete remainingVariants[id];
       return {
         campaigns: state.campaigns.filter((c) => c.id !== id),
         variantsByCampaign: remainingVariants,

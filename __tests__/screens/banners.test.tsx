@@ -122,4 +122,41 @@ describe('BannersScreen', () => {
 
     expect(loadBanners).toHaveBeenCalledTimes(2);
   });
+
+  it('shows inline copy-sheet validation when no banner goal is provided', () => {
+    useBannerStore.setState({
+      isLoading: false,
+      banners: [
+        {
+          id: 'b1',
+          prompt: 'Summer sale',
+          stylePreset: 'professional',
+          imageUrl: 'https://example.com/banner.png',
+          thumbnailUrl: null,
+          dimensions: '600x200',
+          linkUrl: null,
+          altText: null,
+          isActive: true,
+          abVariant: null,
+          abTestId: null,
+          impressions: 42,
+          clicks: 10,
+          status: 'active',
+          signatureId: null,
+          createdAt: '2026-02-23T00:00:00Z',
+          copyVariants: null,
+          copyHeadline: null,
+          copySubtext: null,
+          copyCta: null,
+        },
+      ],
+    });
+
+    const { getByTestId, getByText } = render(<BannersScreen />);
+    fireEvent.press(getByTestId('ai-copy-chip-b1'));
+    fireEvent.press(getByTestId('generate-copy-btn'));
+
+    expect(getByText('Add a banner goal first')).toBeTruthy();
+    expect(getByText('Describe what you want the banner to achieve before generating copy.')).toBeTruthy();
+  });
 });

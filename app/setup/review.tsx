@@ -5,13 +5,14 @@ import { useRouter, Redirect } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
 import { useSignatureStore } from '../../lib/stores/signatures';
 import { buildSignatureFromEnrichment } from '../../lib/enrichment/build-signature';
-import { Text, Button, ScreenHeader, ListItem, Divider } from '../../components/ui';
+import { Text, Button, ScreenHeader, ListItem, Divider, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 import { emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
 
 export default function EnrichmentReviewScreen() {
   const router = useRouter();
   const result = useEnrichmentStore((s) => s.result);
+  const enrichmentError = useEnrichmentStore((s) => s.error);
   const { createSignature, updateSignatureOrThrow } = useSignatureStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -84,6 +85,17 @@ export default function EnrichmentReviewScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {enrichmentError ? (
+          <View style={styles.bannerWrap}>
+            <StatusBanner
+              variant="info"
+              eyebrow="Limited setup data"
+              title="We couldn't verify company details from your email"
+              body="Review the draft, then continue into the editor to finish your signature manually."
+            />
+          </View>
+        ) : null}
+
         {/* Company logo */}
         {company.logoUrl ? (
           <View style={styles.logoWrap}>
@@ -186,9 +198,12 @@ export default function EnrichmentReviewScreen() {
             />
           </View>
           {submitError ? (
-            <Text variant="caption" style={styles.errorText}>
-              {submitError}
-            </Text>
+            <StatusBanner
+              variant="error"
+              eyebrow="Setup issue"
+              title="We couldn&apos;t finish setup"
+              body="Retry to keep this draft moving. If it still fails, edit the signature manually instead."
+            />
           ) : null}
         </View>
       </ScrollView>
@@ -206,6 +221,10 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: spacing.xxl,
+  },
+  bannerWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
   logoWrap: {
     paddingHorizontal: spacing.lg,
@@ -249,7 +268,4 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   skipWrap: {},
-  errorText: {
-    color: colors.coral,
-  },
 });

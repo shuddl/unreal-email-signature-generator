@@ -20,7 +20,7 @@
 | `enrich` | App (`lib/stores/enrichment.ts`) | User auth + service-role query | `enrich.test.ts` |
 | `enrich-contact` | App (`lib/stores/integrations.ts`) | User auth | `enrich-contact.test.ts` |
 | `evaluate-automations` | App (`lib/stores/automations.ts`) | User auth + service-role query | `evaluate-automations.test.ts` |
-| `execute-campaigns` | Cron (`/functions/v1/execute-campaigns`) | Service-role env | `execute-campaigns.test.ts` |
+| `execute-campaigns` | Cron (`/functions/v1/execute-campaigns`) | Exact service-role bearer or dedicated cron-secret bearer | `execute-campaigns.test.ts` |
 | `generate-analytics-insights` | App (`lib/stores/analytics-insights.ts`) | User auth + service-role query | `generate-analytics-insights.test.ts` |
 | `generate-banner` | App (`lib/stores/banners.ts`) | User auth | `generate-banner-gemini.test.ts` |
 | `generate-banner-copy` | App (`lib/stores/banners.ts`) | User auth | `generate-banner-copy.test.ts` |
@@ -30,7 +30,7 @@
 | `send-test-email` | App (`lib/stores/install.ts`) | User auth | `send-test-email.test.ts` |
 | `sync-crm-events` | App (`lib/stores/integrations.ts`) | User auth | `sync-crm-events.test.ts` |
 | `test-integration` | App (`lib/stores/integrations.ts`) | User auth | `test-integration.test.ts` |
-| `weekly-digest` | Cron (`/functions/v1/weekly-digest`) | User auth | `weekly-digest.test.ts` |
+| `weekly-digest` | Cron (`/functions/v1/weekly-digest`) | User auth for ad hoc calls + exact service-role or cron-secret bearer for batch | `weekly-digest.test.ts` |
 
 ### Inventory Totals
 - Implemented functions: `20`

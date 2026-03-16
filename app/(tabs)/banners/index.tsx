@@ -21,6 +21,7 @@ import { Text } from '../../../components/ui/Text';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { StatusBanner } from '../../../components/ui/StatusBanner';
 import { colors, spacing } from '../../../lib/constants/design';
 import type { BannerRecord, BannerCopyVariant, BannerCopyStyle } from '../../../lib/types/banner';
 import { COPY_STYLES } from '../../../lib/types/banner';
@@ -29,10 +30,16 @@ import { COPY_STYLES } from '../../../lib/types/banner';
 
 interface CopySheetProps {
   banner: BannerRecord;
+  onStatus: (banner: {
+    variant: 'success' | 'info' | 'error';
+    eyebrow: string;
+    title: string;
+    body: string;
+  }) => void;
   onClose: () => void;
 }
 
-function AICopySheet({ banner, onClose }: CopySheetProps) {
+function AICopySheet({ banner, onStatus, onClose }: CopySheetProps) {
   const { generateCopy, saveCopyVariant, isCopyGenerating } = useBannerStore();
 
   const [goal, setGoal] = useState('');
@@ -41,38 +48,71 @@ function AICopySheet({ banner, onClose }: CopySheetProps) {
   const [variants, setVariants] = useState<BannerCopyVariant[]>(banner.copyVariants ?? []);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{
+    variant: 'info' | 'error';
+    eyebrow: string;
+    title: string;
+    body: string;
+  } | null>(null);
 
   const handleGenerate = useCallback(async () => {
     if (!goal.trim()) {
-      Alert.alert('Goal Required', 'Please describe what you want your banner to achieve.');
+      setStatusBanner({
+        variant: 'info',
+        eyebrow: 'Goal required',
+        title: 'Add a banner goal first',
+        body: 'Describe what you want the banner to achieve before generating copy.',
+      });
       return;
     }
     if (!audience.trim()) {
-      Alert.alert('Audience Required', 'Please describe who will see this banner.');
+      setStatusBanner({
+        variant: 'info',
+        eyebrow: 'Audience required',
+        title: 'Add an audience first',
+        body: 'Describe who will see the banner so the generated copy has the right tone.',
+      });
       return;
     }
+    setStatusBanner(null);
     try {
       const generated = await generateCopy(banner.id, goal.trim(), audience.trim(), selectedStyle);
       setVariants(generated);
       setSelectedVariantIdx(null);
     } catch {
-      Alert.alert('Error', 'Failed to generate copy. Please try again.');
+      setStatusBanner({
+        variant: 'error',
+        eyebrow: 'Copy issue',
+        title: 'Copy generation failed',
+        body: 'Retry after checking your goal and audience inputs.',
+      });
     }
   }, [banner.id, goal, audience, selectedStyle, generateCopy]);
 
   const handleApply = useCallback(async () => {
     if (selectedVariantIdx === null || !variants[selectedVariantIdx]) return;
     setIsSaving(true);
+    setStatusBanner(null);
     try {
       await saveCopyVariant(banner.id, variants[selectedVariantIdx]);
-      Alert.alert('Applied', 'Copy variant applied to your banner.');
+      onStatus({
+        variant: 'success',
+        eyebrow: 'Applied',
+        title: 'Banner copy updated',
+        body: 'The selected AI copy variant is now attached to this banner.',
+      });
       onClose();
     } catch {
-      Alert.alert('Error', 'Failed to save copy variant. Please try again.');
+      setStatusBanner({
+        variant: 'error',
+        eyebrow: 'Save issue',
+        title: 'Copy apply failed',
+        body: 'Retry after the current save finishes.',
+      });
     } finally {
       setIsSaving(false);
     }
-  }, [banner.id, selectedVariantIdx, variants, saveCopyVariant, onClose]);
+  }, [banner.id, selectedVariantIdx, variants, saveCopyVariant, onClose, onStatus]);
 
   return (
     <KeyboardAvoidingView
@@ -104,6 +144,14 @@ function AICopySheet({ banner, onClose }: CopySheetProps) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {statusBanner ? (
+            <StatusBanner
+              variant={statusBanner.variant}
+              eyebrow={statusBanner.eyebrow}
+              title={statusBanner.title}
+              body={statusBanner.body}
+            />
+          ) : null}
           {/* Inputs */}
           <Input
             label="Goal"
@@ -318,6 +366,12 @@ export default function BannersScreen() {
   const { banners, isLoading, error, loadBanners, deleteBanner } = useBannerStore();
   const [refreshing, setRefreshing] = useState(false);
   const [copySheetBanner, setCopySheetBanner] = useState<BannerRecord | null>(null);
+  const [statusBanner, setStatusBanner] = useState<{
+    variant: 'success' | 'info' | 'error';
+    eyebrow: string;
+    title: string;
+    body: string;
+  } | null>(null);
 
   useEffect(() => {
     loadBanners();
@@ -418,6 +472,16 @@ export default function BannersScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
       <Divider />
+      {statusBanner ? (
+        <View style={styles.statusWrap}>
+          <StatusBanner
+            variant={statusBanner.variant}
+            eyebrow={statusBanner.eyebrow}
+            title={statusBanner.title}
+            body={statusBanner.body}
+          />
+        </View>
+      ) : null}
       <FlatList
         data={banners}
         keyExtractor={(item) => item.id}
@@ -439,6 +503,7 @@ export default function BannersScreen() {
         {copySheetBanner && (
           <AICopySheet
             banner={copySheetBanner}
+            onStatus={setStatusBanner}
             onClose={() => setCopySheetBanner(null)}
           />
         )}
@@ -482,6 +547,10 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingBottom: spacing.xxl,
+  },
+  statusWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
   bannerCard: {
     gap: spacing.xs,

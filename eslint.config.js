@@ -15,9 +15,11 @@ module.exports = [
     files: ['__tests__/**/*.ts', '__tests__/**/*.tsx'],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
+      // Jest mocks often need to run before module import side effects.
+      'import/first': 'off',
     },
   },
   {
-    ignores: ['workers/', 'supabase/', 'coverage/', 'dist/'],
+    ignores: ['.expo/', 'workers/', 'supabase/', 'coverage/', 'dist/'],
   },
 ];

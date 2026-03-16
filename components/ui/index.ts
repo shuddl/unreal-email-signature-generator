@@ -7,3 +7,4 @@ export { Stat } from './Stat';
 export { EmptyState } from './EmptyState';
 export { ScreenHeader } from './ScreenHeader';
 export { ListItem } from './ListItem';
+export { StatusBanner } from './StatusBanner';

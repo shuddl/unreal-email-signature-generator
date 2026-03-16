@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
-import { Text, Button, Input, Divider } from '../../components/ui';
+import { Text, Button, Input, Divider, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 import { normalizeAuthError, validateSignupInput } from '../../lib/auth/validation';
 import { classifyAuthError, emitOnboardingEvent } from '../../lib/analytics/onboarding-events';
@@ -87,9 +87,14 @@ export default function SignupScreen() {
           <Text variant="caption" color={colors.fgSecondary} style={{ marginTop: spacing.xs }}>
             CHECK YOUR INBOX TO CONFIRM
           </Text>
-          <Text variant="body" style={{ marginTop: spacing.xl, color: colors.fgSecondary }}>
-            We sent a confirmation link to {email}
-          </Text>
+          <View style={styles.successBannerWrap}>
+            <StatusBanner
+              variant="success"
+              eyebrow="Next step"
+              title="Confirm your email"
+              body={`We sent a confirmation link to ${email}. Open it, then come back to sign in.`}
+            />
+          </View>
           <View style={{ marginTop: spacing.xl }}>
             <Button
               label="BACK TO SIGN IN"
@@ -165,9 +170,14 @@ export default function SignupScreen() {
               autoComplete="new-password"
             />
             {error ? (
-              <Text variant="caption" style={{ color: colors.coral, marginTop: spacing.sm }}>
-                {error}
-              </Text>
+              <View style={styles.statusWrap}>
+                <StatusBanner
+                  variant="error"
+                  eyebrow="Signup issue"
+                  title={error}
+                  body="Update the form and try again. We only ask for the fields needed to create your account."
+                />
+              </View>
             ) : null}
           </View>
 
@@ -220,8 +230,14 @@ const styles = StyleSheet.create({
   top: {
     paddingTop: spacing.xl,
   },
+  successBannerWrap: {
+    marginTop: spacing.xl,
+  },
   middle: {
     marginVertical: spacing.xl,
+  },
+  statusWrap: {
+    marginTop: spacing.sm,
   },
   fieldGap: {
     height: spacing.md,

@@ -48,6 +48,17 @@ interface SignatureStore {
   getCurrentConfig: () => SignatureConfig | null;
 }
 
+type SupabaseErrorLike = {
+  message: string;
+  code?: string;
+  details?: string;
+  hint?: string;
+};
+
+type SignatureFunctionPayload = {
+  signatures?: SignatureRow[];
+};
+
 // ─── Default Config ─────────────────────────────────────────────────────────
 
 const DEFAULT_CONFIG: SignatureConfig = {
@@ -79,6 +90,36 @@ function toRecord(row: SignatureRow): SignatureRecord {
   };
 }
 
+function logSignatureLoadFailure(error: SupabaseErrorLike) {
+  console.error('[signatures] load failed', {
+    message: error.message,
+    code: error.code ?? null,
+    details: error.details ?? null,
+    hint: error.hint ?? null,
+  });
+}
+
+function isOrgMembersRecursionError(error: SupabaseErrorLike) {
+  return (
+    error.code === '42P17'
+    || /infinite recursion detected in policy/i.test(error.message)
+  );
+}
+
+async function loadSignaturesViaFunction() {
+  const { data, error } = await supabase.functions.invoke('list-signatures');
+  const payload = data as SignatureFunctionPayload | null;
+
+  if (error) {
+    return { data: [] as SignatureRecord[], error };
+  }
+
+  return {
+    data: (payload?.signatures ?? []).map(toRecord),
+    error: null,
+  };
+}
+
 // ─── Store ──────────────────────────────────────────────────────────────────
 
 export const useSignatureStore = create<SignatureStore>((set, get) => ({
@@ -94,13 +135,46 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
   loadSignatures: async () => {
     set({ isLoading: true, error: null });
 
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      set({
+        isLoading: false,
+        error: authError?.message ?? 'Not authenticated',
+      });
+      return;
+    }
+
     const { data, error } = await supabase
       .from('signatures')
       .select()
+      .eq('user_id', user.id)
       .order('updated_at', { ascending: false });
 
     if (error) {
-      set({ isLoading: false, error: error.message });
+      logSignatureLoadFailure(error);
+
+      let fallbackMessage: string | null = null;
+
+      if (isOrgMembersRecursionError(error)) {
+        const fallbackResult = await loadSignaturesViaFunction();
+
+        if (!fallbackResult.error) {
+          set({
+            signatures: fallbackResult.data,
+            isLoading: false,
+            error: null,
+          });
+          return;
+        }
+
+        fallbackMessage = fallbackResult.error.message;
+      }
+
+      set({ isLoading: false, error: fallbackMessage ?? error.message });
       return;
     }
 
@@ -123,28 +197,50 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const sigName = name ?? 'Untitled Signature';
     const config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as SignatureConfig;
     const { html } = generateSignatureHTML(config);
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-    const { data, error } = await supabase
+    if (authError || !user) {
+      const message = authError?.message ?? 'Not authenticated';
+      set({ error: message });
+      throw new Error(message);
+    }
+
+    const now = new Date().toISOString();
+    const id = globalThis.crypto?.randomUUID?.() ?? `sig_${Date.now()}`;
+    const localRecord: SignatureRecord = {
+      id,
+      name: sigName,
+      config,
+      html,
+      version: 1,
+      isDefault: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const insertResult = await supabase
       .from('signatures')
       .insert({
+        id,
+        user_id: user.id,
         name: sigName,
         config: config as unknown as Json,
         html,
-      })
-      .select()
-      .single();
+      });
 
-    if (error || !data) {
-      set({ error: error?.message ?? 'Failed to create signature' });
-      throw new Error(error?.message ?? 'Failed to create signature');
+    if (insertResult.error) {
+      set({ error: insertResult.error.message });
+      throw new Error(insertResult.error.message);
     }
 
-    const record = toRecord(data);
     set((state) => ({
-      signatures: [record, ...state.signatures],
+      signatures: [localRecord, ...state.signatures],
     }));
 
-    return record.id;
+    return localRecord.id;
   },
 
   updateSignature: async (id: string, config: SignatureConfig) => {

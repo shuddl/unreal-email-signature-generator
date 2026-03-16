@@ -4,16 +4,27 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-scan_paths=(
-  "__tests__/workers"
-  "workers/src"
-  "supabase/migrations"
-  "supabase/functions"
-  "extension"
-  "components"
-)
+if [[ -n "${DUPLICATE_SCAN_PATHS:-}" ]]; then
+  IFS=':' read -r -a scan_paths <<< "${DUPLICATE_SCAN_PATHS}"
+else
+  scan_paths=(
+    "app"
+    "components"
+    "lib"
+    "workers"
+    "__tests__"
+    "docs"
+    "supabase/functions"
+    "supabase/migrations"
+    "extension"
+  )
+fi
 
-duplicates="$(find "${scan_paths[@]}" -name '* 2*' -print)"
+duplicates="$(
+  find "${scan_paths[@]}" \
+    -type d \( -name 'node_modules' -o -name '.git' \) -prune \
+    -o \( -name '* 2*' -o -name '* 3*' \) -print
+)"
 
 if [[ -n "$duplicates" ]]; then
   echo "Duplicate artifact names detected (suffix \" 2\"):"

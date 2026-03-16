@@ -53,6 +53,13 @@ jest.mock('../../components/ui', () => {
     Button: ({ label, onPress, disabled }: any) => (
       <RNText onPress={disabled ? undefined : onPress}>{label}</RNText>
     ),
+    StatusBanner: ({ eyebrow, title, body }: any) => (
+      <View>
+        {eyebrow ? <RNText>{eyebrow}</RNText> : null}
+        <RNText>{title}</RNText>
+        {body ? <RNText>{body}</RNText> : null}
+      </View>
+    ),
     Input: ({ label, value, onChangeText, editable = true, ...props }: any) => (
       <TextInput
         accessibilityLabel={label}
@@ -82,6 +89,11 @@ describe('LoginScreen', () => {
 
     expect(mockSignInWithPassword).not.toHaveBeenCalled();
     expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Double-check your details or use Apple sign-in if this account was created there.'
+      )
+    ).toBeTruthy();
     expect(mockEmitOnboardingEvent).toHaveBeenCalledWith({
       name: 'auth_login_failure',
       method: 'password',
@@ -99,7 +111,7 @@ describe('LoginScreen', () => {
     fireEvent.press(screen.getByText('SIGN IN'));
 
     await waitFor(() => {
-      expect(screen.getByText('Email or password is incorrect.')).toBeTruthy();
+      expect(screen.getByText("That email and password don't match our records.")).toBeTruthy();
     });
 
     expect(screen.queryByText('Invalid login credentials')).toBeNull();

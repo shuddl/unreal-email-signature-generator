@@ -66,13 +66,14 @@ describe('InstallGuideScreen', () => {
     await waitFor(() => {
       expect(mockCopySignatureHTML).toHaveBeenCalledWith('sig-1');
     });
-    expect(getByText('SIGNATURE HTML COPIED.')).toBeTruthy();
+    expect(getByText('Signature HTML copied')).toBeTruthy();
   });
 
   it('renders store-level copy error', () => {
     mockInstallState.copyError = 'clipboard unavailable';
     const { getByText } = render(<InstallGuideScreen />);
-    expect(getByText('CLIPBOARD UNAVAILABLE')).toBeTruthy();
+    expect(getByText('HTML copy failed')).toBeTruthy();
+    expect(getByText('clipboard unavailable')).toBeTruthy();
   });
 
   it('handles invalid route params', () => {

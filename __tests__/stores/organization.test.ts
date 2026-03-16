@@ -176,12 +176,13 @@ describe('OrganizationStore', () => {
         display_name: 'Bob',
         signature_id: null,
       };
-      mockFrom.mockReturnValue({
-        insert: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({ data: newRow, error: null }),
-          }),
+      const insert = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          single: jest.fn().mockResolvedValue({ data: newRow, error: null }),
         }),
+      });
+      mockFrom.mockReturnValue({
+        insert,
       });
 
       const id = await useOrganizationStore
@@ -190,6 +191,14 @@ describe('OrganizationStore', () => {
 
       expect(id).toBe('mem-2');
       expect(useOrganizationStore.getState().members).toHaveLength(1);
+      expect(insert).toHaveBeenCalledWith({
+        org_id: 'org-1',
+        email: 'bob@acme.com',
+        role: 'member',
+        department_id: null,
+        is_active: true,
+      });
+      expect(insert.mock.calls[0][0].user_id).toBeUndefined();
     });
 
     it('throws on invite failure', async () => {
@@ -216,6 +225,35 @@ describe('OrganizationStore', () => {
       await expect(
         useOrganizationStore.getState().inviteMember({ email: 'dup@acme.com', role: 'member' })
       ).rejects.toThrow('Duplicate email');
+    });
+
+    it('maps org_admin invites to the persisted admin role', async () => {
+      useOrganizationStore.setState({
+        org: {
+          ...sampleOrgRow,
+          logoUrl: null,
+          brandKit: null,
+          plan: 'business',
+          createdAt: sampleOrgRow.created_at,
+        },
+      });
+
+      const insert = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          single: jest.fn().mockResolvedValue({
+            data: { ...sampleMemberRow, id: 'mem-3', role: 'admin', email: 'lead@acme.com' },
+            error: null,
+          }),
+        }),
+      });
+
+      mockFrom.mockReturnValue({ insert });
+
+      await useOrganizationStore
+        .getState()
+        .inviteMember({ email: 'lead@acme.com', role: 'org_admin' });
+
+      expect(insert.mock.calls[0][0].role).toBe('admin');
     });
   });
 

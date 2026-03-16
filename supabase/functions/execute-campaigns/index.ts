@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   checkRotationInterval,
   getDayOfWeekInTimezone,
+  isAuthorizedServiceInvocation,
   summarizeExecutionResults,
 } from './contracts.ts';
 import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
@@ -84,14 +85,13 @@ Deno.serve(async (req: Request) => {
       'SUPABASE_URL',
       'SUPABASE_SERVICE_ROLE_KEY',
     ] as const);
+    const cronSecret = Deno.env.get('CRON_SECRET');
 
-    // Verify authorization — accept service-role key or valid Bearer token
     const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
+    if (!isAuthorizedServiceInvocation(authHeader, supabaseServiceKey, cronSecret)) {
       return json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
 
-    // Service-role client for all operations (this is a cron-invoked function)
     const db = createClient(supabaseUrl, supabaseServiceKey);
 
     const now = new Date();

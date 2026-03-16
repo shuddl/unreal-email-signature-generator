@@ -54,29 +54,13 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={StyleSheet.absoluteFill}>
-    <ErrorBoundary>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="editor" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="template" />
-        <Stack.Screen name="templates" />
-        <Stack.Screen name="signature" />
-        <Stack.Screen name="banner" />
-        <Stack.Screen name="dynamic" />
-        <Stack.Screen name="setup" />
-        <Stack.Screen name="onboarding" />
-        <Stack.Screen name="paywall" />
-        <Stack.Screen name="automations" />
-        <Stack.Screen name="notifications" />
-        <Stack.Screen name="integrations" />
-        <Stack.Screen name="org" />
-        <Stack.Screen name="campaign" />
-        <Stack.Screen name="profile" />
-        <Stack.Screen name="agent" />
-        <Stack.Screen name="index" />
-      </Stack>
-    </ErrorBoundary>
+      <ErrorBoundary>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="editor" options={{ presentation: 'modal' }} />
+        </Stack>
+      </ErrorBoundary>
     </GestureHandlerRootView>
   );
 }

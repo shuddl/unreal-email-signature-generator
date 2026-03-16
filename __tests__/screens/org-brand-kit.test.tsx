@@ -1,5 +1,7 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+
+const mockUpdateBrandKit = jest.fn().mockResolvedValue(undefined);
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -33,7 +35,7 @@ jest.mock('../../lib/stores/organization', () => {
         plan: 'business',
         createdAt: '2026-01-01T00:00:00Z',
       },
-      updateBrandKit: jest.fn().mockResolvedValue(undefined),
+      updateBrandKit: (...args: any[]) => mockUpdateBrandKit(...args),
     })),
   };
 });
@@ -56,6 +58,11 @@ jest.mock('react-native-safe-area-context', () => {
 import BrandKitScreen from '../../app/org/brand-kit';
 
 describe('BrandKitScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUpdateBrandKit.mockResolvedValue(undefined);
+  });
+
   it('renders the header with BRAND KIT title', () => {
     const { getByText } = render(<BrandKitScreen />);
     expect(getByText('BRAND KIT')).toBeTruthy();
@@ -98,5 +105,26 @@ describe('BrandKitScreen', () => {
   it('renders ADD COLOR button', () => {
     const { getByText } = render(<BrandKitScreen />);
     expect(getByText('ADD COLOR')).toBeTruthy();
+  });
+
+  it('shows inline success status after saving', async () => {
+    const { getByText } = render(<BrandKitScreen />);
+    fireEvent.press(getByText('SAVE BRAND KIT'));
+
+    await waitFor(() => {
+      expect(getByText('Brand kit updated')).toBeTruthy();
+    });
+  });
+
+  it('shows inline error status when save fails', async () => {
+    mockUpdateBrandKit.mockRejectedValueOnce(new Error('sync failed'));
+    const { getByText } = render(<BrandKitScreen />);
+    fireEvent.press(getByText('SAVE BRAND KIT'));
+
+    await waitFor(() => {
+      expect(getByText('Brand kit save failed')).toBeTruthy();
+    });
+
+    expect(getByText('sync failed')).toBeTruthy();
   });
 });

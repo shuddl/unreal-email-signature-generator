@@ -1,3 +1,0 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
-
-exports[`renderVideoThumbnailBlock matches snapshot with full config 1`] = `"<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse;"><tr><td><a href="https://youtube.com/watch?v=abc123" style="text-decoration: none;"><img src="https://cdn.example.com/thumb.jpg" alt="Watch our demo" width="400" height="225" style="display: block; border: 0;" /></a></td></tr></table>"`;

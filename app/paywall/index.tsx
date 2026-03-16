@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { View, ScrollView, Pressable, StyleSheet, Alert } from 'react-native';
+import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
@@ -10,7 +10,7 @@ import {
   isRevenueCatConfigured,
   getOfferings,
 } from '../../lib/services/revenuecat';
-import { ScreenHeader, Text, Button, Divider, Card } from '../../components/ui';
+import { ScreenHeader, Text, Button, Divider, Card, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 // ─── Plan tier definition ─────────────────────────────────────────────────────
@@ -106,6 +106,12 @@ export default function PaywallScreen() {
   const [selectedPlanId, setSelectedPlanId] = useState<PlanTier['id']>(currentPlan as PlanTier['id']);
   const [isProcessing, setIsProcessing] = useState(false);
   const [purchasesAvailable, setPurchasesAvailable] = useState<boolean | null>(null);
+  const [statusBanner, setStatusBanner] = useState<{
+    variant: 'error' | 'success' | 'info';
+    eyebrow: string;
+    title: string;
+    body: string;
+  } | null>(null);
 
   // Initialise RevenueCat and fetch live pricing
   useEffect(() => {
@@ -118,6 +124,12 @@ export default function PaywallScreen() {
 
       if (!ready) {
         setPurchasesAvailable(false);
+        setStatusBanner({
+          variant: 'info',
+          eyebrow: 'Purchases unavailable',
+          title: 'Subscriptions are not available in this build',
+          body: 'You can still review the plans here, but upgrades and restores need a configured purchase environment.',
+        });
         return;
       }
 
@@ -150,7 +162,12 @@ export default function PaywallScreen() {
     }
 
     if (selectedPlanId === 'enterprise') {
-      Alert.alert('Enterprise', 'Contact sales@emailsiggy.com to get started.');
+      setStatusBanner({
+        variant: 'info',
+        eyebrow: 'Enterprise',
+        title: 'Contact sales to start enterprise setup',
+        body: 'Enterprise rollout is handled directly with our team so we can align provisioning, compliance, and support.',
+      });
       return;
     }
 
@@ -163,13 +180,23 @@ export default function PaywallScreen() {
       }
 
       if (!isRevenueCatConfigured()) {
-        Alert.alert('Not available', 'In-app purchases are not available in development mode.');
+        setStatusBanner({
+          variant: 'info',
+          eyebrow: 'Purchases unavailable',
+          title: 'In-app purchases are not available right now',
+          body: 'This environment can preview plans, but checkout requires a configured RevenueCat purchase flow.',
+        });
         return;
       }
 
       const tier = plans.find((p) => p.id === selectedPlanId);
       if (!tier?.rcPackage) {
-        Alert.alert('Unavailable', 'This plan is not available for purchase right now.');
+        setStatusBanner({
+          variant: 'error',
+          eyebrow: 'Plan unavailable',
+          title: 'This plan cannot be purchased right now',
+          body: 'Refresh offerings or try again later if you expected live pricing here.',
+        });
         return;
       }
 
@@ -185,7 +212,12 @@ export default function PaywallScreen() {
       router.back();
     } catch (err: any) {
       if (!err?.userCancelled) {
-        Alert.alert('Error', err?.message ?? 'Failed to process subscription.');
+        setStatusBanner({
+          variant: 'error',
+          eyebrow: 'Purchase issue',
+          title: 'Subscription failed',
+          body: err?.message ?? 'We couldn&apos;t process the subscription. Try again after the current purchase flow settles.',
+        });
       }
     } finally {
       setIsProcessing(false);
@@ -193,13 +225,31 @@ export default function PaywallScreen() {
   }, [selectedPlanId, currentPlan, plans, setPlan, router]);
 
   const handleRestore = useCallback(async () => {
-    if (!isRevenueCatConfigured()) return;
+    if (!isRevenueCatConfigured()) {
+      setStatusBanner({
+        variant: 'info',
+        eyebrow: 'Restore unavailable',
+        title: 'Purchases cannot be restored in this build',
+        body: 'Restore requires the same configured purchase environment as checkout.',
+      });
+      return;
+    }
     setIsProcessing(true);
     try {
       await syncWithRevenueCat();
-      Alert.alert('Restored', 'Your purchases have been restored.');
+      setStatusBanner({
+        variant: 'success',
+        eyebrow: 'Restored',
+        title: 'Purchases restored',
+        body: 'Your entitlements have been refreshed for this account.',
+      });
     } catch {
-      Alert.alert('Error', 'Failed to restore purchases.');
+      setStatusBanner({
+        variant: 'error',
+        eyebrow: 'Restore issue',
+        title: 'Restore failed',
+        body: 'We couldn&apos;t restore purchases right now. Try again after reconnecting to the store.',
+      });
     } finally {
       setIsProcessing(false);
     }
@@ -275,6 +325,17 @@ export default function PaywallScreen() {
         </View>
 
         <Divider />
+
+        {statusBanner ? (
+          <View style={styles.bannerWrap}>
+            <StatusBanner
+              variant={statusBanner.variant}
+              eyebrow={statusBanner.eyebrow}
+              title={statusBanner.title}
+              body={statusBanner.body}
+            />
+          </View>
+        ) : null}
 
         {/* CTA */}
         <View style={styles.cta}>
@@ -357,6 +418,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     gap: spacing.sm,
+  },
+  bannerWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
   restoreWrapper: {
     paddingTop: spacing.xs,
