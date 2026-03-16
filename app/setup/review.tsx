@@ -13,11 +13,14 @@ export default function EnrichmentReviewScreen() {
   const router = useRouter();
   const result = useEnrichmentStore((s) => s.result);
   const enrichmentError = useEnrichmentStore((s) => s.error);
-  const { createSignature, updateSignatureOrThrow } = useSignatureStore();
+  const { signatures, loadSignatures, createSignature, updateSignatureOrThrow } =
+    useSignatureStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isOpeningBlankEditor, setIsOpeningBlankEditor] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [pendingSignatureId, setPendingSignatureId] = useState<string | null>(null);
   const submitLockRef = useRef(false);
+  const latestSignature = signatures[0] ?? null;
 
   useEffect(() => {
     emitOnboardingEvent({ name: 'setup_review_view', method: 'enrichment' });
@@ -64,11 +67,60 @@ export default function EnrichmentReviewScreen() {
     }
   }, [result, pendingSignatureId, createSignature, updateSignatureOrThrow, router]);
 
-  const handleSkip = useCallback(() => {
-    if (isSubmitting) return;
+  const handleSkip = useCallback(async () => {
+    if (isSubmitting || isOpeningBlankEditor) return;
+
     emitOnboardingEvent({ name: 'setup_review_skip', method: 'manual' });
-    router.replace('/(tabs)/signatures');
-  }, [isSubmitting, router]);
+    setSubmitError(null);
+    setIsOpeningBlankEditor(true);
+
+    try {
+      if (pendingSignatureId) {
+        router.replace(`/editor/${pendingSignatureId}`);
+        return;
+      }
+
+      const id = await createSignature('My Signature');
+      if (!id) {
+        const storeState = useSignatureStore.getState();
+        const existingSignature = storeState.signatures[0] ?? latestSignature;
+        const planLimitHit = storeState.error?.startsWith('plan_limit_exceeded');
+
+        if (planLimitHit && existingSignature) {
+          router.replace(`/editor/${existingSignature.id}`);
+          return;
+        }
+
+        if (!existingSignature) {
+          await loadSignatures();
+          const refreshedState = useSignatureStore.getState();
+          if (
+            refreshedState.error?.startsWith('plan_limit_exceeded')
+            && refreshedState.signatures[0]
+          ) {
+            router.replace(`/editor/${refreshedState.signatures[0].id}`);
+            return;
+          }
+        }
+
+        throw new Error(storeState.error ?? 'Failed to create signature');
+      }
+
+      router.replace(`/editor/${id}`);
+    } catch {
+      setSubmitError("We couldn't open a blank draft. Please try again.");
+    } finally {
+      setIsOpeningBlankEditor(false);
+    }
+  }, [
+    createSignature,
+    isOpeningBlankEditor,
+    isSubmitting,
+    latestSignature,
+    loadSignatures,
+    pendingSignatureId,
+    router,
+  ]);
 
   if (!result) {
     return <Redirect href="/setup" />;
@@ -78,7 +130,7 @@ export default function EnrichmentReviewScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScreenHeader title="REVIEW" showBack />
+      <ScreenHeader title="REVIEW" showBack fallbackHref="/setup" />
 
       <ScrollView
         style={styles.scroll}
@@ -191,18 +243,36 @@ export default function EnrichmentReviewScreen() {
           />
           <View style={styles.skipWrap}>
             <Button
-              label="EDIT MANUALLY INSTEAD"
+              label={
+                isOpeningBlankEditor
+                  ? latestSignature
+                    ? 'OPENING CURRENT SIGNATURE...'
+                    : 'OPENING BLANK EDITOR...'
+                  : latestSignature
+                    ? 'OPEN CURRENT SIGNATURE'
+                    : 'OPEN BLANK EDITOR'
+              }
               mode="ghost"
-              onPress={handleSkip}
-              disabled={isSubmitting}
+              onPress={() => {
+                void handleSkip();
+              }}
+              disabled={isSubmitting || isOpeningBlankEditor}
             />
           </View>
           {submitError ? (
             <StatusBanner
               variant="error"
               eyebrow="Setup issue"
-              title="We couldn&apos;t finish setup"
-              body="Retry to keep this draft moving. If it still fails, edit the signature manually instead."
+              title={
+                submitError.includes('blank draft')
+                  ? "We couldn't open a blank draft"
+                  : "We couldn't finish setup"
+              }
+              body={
+                submitError.includes('blank draft')
+                  ? 'Retry to open a blank editor. If it still fails, go back and confirm the reviewed company data instead.'
+                  : 'Retry to keep this draft moving. If it still fails, open a blank editor instead.'
+              }
             />
           ) : null}
         </View>

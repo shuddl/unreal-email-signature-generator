@@ -21,8 +21,8 @@ describe('design system contract', () => {
 
   it('keeps button touch targets production-safe and square-edged', () => {
     const screen = render(<Button label="Save" onPress={() => undefined} testID="save-button" />);
-    const pressable = screen.getByTestId('save-button');
-    const idleStyle = StyleSheet.flatten(pressable.props.style);
+    const surface = screen.getByTestId('save-button-surface');
+    const idleStyle = StyleSheet.flatten(surface.props.style);
 
     expect(idleStyle.minHeight).toBe(44);
     expect(idleStyle.borderRadius).toBe(0);

@@ -159,6 +159,8 @@ export default function CampaignsScreen() {
       <SafeAreaView style={styles.safe} testID="campaigns-loading">
         <ScreenHeader
           title="CAMPAIGNS"
+          showBack
+          fallbackHref="/command"
           action={{ label: 'NEW', onPress: () => router.push('/campaign/create') }}
         />
         <View style={styles.centered}>
@@ -176,6 +178,8 @@ export default function CampaignsScreen() {
       <SafeAreaView style={styles.safe}>
         <ScreenHeader
           title="CAMPAIGNS"
+          showBack
+          fallbackHref="/command"
           action={{ label: 'NEW', onPress: () => router.push('/campaign/create') }}
         />
         <RouteStatePanel
@@ -195,6 +199,8 @@ export default function CampaignsScreen() {
     <SafeAreaView style={styles.safe}>
       <ScreenHeader
         title="CAMPAIGNS"
+        showBack
+        fallbackHref="/command"
         action={{ label: 'NEW', onPress: () => router.push('/campaign/create') }}
       />
 

@@ -131,7 +131,13 @@ export default function AutomationsScreen() {
 
   const handleAddRule = useCallback(
     (ruleType: string) => {
-      void createRule({ ruleType: ruleType as AutomationRuleRecord['ruleType'] });
+      void (async () => {
+        try {
+          await createRule({ ruleType: ruleType as AutomationRuleRecord['ruleType'] });
+        } catch {
+          // Store error state already drives the route-level recovery UI.
+        }
+      })();
     },
     [createRule]
   );
@@ -152,7 +158,12 @@ export default function AutomationsScreen() {
   if (isLoading && rules.length === 0) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="AUTOMATIONS" action={{ label: 'NEW', onPress: () => {} }} />
+        <ScreenHeader
+          title="AUTOMATIONS"
+          showBack
+          fallbackHref="/command"
+          action={{ label: 'NEW', onPress: () => {} }}
+        />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
           <Text variant="caption" color={colors.fgSecondary}>LOADING AUTOMATIONS...</Text>
@@ -166,6 +177,8 @@ export default function AutomationsScreen() {
       <SafeAreaView style={styles.safe}>
         <ScreenHeader
           title="AUTOMATIONS"
+          showBack
+          fallbackHref="/command"
           action={{ label: evaluating ? '...' : 'RUN', onPress: handleEvaluate }}
         />
         <RouteStatePanel
@@ -185,6 +198,8 @@ export default function AutomationsScreen() {
     <SafeAreaView style={styles.safe}>
       <ScreenHeader
         title="AUTOMATIONS"
+        showBack
+        fallbackHref="/command"
         action={{
           label: evaluating ? '...' : 'RUN',
           onPress: handleEvaluate,

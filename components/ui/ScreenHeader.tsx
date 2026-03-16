@@ -1,23 +1,38 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { colors, type, spacing } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 interface Props {
   title: string;
   showBack?: boolean;
+  fallbackHref?: Href;
   action?: { label: string; onPress: () => void };
+  size?: 'default' | 'compact';
 }
 
-export function ScreenHeader({ title, showBack, action }: Props) {
+export function ScreenHeader({
+  title,
+  showBack,
+  fallbackHref,
+  action,
+  size = 'default',
+}: Props) {
   const router = useRouter();
   return (
     <View style={styles.container}>
       {showBack && (
-        <Pressable onPress={() => router.back()} style={styles.back}>
+        <Pressable onPress={() => goBackOrFallback(router, fallbackHref)} style={styles.back}>
           <Text style={styles.backText}>{'< BACK'}</Text>
         </Pressable>
       )}
-      <Text style={styles.title} numberOfLines={2} adjustsFontSizeToFit={false}>{title}</Text>
+      <Text
+        style={[styles.title, size === 'compact' ? styles.titleCompact : undefined]}
+        numberOfLines={size === 'compact' ? 1 : 2}
+        adjustsFontSizeToFit={false}
+      >
+        {title}
+      </Text>
       {action && (
         <Pressable onPress={action.onPress}>
           <Text style={styles.action}>{action.label.toUpperCase()}</Text>
@@ -38,5 +53,6 @@ const styles = StyleSheet.create({
   back: { marginBottom: spacing.xs },
   backText: { ...type.caption, color: colors.fgSecondary },
   title: { ...type.displayPage, color: colors.fg },
+  titleCompact: { ...type.headline },
   action: { ...type.caption, color: colors.coral },
 });

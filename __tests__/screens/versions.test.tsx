@@ -71,8 +71,9 @@ describe('VersionHistoryScreen', () => {
   it('renders loading state when store is loading and empty', () => {
     mockVersionState.versions = [];
     mockVersionState.isLoading = true;
-    const { UNSAFE_getByType } = render(<VersionHistoryScreen />);
+    const { UNSAFE_getByType, getByText } = render(<VersionHistoryScreen />);
     expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+    expect(getByText('Loading version history...')).toBeTruthy();
   });
 
   it('renders error state and retries', async () => {
@@ -81,13 +82,36 @@ describe('VersionHistoryScreen', () => {
     const { getByText } = render(<VersionHistoryScreen />);
 
     await waitFor(() => {
-      expect(getByText('LOAD FAILED')).toBeTruthy();
+      expect(getByText('Version history failed to load')).toBeTruthy();
     });
 
-    fireEvent.press(getByText('RETRY'));
+    fireEvent.press(getByText('RETRY HISTORY'));
     await waitFor(() => {
       expect(mockLoadVersions).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('confirms restore inline and shows a success banner after rollback', async () => {
+    const { getByText, queryByText } = render(<VersionHistoryScreen />);
+
+    fireEvent.press(getByText('RESTORE'));
+
+    expect(getByText('Restore v2 as your latest draft?')).toBeTruthy();
+    expect(
+      getByText(
+        'We will create a fresh latest version from this checkpoint so you can keep iterating without losing history.'
+      )
+    ).toBeTruthy();
+
+    fireEvent.press(getByText('RESTORE VERSION'));
+
+    await waitFor(() => {
+      expect(mockRollbackToVersion).toHaveBeenCalledWith('sig-1', 'ver-1');
+      expect(mockLoadVersions).toHaveBeenCalledTimes(2);
+    });
+
+    expect(getByText('Version restored')).toBeTruthy();
+    expect(queryByText('Restore v2 as your latest draft?')).toBeNull();
   });
 
   it('handles invalid route params', () => {

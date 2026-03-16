@@ -80,10 +80,21 @@ export const useAutomationStore = create<AutomationStore>((set) => ({
   createRule: async (input: CreateAutomationRuleInput) => {
     set({ error: null });
 
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      const msg = authError?.message ?? 'Not authenticated';
+      set({ error: msg });
+      throw new Error(msg);
+    }
+
     const defaultCfg = AUTOMATION_RULES.find((r) => r.type === input.ruleType)?.defaultConfig ?? {};
     const config = { ...defaultCfg, ...input.config };
 
     const row: AutomationRuleInsert = {
+        user_id: user.id,
         rule_type: input.ruleType,
         config: config as unknown as Json,
         is_active: true,

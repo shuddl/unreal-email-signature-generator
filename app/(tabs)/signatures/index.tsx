@@ -3,7 +3,6 @@ import {
   View,
   FlatList,
   StyleSheet,
-  Alert,
   Pressable,
   ActivityIndicator,
 } from 'react-native';
@@ -16,8 +15,13 @@ import { Text, Button, Divider, EmptyState, ScreenHeader } from '../../../compon
 import { colors, spacing } from '../../../lib/constants/design';
 import type { SignatureRecord } from '../../../lib/stores/signatures';
 
-// Assumption: per-signature opens/clicks are not exposed at list level — show 0.
-// When a dedicated per-signature analytics endpoint is added, replace with real values.
+function formatUpdatedAt(iso: string) {
+  const date = new Date(iso);
+  return `Updated ${date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  })}`;
+}
 
 function RouteStatePanel({
   eyebrow,
@@ -60,6 +64,9 @@ export default function SignaturesScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isDeleteConfirming, setIsDeleteConfirming] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
 
   const bottomSheetRef = useRef<BottomSheet>(null);
 
@@ -84,12 +91,16 @@ export default function SignaturesScreen() {
 
   const openSheet = useCallback((id: string) => {
     setSelectedId(id);
+    setIsDeleteConfirming(false);
+    setSheetError(null);
     bottomSheetRef.current?.expand();
   }, []);
 
   const closeSheet = useCallback(() => {
     bottomSheetRef.current?.close();
     setSelectedId(null);
+    setIsDeleteConfirming(false);
+    setSheetError(null);
   }, []);
 
   const handleSheetEdit = useCallback(() => {
@@ -118,17 +129,31 @@ export default function SignaturesScreen() {
 
   const handleSheetDelete = useCallback(() => {
     if (!selectedId) return;
-    const sig = signatures.find((s) => s.id === selectedId);
-    closeSheet();
-    Alert.alert(
-      'Delete Signature',
-      `Delete "${sig?.name ?? 'this signature'}"? This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => deleteSignature(selectedId) },
-      ]
-    );
-  }, [selectedId, signatures, closeSheet, deleteSignature]);
+    setSheetError(null);
+    setIsDeleteConfirming(true);
+  }, [selectedId]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!selectedId || isDeleting) return;
+
+    setIsDeleting(true);
+    setSheetError(null);
+
+    try {
+      await deleteSignature(selectedId);
+      closeSheet();
+    } catch (deleteError) {
+      setSheetError(
+        deleteError instanceof Error ? deleteError.message : 'We could not delete this signature.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [selectedId, isDeleting, deleteSignature, closeSheet]);
+
+  const selectedSignature = selectedId
+    ? signatures.find((signature) => signature.id === selectedId) ?? null
+    : null;
 
   const renderItem = useCallback(
     ({ item }: { item: SignatureRecord }) => (
@@ -142,23 +167,28 @@ export default function SignaturesScreen() {
         <Text variant="title" color={colors.fg}>
           {item.name}
         </Text>
-        <Text variant="caption" color={colors.fgSecondary} style={styles.rowSub}>
-          v{item.version} · {item.config.blocks.length}{' '}
-          {item.config.blocks.length === 1 ? 'BLOCK' : 'BLOCKS'}
-        </Text>
-        {/* Stats row — opens/clicks per-signature requires a dedicated query */}
-        <View style={styles.statsRow}>
-          <Text variant="caption" color={colors.fgSecondary}>
-            0 OPENS
+        <View style={styles.rowMeta}>
+          <Text variant="caption" color={colors.fgSecondary} style={styles.rowSub}>
+            v{item.version}
           </Text>
-          <Text variant="caption" color={colors.coral} style={styles.dot}>
-            {' '}
-            ·{' '}
+          <Text variant="caption" color={colors.fgSecondary} style={styles.dot}>
+            ·
           </Text>
-          <Text variant="caption" color={colors.fgSecondary}>
-            0 CLICKS
+          <Text variant="caption" color={colors.fgSecondary} style={styles.rowSub}>
+            {item.config.blocks.length} {item.config.blocks.length === 1 ? 'block' : 'blocks'}
+          </Text>
+          <Text variant="caption" color={colors.fgSecondary} style={styles.dot}>
+            ·
+          </Text>
+          <Text variant="caption" color={colors.fgSecondary} style={styles.rowSub}>
+            {formatUpdatedAt(item.updatedAt)}
           </Text>
         </View>
+        {item.isDefault ? (
+          <Text variant="caption" color={colors.coral} style={styles.defaultTag}>
+            Default signature
+          </Text>
+        ) : null}
       </Pressable>
     ),
     [router, openSheet]
@@ -168,11 +198,16 @@ export default function SignaturesScreen() {
   if (isLoading && signatures.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="SIGNATURES" action={{ label: 'NEW', onPress: handleCreate }} />
+        <ScreenHeader
+          title="SIGNATURES"
+          showBack
+          fallbackHref="/work"
+          action={{ label: 'NEW', onPress: handleCreate }}
+        />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.fg} />
           <Text variant="caption" color={colors.fgSecondary} style={styles.loadingLabel}>
-            LOADING SIGNATURES...
+            Loading your signatures...
           </Text>
         </View>
       </SafeAreaView>
@@ -182,7 +217,12 @@ export default function SignaturesScreen() {
   if (error && signatures.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="SIGNATURES" action={{ label: 'NEW', onPress: handleCreate }} />
+        <ScreenHeader
+          title="SIGNATURES"
+          showBack
+          fallbackHref="/work"
+          action={{ label: 'NEW', onPress: handleCreate }}
+        />
         <RouteStatePanel
           eyebrow="Load issue"
           title="Signatures failed to load"
@@ -198,12 +238,17 @@ export default function SignaturesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="SIGNATURES" action={{ label: 'NEW', onPress: handleCreate }} />
+      <ScreenHeader
+        title="SIGNATURES"
+        showBack
+        fallbackHref="/work"
+        action={{ label: 'NEW', onPress: handleCreate }}
+      />
 
       {signatures.length === 0 ? (
         <EmptyState
-          message={'NOTHING\nHERE YET.'}
-          actionLabel="CREATE SIGNATURE"
+          message="Your first signature starts here."
+          actionLabel="Start from blank"
           onAction={handleCreate}
         />
       ) : (
@@ -221,13 +266,13 @@ export default function SignaturesScreen() {
       {/* Bottom action buttons */}
       <View style={styles.bottomBar}>
         <Button
-          label="NEW SIGNATURE"
+          label="Start blank"
           onPress={handleCreate}
           mode="ghost"
           fullWidth={false}
         />
         <Button
-          label="AI GENERATE"
+          label="Generate with AI"
           onPress={() => router.push('/signatures/ai-generate')}
           mode="ghost"
           fullWidth={false}
@@ -245,35 +290,77 @@ export default function SignaturesScreen() {
         handleIndicatorStyle={styles.sheetHandle}
       >
         <BottomSheetView style={styles.sheetContent}>
-          <Pressable onPress={handleSheetEdit} style={styles.sheetAction}>
-            <Text variant="title" color={colors.fg}>
-              EDIT
-            </Text>
-          </Pressable>
-          <Divider />
-          <Pressable onPress={handleSheetCopyHTML} style={styles.sheetAction}>
-            <Text variant="title" color={colors.fg}>
-              COPY HTML
-            </Text>
-          </Pressable>
-          <Divider />
-          <Pressable onPress={handleSheetVersionHistory} style={styles.sheetAction}>
-            <Text variant="title" color={colors.fg}>
-              VERSION HISTORY
-            </Text>
-          </Pressable>
-          <Divider />
-          <Pressable onPress={handleSheetInstall} style={styles.sheetAction}>
-            <Text variant="title" color={colors.fg}>
-              INSTALL
-            </Text>
-          </Pressable>
-          <Divider />
-          <Pressable onPress={handleSheetDelete} style={styles.sheetAction}>
-            <Text variant="title" color={colors.coral}>
-              DELETE
-            </Text>
-          </Pressable>
+          {isDeleteConfirming && selectedSignature ? (
+            <View style={styles.sheetConfirmWrap}>
+              <Text variant="caption" color={colors.coral}>
+                Remove signature
+              </Text>
+              <Text variant="title" color={colors.fg} style={styles.sheetConfirmTitle}>
+                Delete {selectedSignature.name}?
+              </Text>
+              <Text variant="body" color={colors.fgSecondary} style={styles.sheetConfirmBody}>
+                This removes the draft, install guide, and version history from this workspace.
+              </Text>
+              {sheetError ? (
+                <Text variant="caption" color={colors.coral} style={styles.sheetError}>
+                  {sheetError}
+                </Text>
+              ) : null}
+              <View style={styles.sheetConfirmActions}>
+                <Button
+                  label="Keep it"
+                  mode="secondary"
+                  fullWidth={false}
+                  onPress={() => {
+                    setIsDeleteConfirming(false);
+                    setSheetError(null);
+                  }}
+                  disabled={isDeleting}
+                />
+                <Button
+                  label={isDeleting ? 'Deleting...' : 'Delete signature'}
+                  mode="destructive"
+                  fullWidth={false}
+                  onPress={() => {
+                    void handleConfirmDelete();
+                  }}
+                  disabled={isDeleting}
+                />
+              </View>
+            </View>
+          ) : (
+            <>
+              <Pressable onPress={handleSheetEdit} style={styles.sheetAction}>
+                <Text variant="title" color={colors.fg}>
+                  Open editor
+                </Text>
+              </Pressable>
+              <Divider />
+              <Pressable onPress={handleSheetCopyHTML} style={styles.sheetAction}>
+                <Text variant="title" color={colors.fg}>
+                  Copy HTML
+                </Text>
+              </Pressable>
+              <Divider />
+              <Pressable onPress={handleSheetVersionHistory} style={styles.sheetAction}>
+                <Text variant="title" color={colors.fg}>
+                  Version history
+                </Text>
+              </Pressable>
+              <Divider />
+              <Pressable onPress={handleSheetInstall} style={styles.sheetAction}>
+                <Text variant="title" color={colors.fg}>
+                  Install
+                </Text>
+              </Pressable>
+              <Divider />
+              <Pressable onPress={handleSheetDelete} style={styles.sheetAction}>
+                <Text variant="title" color={colors.coral}>
+                  Remove
+                </Text>
+              </Pressable>
+            </>
+          )}
         </BottomSheetView>
       </BottomSheet>
     </SafeAreaView>
@@ -309,13 +396,19 @@ const styles = StyleSheet.create({
   rowSub: {
     marginTop: spacing.xs,
   },
-  statsRow: {
+  rowMeta: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: spacing.xs,
+    rowGap: spacing.xs,
     marginTop: spacing.xs,
   },
   dot: {
-    // coral dot between stats
+    marginTop: spacing.xs,
+  },
+  defaultTag: {
+    marginTop: spacing.sm,
   },
   bottomBar: {
     flexDirection: 'row',
@@ -345,6 +438,25 @@ const styles = StyleSheet.create({
   sheetAction: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+  },
+  sheetConfirmWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+  },
+  sheetConfirmTitle: {
+    marginTop: spacing.sm,
+  },
+  sheetConfirmBody: {
+    marginTop: spacing.sm,
+  },
+  sheetError: {
+    marginTop: spacing.sm,
+  },
+  sheetConfirmActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
   },
   routeState: {
     flex: 1,

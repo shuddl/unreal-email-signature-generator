@@ -82,15 +82,15 @@ export default function InstallGuideScreen() {
   if (!id) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="INSTALL" showBack />
-        <View style={styles.centered}>
-          <Text variant="body" color={colors.coral} style={styles.centerText}>
-            INVALID SIGNATURE ROUTE.
-          </Text>
-          <Button
-            label="BACK TO SIGNATURES"
-            mode="ghost"
-            onPress={() => router.replace('/signatures')}
+        <ScreenHeader title="INSTALL" showBack fallbackHref="/signatures" />
+        <View style={styles.stateWrap}>
+          <StatusBanner
+            variant="error"
+            eyebrow="Route issue"
+            title="Install route is incomplete"
+            body="We could not match this install link to a signature. Go back to your signature list and reopen the install guide from there."
+            actionLabel="Back to signatures"
+            onAction={() => router.replace('/signatures')}
           />
         </View>
       </SafeAreaView>
@@ -101,27 +101,30 @@ export default function InstallGuideScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="INSTALL" showBack />
+      <ScreenHeader title="INSTALL" showBack fallbackHref="/signatures" />
 
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <Text variant="caption" color={colors.fgSecondary}>
-          COPY YOUR HTML FIRST, THEN FOLLOW CLIENT-SPECIFIC STEPS.
-        </Text>
+        <StatusBanner
+          variant="info"
+          eyebrow="Install checklist"
+          title="Install this signature without guessing"
+          body="Copy the HTML, open the email client guide you need, then send yourself a test before installing it broadly."
+        />
 
         <View style={styles.actions}>
           <Button
-            label={isCopying ? 'COPYING HTML...' : 'COPY SIGNATURE HTML'}
+            label={isCopying ? 'Copying HTML...' : 'Copy HTML first'}
             mode="primary"
             fullWidth
             onPress={handleCopy}
             disabled={anyOperationInFlight}
           />
           <Button
-            label={isSendingTest ? 'SENDING TEST...' : 'SEND TEST EMAIL'}
+            label={isSendingTest ? 'Sending test...' : 'Send test email'}
             mode="ghost"
             fullWidth
             onPress={handleSendTest}
@@ -166,7 +169,7 @@ export default function InstallGuideScreen() {
 
         <Divider />
 
-        <Text variant="title">INSTALLATION INSTRUCTIONS</Text>
+        <Text variant="title">CHOOSE YOUR EMAIL CLIENT</Text>
         <View style={styles.guides}>
           {INSTALL_GUIDES.map((guide) => {
             const isExpanded = expandedId === guide.id;
@@ -213,15 +216,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
-  centered: {
+  stateWrap: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-  },
-  centerText: {
-    textAlign: 'center',
+    paddingHorizontal: spacing.lg,
   },
   content: {
     padding: spacing.md,

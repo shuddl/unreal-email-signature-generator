@@ -353,7 +353,7 @@ export default function IntegrationsScreen() {
   if (isLoading && integrations.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="INTEGRATIONS" showBack />
+        <ScreenHeader title="INTEGRATIONS" showBack fallbackHref="/settings" />
         <View style={styles.centeredState}>
           <ActivityIndicator size="large" color={colors.coral} />
           <Text variant="caption" color={colors.fgSecondary} style={styles.loadingLabel}>
@@ -367,7 +367,7 @@ export default function IntegrationsScreen() {
   if (error && integrations.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="INTEGRATIONS" showBack />
+        <ScreenHeader title="INTEGRATIONS" showBack fallbackHref="/settings" />
         <Divider />
         <RouteStatePanel
           eyebrow="Load issue"
@@ -392,7 +392,7 @@ export default function IntegrationsScreen() {
         renderItem={renderRow}
         ListHeaderComponent={
           <>
-            <ScreenHeader title="INTEGRATIONS" showBack />
+            <ScreenHeader title="INTEGRATIONS" showBack fallbackHref="/settings" />
             <Divider />
             {statusBanner ? (
               <View style={styles.statusWrap}>

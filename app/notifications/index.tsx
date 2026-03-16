@@ -139,6 +139,8 @@ export default function NotificationsScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScreenHeader
           title="NOTIFICATIONS"
+          showBack
+          fallbackHref="/settings"
           action={{ label: 'CLEAR ALL', onPress: handleClearAll }}
         />
         <Divider />
@@ -155,6 +157,8 @@ export default function NotificationsScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScreenHeader
           title="NOTIFICATIONS"
+          showBack
+          fallbackHref="/settings"
           action={{ label: 'CLEAR ALL', onPress: handleClearAll }}
         />
         <Divider />
@@ -181,6 +185,8 @@ export default function NotificationsScreen() {
           <>
             <ScreenHeader
               title="NOTIFICATIONS"
+              showBack
+              fallbackHref="/settings"
               action={{ label: 'CLEAR ALL', onPress: handleClearAll }}
             />
             <Divider />

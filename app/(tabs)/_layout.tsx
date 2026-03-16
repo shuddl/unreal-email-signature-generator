@@ -4,20 +4,20 @@ import { useAuthStore } from '../../lib/stores/auth';
 import { colors, type, spacing } from '../../lib/constants/design';
 
 const TAB_CONFIG = [
-  { name: 'work/index', label: 'WORK' },
-  { name: 'create/index', label: 'CREATE' },
-  { name: 'command/index', label: 'COMMAND' },
-  { name: 'config/index', label: 'CONFIG' },
+  { name: 'work', label: 'WORK' },
+  { name: 'create', label: 'CREATE' },
+  { name: 'command', label: 'COMMAND' },
+  { name: 'config', label: 'CONFIG' },
 ] as const;
 
 const PRIMARY_TAB_NAMES = new Set(TAB_CONFIG.map((tab) => tab.name));
 const HIDDEN_TAB_ROUTES = [
-  'agent/index',
-  'analytics/index',
-  'banners/index',
-  'campaigns/index',
-  'settings/index',
-  'signatures/index',
+  'agent',
+  'analytics',
+  'banners',
+  'campaigns',
+  'settings',
+  'signatures',
   'signatures/ai-generate',
 ] as const;
 

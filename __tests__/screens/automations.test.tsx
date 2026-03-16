@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -157,5 +157,23 @@ describe('AutomationsScreen', () => {
     fireEvent.press(getByText('ADD LOW CTR ALERT'));
 
     expect(createRule).toHaveBeenCalledWith({ ruleType: 'low_ctr_alert' });
+  });
+
+  it('handles add-rule failure without unhandled rejection and surfaces the store error', async () => {
+    const { useAutomationStore } = require('../../lib/stores/automations');
+    const createRule = jest.fn().mockImplementation(async () => {
+      useAutomationStore.setState({
+        error: 'new row violates row-level security policy for table "automation_rules"',
+      });
+      throw new Error('new row violates row-level security policy for table "automation_rules"');
+    });
+    useAutomationStore.setState({ rules: [], isLoading: false, error: null, createRule });
+
+    const { getByText } = render(<AutomationsScreen />);
+    fireEvent.press(getByText('ADD LOW CTR ALERT'));
+
+    await waitFor(() => expect(createRule).toHaveBeenCalledWith({ ruleType: 'low_ctr_alert' }));
+    await waitFor(() => expect(getByText('Automations failed to load')).toBeTruthy());
+    expect(getByText('RETRY AUTOMATIONS')).toBeTruthy();
   });
 });

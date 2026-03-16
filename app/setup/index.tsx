@@ -107,60 +107,62 @@ export default function SetupScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Title */}
-          <View style={styles.titleSection}>
-            <Text
-              style={{
-                fontFamily: 'Syne_700Bold',
-                fontSize: 28,
-                lineHeight: 32,
-                letterSpacing: -0.5,
-                color: colors.fg,
-                marginBottom: spacing.sm,
-              }}
-            >
-              BUILD YOUR SIGNATURE
-            </Text>
-            <Text variant="body" color={colors.fgSecondary}>
-              Enter your work email and we&apos;ll auto-populate your signature with your company&apos;s info.
-            </Text>
-          </View>
-
-          {/* Form */}
-          <View style={styles.form}>
-            <Input
-              label="WORK EMAIL"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-              editable={!isLoading && !isOpeningManualEditor}
-            />
-
-            {error ? (
-              <StatusBanner
-                variant="error"
-                eyebrow="Lookup issue"
-                title="Company lookup failed"
-                body="We couldn&apos;t pull company details from that address. Open the manual editor to keep moving, or retry with a different work email."
-              />
-            ) : null}
-
-            {manualSetupError ? (
-              <StatusBanner
-                variant="error"
-                eyebrow="Manual setup issue"
-                title="We couldn&apos;t open the editor"
-                body="Retry manual setup or use your work email so we can preload the signature for you."
-              />
-            ) : null}
-
-            {!isLoading && !isValidEmail && email.length > 0 ? (
-              <Text variant="caption" color={colors.fgSecondary}>
-                Enter a valid work email to continue.
+          <View style={styles.mainContent}>
+            {/* Title */}
+            <View style={styles.titleSection}>
+              <Text
+                style={{
+                  fontFamily: 'Syne_700Bold',
+                  fontSize: 28,
+                  lineHeight: 32,
+                  letterSpacing: -0.5,
+                  color: colors.fg,
+                  marginBottom: spacing.sm,
+                }}
+              >
+                BUILD YOUR SIGNATURE
               </Text>
-            ) : null}
+              <Text variant="body" color={colors.fgSecondary}>
+                Enter your work email and we&apos;ll auto-populate your signature with your company&apos;s info.
+              </Text>
+            </View>
+
+            {/* Form */}
+            <View style={styles.form}>
+              <Input
+                label="WORK EMAIL"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                editable={!isLoading && !isOpeningManualEditor}
+              />
+
+              {error ? (
+                <StatusBanner
+                  variant="error"
+                  eyebrow="Lookup issue"
+                  title="Company lookup failed"
+                  body="We couldn&apos;t pull company details from that address. Open the manual editor to keep moving, or retry with a different work email."
+                />
+              ) : null}
+
+              {manualSetupError ? (
+                <StatusBanner
+                  variant="error"
+                  eyebrow="Manual setup issue"
+                  title="We couldn&apos;t open the editor"
+                  body="Retry manual setup or use your work email so we can preload the signature for you."
+                />
+              ) : null}
+
+              {!isLoading && !isValidEmail && email.length > 0 ? (
+                <Text variant="caption" color={colors.fgSecondary}>
+                  Enter a valid work email to continue.
+                </Text>
+              ) : null}
+            </View>
           </View>
 
           {/* Footer */}
@@ -223,16 +225,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xl,
     paddingBottom: spacing.lg,
+    justifyContent: 'space-between',
+  },
+  mainContent: {
+    gap: spacing.xl,
   },
   titleSection: {
-    marginBottom: spacing.xl,
+    marginBottom: 0,
   },
   form: {
     gap: spacing.md,
   },
   footer: {
-    marginTop: spacing.xl,
     gap: spacing.sm,
+    paddingTop: spacing.xl,
   },
   loadingRow: {
     flexDirection: 'row',

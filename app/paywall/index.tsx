@@ -264,7 +264,7 @@ export default function PaywallScreen() {
         contentContainerStyle={styles.content}
         bounces={false}
       >
-        <ScreenHeader title="UPGRADE" showBack />
+        <ScreenHeader title="UPGRADE" showBack fallbackHref="/settings" size="compact" />
         <Divider />
 
         {/* Tagline */}

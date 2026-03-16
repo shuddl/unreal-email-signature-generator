@@ -53,7 +53,7 @@ export default function InviteMemberScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="INVITE MEMBER" showBack />
+      <ScreenHeader title="INVITE MEMBER" showBack fallbackHref="/org" />
       <Divider />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

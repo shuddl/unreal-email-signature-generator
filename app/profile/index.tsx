@@ -215,7 +215,7 @@ export default function ProfileScreen() {
   if (!user?.id) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="PROFILE" showBack />
+        <ScreenHeader title="PROFILE" showBack fallbackHref="/settings" />
         <Divider />
         <RouteStatePanel
           eyebrow="Auth required"
@@ -233,7 +233,7 @@ export default function ProfileScreen() {
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="PROFILE" showBack />
+        <ScreenHeader title="PROFILE" showBack fallbackHref="/settings" />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.coral} />
           <Text variant="caption" color={colors.fgSecondary} style={styles.loadingLabel}>
@@ -247,7 +247,7 @@ export default function ProfileScreen() {
   if (loadError) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="PROFILE" showBack />
+        <ScreenHeader title="PROFILE" showBack fallbackHref="/settings" />
         <Divider />
         <RouteStatePanel
           eyebrow="Load issue"
@@ -269,7 +269,7 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <ScreenHeader title="PROFILE" showBack />
+        <ScreenHeader title="PROFILE" showBack fallbackHref="/settings" />
         <Divider />
 
         {statusBanner ? (

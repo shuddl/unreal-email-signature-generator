@@ -374,7 +374,12 @@ export default function AnalyticsScreen() {
   if (isLoading && !summary) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
+        <ScreenHeader
+          title="ANALYTICS"
+          showBack
+          fallbackHref="/command"
+          action={{ label: 'EXPORT', onPress: handleExport }}
+        />
         <View style={styles.centered}>
           <ActivityIndicator testID="analytics-loading" size="large" color={colors.coral} />
         </View>
@@ -386,7 +391,12 @@ export default function AnalyticsScreen() {
   if (error && !summary) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
+        <ScreenHeader
+          title="ANALYTICS"
+          showBack
+          fallbackHref="/command"
+          action={{ label: 'EXPORT', onPress: handleExport }}
+        />
         <View style={styles.centered}>
           <StatusBanner
             variant="error"
@@ -407,7 +417,12 @@ export default function AnalyticsScreen() {
   if (!summary) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
+        <ScreenHeader
+          title="ANALYTICS"
+          showBack
+          fallbackHref="/command"
+          action={{ label: 'EXPORT', onPress: handleExport }}
+        />
         <EmptyState message={'NO DATA\nYET.'} />
       </SafeAreaView>
     );
@@ -461,7 +476,12 @@ export default function AnalyticsScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="ANALYTICS" action={{ label: 'EXPORT', onPress: handleExport }} />
+      <ScreenHeader
+        title="ANALYTICS"
+        showBack
+        fallbackHref="/command"
+        action={{ label: 'EXPORT', onPress: handleExport }}
+      />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}

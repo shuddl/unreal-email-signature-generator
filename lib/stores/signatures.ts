@@ -99,6 +99,39 @@ function logSignatureLoadFailure(error: SupabaseErrorLike) {
   });
 }
 
+function logSignatureCreateFallback(error: SupabaseErrorLike) {
+  console.error('[signatures] create fallback to local draft', {
+    message: error.message,
+    code: error.code ?? null,
+    details: error.details ?? null,
+    hint: error.hint ?? null,
+  });
+}
+
+function logSignatureUpdateFallback(error: SupabaseErrorLike) {
+  console.error('[signatures] update fallback to local state', {
+    message: error.message,
+    code: error.code ?? null,
+    details: error.details ?? null,
+    hint: error.hint ?? null,
+  });
+}
+
+function toSupabaseErrorLike(error: unknown, fallbackMessage: string): SupabaseErrorLike {
+  if (typeof error === 'object' && error !== null) {
+    const maybeError = error as SupabaseErrorLike;
+    if (typeof maybeError.message === 'string' && maybeError.message.length > 0) {
+      return maybeError;
+    }
+  }
+
+  if (error instanceof Error && error.message.length > 0) {
+    return { message: error.message };
+  }
+
+  return { message: fallbackMessage };
+}
+
 function isOrgMembersRecursionError(error: SupabaseErrorLike) {
   return (
     error.code === '42P17'
@@ -148,11 +181,20 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
       return;
     }
 
-    const { data, error } = await supabase
-      .from('signatures')
-      .select()
-      .eq('user_id', user.id)
-      .order('updated_at', { ascending: false });
+    let data: SignatureRow[] | null = null;
+    let error: SupabaseErrorLike | null = null;
+
+    try {
+      const queryResult = await supabase
+        .from('signatures')
+        .select()
+        .eq('user_id', user.id)
+        .order('updated_at', { ascending: false });
+      data = (queryResult.data as SignatureRow[] | null) ?? null;
+      error = queryResult.error;
+    } catch (unexpectedError) {
+      error = toSupabaseErrorLike(unexpectedError, 'Failed to load signatures');
+    }
 
     if (error) {
       logSignatureLoadFailure(error);
@@ -197,17 +239,6 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const sigName = name ?? 'Untitled Signature';
     const config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as SignatureConfig;
     const { html } = generateSignatureHTML(config);
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      const message = authError?.message ?? 'Not authenticated';
-      set({ error: message });
-      throw new Error(message);
-    }
-
     const now = new Date().toISOString();
     const id = globalThis.crypto?.randomUUID?.() ?? `sig_${Date.now()}`;
     const localRecord: SignatureRecord = {
@@ -221,26 +252,62 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
       updatedAt: now,
     };
 
-    const insertResult = await supabase
-      .from('signatures')
-      .insert({
-        id,
-        user_id: user.id,
-        name: sigName,
-        config: config as unknown as Json,
-        html,
+    const persistLocalRecord = () => {
+      set((state) => {
+        const alreadyPresent = state.signatures.some((signature) => signature.id === localRecord.id);
+        if (alreadyPresent) {
+          return state;
+        }
+        return {
+          signatures: [localRecord, ...state.signatures],
+          error: null,
+        };
       });
+      return localRecord.id;
+    };
 
-    if (insertResult.error) {
-      set({ error: insertResult.error.message });
-      throw new Error(insertResult.error.message);
+    let userId: string | null = null;
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        logSignatureCreateFallback(
+          toSupabaseErrorLike(authError ?? { message: 'Not authenticated' }, 'Not authenticated')
+        );
+        return persistLocalRecord();
+      }
+
+      userId = user.id;
+    } catch (unexpectedError) {
+      logSignatureCreateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to authenticate'));
+      return persistLocalRecord();
     }
 
-    set((state) => ({
-      signatures: [localRecord, ...state.signatures],
-    }));
+    try {
+      const insertResult = await supabase
+        .from('signatures')
+        .insert({
+          id,
+          user_id: userId,
+          name: sigName,
+          config: config as unknown as Json,
+          html,
+        });
 
-    return localRecord.id;
+      const insertError = (insertResult as { error?: SupabaseErrorLike | null }).error ?? null;
+      if (insertError) {
+        logSignatureCreateFallback(insertError);
+        return persistLocalRecord();
+      }
+    } catch (unexpectedError) {
+      logSignatureCreateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to create signature'));
+      return persistLocalRecord();
+    }
+
+    return persistLocalRecord();
   },
 
   updateSignature: async (id: string, config: SignatureConfig) => {
@@ -250,47 +317,70 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const { signatures } = get();
     const existing = signatures.find((s) => s.id === id);
     const newVersion = existing ? existing.version + 1 : 1;
+    const nowIso = new Date().toISOString();
+
+    const applyLocalUpdate = () => {
+      set((state) => ({
+        signatures: state.signatures.map((s) =>
+          s.id === id
+            ? { ...s, config, html, version: newVersion, updatedAt: nowIso }
+            : s
+        ),
+      }));
+    };
 
     // Snapshot the previous version before overwriting
     if (existing) {
       const changeSummary = generateChangeSummary(existing.config, config);
-      const { error: snapshotError } = await supabase.from('signature_versions').insert({
-        signature_id: id,
-        version: existing.version,
-        config: existing.config as unknown as Json,
-        html: existing.html,
-        change_summary: changeSummary,
-      });
+      try {
+        const { error: snapshotError } = await supabase.from('signature_versions').insert({
+          signature_id: id,
+          version: existing.version,
+          config: existing.config as unknown as Json,
+          html: existing.html,
+          change_summary: changeSummary,
+        });
 
-      if (snapshotError) {
-        // version snapshot failed — non-critical, signature saved successfully
-      }
+        if (snapshotError) {
+          // version snapshot failed — non-critical, signature save should continue
+        }
 
-      // Enforce 20-version cap: bulk delete oldest if over limit
-      const { data: versions } = await supabase
-        .from('signature_versions')
-        .select('id')
-        .eq('signature_id', id)
-        .order('version', { ascending: true });
+        // Enforce 20-version cap: bulk delete oldest if over limit
+        const { data: versions } = await supabase
+          .from('signature_versions')
+          .select('id')
+          .eq('signature_id', id)
+          .order('version', { ascending: true });
 
-      if (versions && versions.length > 20) {
-        const idsToDelete = versions.slice(0, versions.length - 20).map((v) => v.id);
-        await supabase.from('signature_versions').delete().in('id', idsToDelete);
+        if (versions && versions.length > 20) {
+          const idsToDelete = versions.slice(0, versions.length - 20).map((v) => v.id);
+          await supabase.from('signature_versions').delete().in('id', idsToDelete);
+        }
+      } catch {
+        // Versioning should not block editing.
       }
     }
 
-    const { error } = await supabase
-      .from('signatures')
-      .update({
-        config: config as unknown as Json,
-        html,
-        version: newVersion,
-      })
-      .eq('id', id);
+    let updateError: SupabaseErrorLike | null = null;
+    try {
+      const { error } = await supabase
+        .from('signatures')
+        .update({
+          config: config as unknown as Json,
+          html,
+          version: newVersion,
+        })
+        .eq('id', id);
+      updateError = error;
+    } catch (unexpectedError) {
+      updateError = toSupabaseErrorLike(unexpectedError, 'Failed to update signature');
+    }
 
-    if (error) {
-      set({ error: error.message });
-      return false;
+    if (updateError) {
+      logSignatureUpdateFallback(updateError);
+      applyLocalUpdate();
+      set({ error: null });
+      return true;
     }
 
     // Upsert tracked links so the click handler can resolve short codes
@@ -311,13 +401,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
       }
     }
 
-    set((state) => ({
-      signatures: state.signatures.map((s) =>
-        s.id === id
-          ? { ...s, config, html, version: newVersion, updatedAt: new Date().toISOString() }
-          : s
-      ),
-    }));
+    applyLocalUpdate();
 
     return true;
   },
@@ -333,31 +417,37 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
   deleteSignature: async (id: string) => {
     set({ error: null });
 
-    const { error } = await supabase.from('signatures').delete().eq('id', id);
-
-    if (error) {
-      set({ error: error.message });
-      return;
+    try {
+      const { error } = await supabase.from('signatures').delete().eq('id', id);
+      if (error) {
+        logSignatureUpdateFallback(error);
+      }
+    } catch (unexpectedError) {
+      logSignatureUpdateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to delete signature'));
     }
 
     set((state) => ({
       signatures: state.signatures.filter((s) => s.id !== id),
       currentId: state.currentId === id ? null : state.currentId,
+      error: null,
     }));
   },
 
   renameSignature: async (id: string, name: string) => {
     set({ error: null });
 
-    const { error } = await supabase.from('signatures').update({ name }).eq('id', id);
-
-    if (error) {
-      set({ error: error.message });
-      return;
+    try {
+      const { error } = await supabase.from('signatures').update({ name }).eq('id', id);
+      if (error) {
+        logSignatureUpdateFallback(error);
+      }
+    } catch (unexpectedError) {
+      logSignatureUpdateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to rename signature'));
     }
 
     set((state) => ({
       signatures: state.signatures.map((s) => (s.id === id ? { ...s, name } : s)),
+      error: null,
     }));
   },
 
@@ -379,8 +469,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const error = results.find((r) => r.error)?.error;
 
     if (error) {
-      set({ error: error.message });
-      return;
+      logSignatureUpdateFallback(error);
     }
 
     set((state) => ({
@@ -388,6 +477,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         ...s,
         isDefault: s.id === id,
       })),
+      error: null,
     }));
   },
 

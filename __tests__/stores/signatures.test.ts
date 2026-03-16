@@ -264,6 +264,28 @@ describe('signature store', () => {
       expect(state.signatures[0].name).toBe('Draft');
       expect(state.error).toBeNull();
     });
+
+    it('falls back to a local draft when remote insert fails', async () => {
+      mockShouldError = true;
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      const id = await useSignatureStore.getState().createSignature('Offline Draft');
+
+      const state = useSignatureStore.getState();
+      expect(id).toBeTruthy();
+      expect(state.signatures).toHaveLength(1);
+      expect(state.signatures[0].id).toBe(id);
+      expect(state.signatures[0].name).toBe('Offline Draft');
+      expect(state.error).toBeNull();
+      expect(consoleError).toHaveBeenCalledWith('[signatures] create fallback to local draft', {
+        message: 'Insert error',
+        code: null,
+        details: null,
+        hint: null,
+      });
+
+      consoleError.mockRestore();
+    });
   });
 
   describe('setCurrentId', () => {
@@ -569,6 +591,42 @@ describe('signature store', () => {
       const { supabase } = require('../../lib/supabase');
       const fromCalls = (supabase.from as jest.Mock).mock.calls.map((c: any[]) => c[0]);
       expect(fromCalls).toContain('tracked_links');
+    });
+
+    it('falls back to local state when remote update fails', async () => {
+      const id = await useSignatureStore.getState().createSignature('Needs Local Fallback');
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      mockShouldError = true;
+      const newConfig = {
+        layout: 'horizontal' as const,
+        blocks: [],
+        styles: {
+          primaryColor: '#00AA00',
+          secondaryColor: '#64748B',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          fontSize: 14,
+          lineHeight: 1.4,
+          linkColor: '#2563EB',
+          maxWidth: 600,
+        },
+      };
+
+      const ok = await useSignatureStore.getState().updateSignature(id, newConfig);
+      const signature = useSignatureStore.getState().signatures.find((s) => s.id === id);
+
+      expect(ok).toBe(true);
+      expect(signature?.config.styles.primaryColor).toBe('#00AA00');
+      expect(signature?.version).toBe(2);
+      expect(useSignatureStore.getState().error).toBeNull();
+      expect(consoleError).toHaveBeenCalledWith('[signatures] update fallback to local state', {
+        message: 'Update error',
+        code: null,
+        details: null,
+        hint: null,
+      });
+
+      consoleError.mockRestore();
     });
   });
 

@@ -78,7 +78,7 @@ export default function OrgScreen() {
 
   const ListHeader = (
     <>
-      <ScreenHeader title="ORGANIZATION" showBack />
+      <ScreenHeader title="ORGANIZATION" showBack fallbackHref="/settings" />
       <Divider />
       {org ? (
         <Text variant="headline" color={colors.fg} style={styles.orgName}>
@@ -113,7 +113,7 @@ export default function OrgScreen() {
   if (!org && !isLoading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="ORGANIZATION" showBack />
+        <ScreenHeader title="ORGANIZATION" showBack fallbackHref="/settings" />
         <Divider />
         <EmptyState
           message={'NO\nORG\nFOUND.'}

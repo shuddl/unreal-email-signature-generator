@@ -7,13 +7,13 @@ let mockAuthState = { isAuthenticated: true };
 const tabState = {
   index: 0,
   routes: [
-    { key: 'work', name: 'work/index' },
-    { key: 'create', name: 'create/index' },
-    { key: 'command', name: 'command/index' },
-    { key: 'config', name: 'config/index' },
-    { key: 'signatures', name: 'signatures/index' },
-    { key: 'analytics', name: 'analytics/index' },
-    { key: 'agent', name: 'agent/index' },
+    { key: 'work', name: 'work' },
+    { key: 'create', name: 'create' },
+    { key: 'command', name: 'command' },
+    { key: 'config', name: 'config' },
+    { key: 'signatures', name: 'signatures' },
+    { key: 'analytics', name: 'analytics' },
+    { key: 'agent', name: 'agent' },
   ],
 };
 
@@ -57,13 +57,13 @@ describe('TabsLayout', () => {
     mockAuthState = { isAuthenticated: true };
   });
 
-  it('uses the concrete index route names for the four primary tabs', () => {
+  it('uses the concrete route names for the four primary tabs', () => {
     const screen = render(<TabsLayout />);
 
-    expect(screen.getByText('screen:work/index')).toBeTruthy();
-    expect(screen.getByText('screen:create/index')).toBeTruthy();
-    expect(screen.getByText('screen:command/index')).toBeTruthy();
-    expect(screen.getByText('screen:config/index')).toBeTruthy();
+    expect(screen.getByText('screen:work')).toBeTruthy();
+    expect(screen.getByText('screen:create')).toBeTruthy();
+    expect(screen.getByText('screen:command')).toBeTruthy();
+    expect(screen.getByText('screen:config')).toBeTruthy();
   });
 
   it('renders only the four primary tab labels in the custom tab bar', () => {
@@ -83,7 +83,7 @@ describe('TabsLayout', () => {
 
     fireEvent.press(screen.getByText('CREATE'));
 
-    expect(mockNavigate).toHaveBeenCalledWith('create/index');
+    expect(mockNavigate).toHaveBeenCalledWith('create');
   });
 
   it('redirects unauthenticated users to login', () => {

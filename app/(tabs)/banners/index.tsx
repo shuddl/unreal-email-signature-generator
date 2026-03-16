@@ -425,7 +425,12 @@ export default function BannersScreen() {
   if (isLoading && banners.length === 0) {
     return (
       <SafeAreaView style={styles.container} edges={['top']} testID="banners-loading">
-        <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
+        <ScreenHeader
+          title="BANNERS"
+          showBack
+          fallbackHref="/create"
+          action={{ label: 'NEW', onPress: handleCreate }}
+        />
         <Divider />
         <View style={styles.centered}>
           <Text variant="caption" color={colors.fgSecondary}>
@@ -439,7 +444,12 @@ export default function BannersScreen() {
   if (error && banners.length === 0) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
+        <ScreenHeader
+          title="BANNERS"
+          showBack
+          fallbackHref="/create"
+          action={{ label: 'NEW', onPress: handleCreate }}
+        />
         <Divider />
         <RouteStatePanel
           eyebrow="Load issue"
@@ -457,7 +467,12 @@ export default function BannersScreen() {
   if (!isLoading && banners.length === 0) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
+        <ScreenHeader
+          title="BANNERS"
+          showBack
+          fallbackHref="/create"
+          action={{ label: 'NEW', onPress: handleCreate }}
+        />
         <Divider />
         <EmptyState
           message="NO BANNERS."
@@ -470,7 +485,12 @@ export default function BannersScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="BANNERS" action={{ label: 'NEW', onPress: handleCreate }} />
+      <ScreenHeader
+        title="BANNERS"
+        showBack
+        fallbackHref="/create"
+        action={{ label: 'NEW', onPress: handleCreate }}
+      />
       <Divider />
       {statusBanner ? (
         <View style={styles.statusWrap}>

@@ -174,7 +174,7 @@ export default function SettingsScreen() {
   if (!user?.id) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="SETTINGS" />
+        <ScreenHeader title="SETTINGS" size="compact" showBack fallbackHref="/config" />
         <Divider />
         <RouteStatePanel
           eyebrow="Auth required"
@@ -192,7 +192,7 @@ export default function SettingsScreen() {
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="SETTINGS" />
+        <ScreenHeader title="SETTINGS" size="compact" showBack fallbackHref="/config" />
         <Divider />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.coral} />
@@ -207,7 +207,7 @@ export default function SettingsScreen() {
   if (loadError) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="SETTINGS" />
+        <ScreenHeader title="SETTINGS" size="compact" showBack fallbackHref="/config" />
         <Divider />
         <RouteStatePanel
           eyebrow="Load issue"
@@ -225,7 +225,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} bounces={false}>
-        <ScreenHeader title="SETTINGS" />
+        <ScreenHeader title="SETTINGS" size="compact" showBack fallbackHref="/config" />
         <Divider />
 
         {statusBanner ? (

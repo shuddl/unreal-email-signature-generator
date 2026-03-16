@@ -36,6 +36,18 @@ const enrichmentResult = {
 };
 let mockEnrichmentResult: any = enrichmentResult;
 let mockEnrichmentError: string | null = null;
+let mockSignatures: { id: string; name: string }[] = [];
+let mockSignatureError: string | null = null;
+const mockLoadSignatures = jest.fn();
+
+const getMockSignatureState = () => ({
+  signatures: mockSignatures,
+  error: mockSignatureError,
+  loadSignatures: mockLoadSignatures,
+  createSignature: mockCreateSignature,
+  updateSignature: mockUpdateSignature,
+  updateSignatureOrThrow: mockUpdateSignatureOrThrow,
+});
 
 jest.mock('../../lib/stores/enrichment', () => ({
   useEnrichmentStore: (selector: (state: any) => unknown) =>
@@ -48,11 +60,12 @@ const mockUpdateSignatureOrThrow = jest.fn();
 const mockEmitOnboardingEvent = jest.fn();
 
 jest.mock('../../lib/stores/signatures', () => ({
-  useSignatureStore: () => ({
-    createSignature: mockCreateSignature,
-    updateSignature: mockUpdateSignature,
-    updateSignatureOrThrow: mockUpdateSignatureOrThrow,
-  }),
+  useSignatureStore: Object.assign(
+    () => getMockSignatureState(),
+    {
+      getState: () => getMockSignatureState(),
+    }
+  ),
 }));
 
 jest.mock('../../lib/analytics/onboarding-events', () => ({
@@ -104,6 +117,8 @@ describe('SetupReviewScreen', () => {
     jest.clearAllMocks();
     mockEnrichmentResult = enrichmentResult;
     mockEnrichmentError = null;
+    mockSignatures = [];
+    mockSignatureError = null;
   });
 
   it('redirects to setup when enrichment result is missing', () => {
@@ -205,5 +220,34 @@ describe('SetupReviewScreen', () => {
     expect(
       screen.getByText(/We couldn't verify company details from your email/)
     ).toBeTruthy();
+  });
+
+  it('opens a blank editor when the user chooses the manual path', async () => {
+    mockCreateSignature.mockResolvedValue('sig_manual');
+
+    const screen = render(<SetupReviewScreen />);
+
+    fireEvent.press(screen.getByText('OPEN BLANK EDITOR'));
+
+    await waitFor(() => {
+      expect(mockCreateSignature).toHaveBeenCalledWith('My Signature');
+      expect(mockReplace).toHaveBeenCalledWith('/editor/sig_manual');
+    });
+  });
+
+  it('reopens the existing signature editor when blank draft creation is blocked by plan limits', async () => {
+    mockCreateSignature.mockResolvedValue('');
+    mockSignatureError =
+      'plan_limit_exceeded: Free plan allows 1 signature. Upgrade to Pro for unlimited signatures.';
+    mockSignatures = [{ id: 'sig_existing', name: 'Existing Signature' }];
+
+    const screen = render(<SetupReviewScreen />);
+
+    fireEvent.press(screen.getByText('OPEN CURRENT SIGNATURE'));
+
+    await waitFor(() => {
+      expect(mockCreateSignature).toHaveBeenCalledWith('My Signature');
+      expect(mockReplace).toHaveBeenCalledWith('/editor/sig_existing');
+    });
   });
 });

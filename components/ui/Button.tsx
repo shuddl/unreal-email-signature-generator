@@ -1,4 +1,4 @@
-import { Pressable, Text, StyleSheet } from 'react-native';
+import { Pressable, Text, StyleSheet, View } from 'react-native';
 import { colors, radius, touchTarget, type, spacing } from '../../lib/constants/design';
 
 type Mode = 'primary' | 'secondary' | 'ghost' | 'destructive';
@@ -13,20 +13,32 @@ interface Props {
 }
 
 export function Button({ label, onPress, mode = 'primary', fullWidth = true, disabled, testID }: Props) {
+  const normalizedLabel = label.toUpperCase();
+
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       testID={testID}
-      style={({ pressed }) => [
-        styles.base,
-        styles[mode],
-        fullWidth && styles.full,
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}
+      accessibilityRole="button"
+      style={({ pressed }) =>
+        StyleSheet.flatten([
+          fullWidth && styles.full,
+          pressed && styles.pressed,
+          disabled && styles.disabled,
+        ])
+      }
     >
-      <Text style={[styles.label, styles[`${mode}Label` as keyof typeof styles]]}>{label.toUpperCase()}</Text>
+      <View
+        testID={testID ? `${testID}-surface` : undefined}
+        style={StyleSheet.flatten([styles.base, styles[mode]])}
+      >
+        <Text
+          style={StyleSheet.flatten([styles.label, styles[`${mode}Label` as keyof typeof styles]])}
+        >
+          {normalizedLabel}
+        </Text>
+      </View>
     </Pressable>
   );
 }

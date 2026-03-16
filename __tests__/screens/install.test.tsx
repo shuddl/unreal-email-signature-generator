@@ -54,6 +54,13 @@ describe('InstallGuideScreen', () => {
   it('renders title and guide sections', () => {
     const { getByText } = render(<InstallGuideScreen />);
     expect(getByText('INSTALL')).toBeTruthy();
+    expect(getByText('Install checklist')).toBeTruthy();
+    expect(
+      getByText(
+        'Copy the HTML, open the email client guide you need, then send yourself a test before installing it broadly.'
+      )
+    ).toBeTruthy();
+    expect(getByText('CHOOSE YOUR EMAIL CLIENT')).toBeTruthy();
     expect(getByText('GMAIL')).toBeTruthy();
     expect(getByText('OUTLOOK')).toBeTruthy();
     expect(getByText('APPLE MAIL')).toBeTruthy();
@@ -61,7 +68,7 @@ describe('InstallGuideScreen', () => {
 
   it('copies signature HTML and shows success notice', async () => {
     const { getByText } = render(<InstallGuideScreen />);
-    fireEvent.press(getByText('COPY SIGNATURE HTML'));
+    fireEvent.press(getByText('COPY HTML FIRST'));
 
     await waitFor(() => {
       expect(mockCopySignatureHTML).toHaveBeenCalledWith('sig-1');
@@ -79,7 +86,7 @@ describe('InstallGuideScreen', () => {
   it('handles invalid route params', () => {
     mockSignatureId = undefined;
     const { getByText } = render(<InstallGuideScreen />);
-    expect(getByText('INVALID SIGNATURE ROUTE.')).toBeTruthy();
+    expect(getByText('Install route is incomplete')).toBeTruthy();
     fireEvent.press(getByText('BACK TO SIGNATURES'));
     expect(mockReplace).toHaveBeenCalledWith('/signatures');
   });

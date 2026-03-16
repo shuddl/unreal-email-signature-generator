@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVersionStore } from '../../../lib/stores/versions';
 import type { VersionRecord } from '../../../lib/types/template';
-import { Button, Card, EmptyState, ScreenHeader, Text } from '../../../components/ui';
+import { Button, Card, EmptyState, ScreenHeader, StatusBanner, Text } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
 
 function formatDate(iso: string): string {
@@ -63,7 +63,12 @@ export default function VersionHistoryScreen() {
   const rollbackToVersion = useVersionStore((s) => s.rollbackToVersion);
 
   const [restoringId, setRestoringId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{
+    variant: 'success' | 'error';
+    title: string;
+    body: string;
+  } | null>(null);
+  const [pendingRestoreVersion, setPendingRestoreVersion] = useState<VersionRecord | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -84,38 +89,41 @@ export default function VersionHistoryScreen() {
   const handleRestore = useCallback(
     (version: VersionRecord) => {
       if (!id || restoringId) return;
-
-      Alert.alert(
-        'Restore Version',
-        `Restore to v${version.version}? This creates a new latest version.`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Restore',
-            onPress: async () => {
-              if (!id) return;
-              setRestoringId(version.id);
-              try {
-                await rollbackToVersion(id, version.id);
-                await loadVersions(id);
-                setNotice(`RESTORED TO V${version.version}.`);
-              } catch {
-                setNotice('FAILED TO RESTORE VERSION.');
-              } finally {
-                setRestoringId(null);
-              }
-            },
-          },
-        ]
-      );
+      setPendingRestoreVersion(version);
+      setNotice(null);
     },
-    [id, restoringId, rollbackToVersion, loadVersions]
+    [id, restoringId]
   );
+
+  const handleConfirmRestore = useCallback(async () => {
+    if (!id || !pendingRestoreVersion) return;
+
+    setRestoringId(pendingRestoreVersion.id);
+
+    try {
+      await rollbackToVersion(id, pendingRestoreVersion.id);
+      await loadVersions(id);
+      setNotice({
+        variant: 'success',
+        title: 'Version restored',
+        body: `We created a fresh latest version from v${pendingRestoreVersion.version}.`,
+      });
+      setPendingRestoreVersion(null);
+    } catch {
+      setNotice({
+        variant: 'error',
+        title: 'Version restore failed',
+        body: 'Retry the restore when you are ready. Your current draft was not changed.',
+      });
+    } finally {
+      setRestoringId(null);
+    }
+  }, [id, pendingRestoreVersion, rollbackToVersion, loadVersions]);
 
   if (!id) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="VERSION HISTORY" showBack />
+        <ScreenHeader title="VERSION HISTORY" showBack fallbackHref="/signatures" />
         <View style={styles.centered}>
           <Text variant="body" color={colors.coral} style={styles.centerText}>
             INVALID SIGNATURE ROUTE.
@@ -133,9 +141,12 @@ export default function VersionHistoryScreen() {
   if (isLoading && versions.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="VERSION HISTORY" showBack />
+        <ScreenHeader title="VERSION HISTORY" showBack fallbackHref="/signatures" />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
+          <Text variant="caption" color={colors.fgSecondary}>
+            Loading version history...
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -144,12 +155,18 @@ export default function VersionHistoryScreen() {
   if (error && versions.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="VERSION HISTORY" showBack />
-        <View style={styles.centered}>
-          <Text variant="body" color={colors.coral} style={styles.centerText}>
-            {error.toUpperCase()}
-          </Text>
-          <Button label="RETRY" mode="ghost" onPress={handleRetry} />
+        <ScreenHeader title="VERSION HISTORY" showBack fallbackHref="/signatures" />
+        <View style={styles.stateWrap}>
+          <StatusBanner
+            variant="error"
+            eyebrow="History issue"
+            title="Version history failed to load"
+            body="We could not restore the saved checkpoints for this signature. Retry before rolling back so you do not act on stale history."
+            actionLabel="Retry history"
+            onAction={() => {
+              void handleRetry();
+            }}
+          />
         </View>
       </SafeAreaView>
     );
@@ -157,28 +174,62 @@ export default function VersionHistoryScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="VERSION HISTORY" showBack />
+      <ScreenHeader title="VERSION HISTORY" showBack fallbackHref="/signatures" />
+
+      {pendingRestoreVersion ? (
+        <View style={styles.notice}>
+          <StatusBanner
+            variant="info"
+            eyebrow="Restore version"
+            title={`Restore v${pendingRestoreVersion.version} as your latest draft?`}
+            body="We will create a fresh latest version from this checkpoint so you can keep iterating without losing history."
+          />
+          <View style={styles.confirmActions}>
+            <Button
+              label="Keep current draft"
+              mode="secondary"
+              fullWidth={false}
+              onPress={() => setPendingRestoreVersion(null)}
+              disabled={restoringId !== null}
+            />
+            <Button
+              label={restoringId ? 'Restoring...' : 'Restore version'}
+              mode="primary"
+              fullWidth={false}
+              onPress={() => {
+                void handleConfirmRestore();
+              }}
+              disabled={restoringId !== null}
+            />
+          </View>
+        </View>
+      ) : null}
 
       {notice ? (
         <View style={styles.notice}>
-          <Text variant="caption" color={colors.coral}>
-            {notice}
-          </Text>
+          <StatusBanner variant={notice.variant} title={notice.title} body={notice.body} />
         </View>
       ) : null}
 
       {error && versions.length > 0 ? (
         <View style={styles.notice}>
-          <Text variant="caption" color={colors.coral}>
-            {error.toUpperCase()}
-          </Text>
+          <StatusBanner
+            variant="error"
+            eyebrow="History issue"
+            title="Version history may be stale"
+            body={error}
+            actionLabel="Retry history"
+            onAction={() => {
+              void handleRetry();
+            }}
+          />
         </View>
       ) : null}
 
       {versions.length === 0 ? (
         <EmptyState
-          message={'NO VERSION\nHISTORY.'}
-          actionLabel="REFRESH"
+          message="No saved checkpoints yet."
+          actionLabel="Refresh history"
           onAction={handleRetry}
         />
       ) : (
@@ -212,6 +263,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
   },
+  stateWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
   centerText: {
     textAlign: 'center',
   },
@@ -235,5 +291,11 @@ const styles = StyleSheet.create({
   notice: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
+  },
+  confirmActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
 });

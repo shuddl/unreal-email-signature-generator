@@ -84,7 +84,7 @@ export default function TemplatesScreen() {
   if (isLoading && templates.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="TEMPLATES" showBack />
+        <ScreenHeader title="TEMPLATES" showBack fallbackHref="/work" />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
         </View>
@@ -95,7 +95,7 @@ export default function TemplatesScreen() {
   if (error && templates.length === 0) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title="TEMPLATES" showBack />
+        <ScreenHeader title="TEMPLATES" showBack fallbackHref="/work" />
         <View style={styles.centered}>
           <Text variant="body" color={colors.coral} style={styles.centerText}>
             {error.toUpperCase()}
@@ -108,7 +108,7 @@ export default function TemplatesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="TEMPLATES" showBack />
+      <ScreenHeader title="TEMPLATES" showBack fallbackHref="/work" />
 
       <View style={styles.filterRow}>
         {FILTERS.map((filter, index) => (

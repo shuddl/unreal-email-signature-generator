@@ -96,7 +96,7 @@ describe('SignaturesScreen', () => {
     useSignatureStore.setState({ signatures: [], isLoading: true, error: null });
 
     const screen = render(<SignaturesScreen />);
-    expect(screen.getByText('LOADING SIGNATURES...')).toBeTruthy();
+    expect(screen.getByText('Loading your signatures...')).toBeTruthy();
   });
 
   it('renders a retryable route-level error state when signatures fail to load', () => {
@@ -121,16 +121,42 @@ describe('SignaturesScreen', () => {
     useSignatureStore.setState({ signatures: [], isLoading: false, error: null });
 
     const screen = render(<SignaturesScreen />);
-    expect(screen.getByText('NOTHING\nHERE YET.')).toBeTruthy();
-    expect(screen.getByText('CREATE SIGNATURE')).toBeTruthy();
+    expect(screen.getByText('Your first signature starts here.')).toBeTruthy();
+    expect(screen.getByText('START FROM BLANK')).toBeTruthy();
   });
 
   it('renders existing signatures and lets the user start a new one', async () => {
     const screen = render(<SignaturesScreen />);
 
     expect(screen.getByText('Founder Signature')).toBeTruthy();
-    fireEvent.press(screen.getByText('NEW SIGNATURE'));
+    expect(screen.getByText(/Updated (Jan 31|Feb 1)/)).toBeTruthy();
+    expect(screen.queryByText('0 OPENS')).toBeNull();
+    fireEvent.press(screen.getByText('START BLANK'));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/editor/sig-new'));
+  });
+
+  it('keeps delete confirmation inside the action sheet instead of using a system alert', async () => {
+    const { useSignatureStore } = require('../../lib/stores/signatures');
+    const deleteSignature = jest.fn().mockResolvedValue(undefined);
+    useSignatureStore.setState({ deleteSignature });
+
+    const screen = render(<SignaturesScreen />);
+
+    fireEvent(screen.getByText('Founder Signature'), 'longPress');
+    fireEvent.press(screen.getByText('Remove'));
+
+    expect(screen.getByText('Delete Founder Signature?')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'This removes the draft, install guide, and version history from this workspace.'
+      )
+    ).toBeTruthy();
+
+    fireEvent.press(screen.getByText('DELETE SIGNATURE'));
+
+    await waitFor(() => {
+      expect(deleteSignature).toHaveBeenCalledWith('sig-1');
+    });
   });
 });

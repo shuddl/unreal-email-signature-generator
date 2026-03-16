@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { colors, type, spacing } from '../../lib/constants/design';
+import { colors, type, spacing, touchTarget } from '../../lib/constants/design';
 import { Divider } from './Divider';
 
 interface Props {
@@ -14,13 +14,13 @@ export function ListItem({ title, subtitle, onPress, rightText, showArrow = true
   return (
     <>
       <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        <View style={styles.left}>
+        <View style={styles.content}>
           <Text style={styles.title}>{title}</Text>
-          {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
-        <View style={styles.right}>
-          {rightText && <Text style={styles.rightText}>{rightText}</Text>}
-          {showArrow && <Text style={styles.arrow}>{'\u2192'}</Text>}
+        <View style={styles.trailing}>
+          {rightText ? <Text style={styles.rightText}>{rightText}</Text> : null}
+          {showArrow ? <Text style={styles.arrow}>{'>'}</Text> : null}
         </View>
       </Pressable>
       <Divider />
@@ -30,6 +30,9 @@ export function ListItem({ title, subtitle, onPress, rightText, showArrow = true
 
 const styles = StyleSheet.create({
   row: {
+    alignSelf: 'stretch',
+    width: '100%',
+    minHeight: touchTarget.min,
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: spacing.md,
@@ -37,10 +40,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   pressed: { backgroundColor: colors.surface },
-  left: { flex: 1, gap: spacing.xs / 2 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  content: { flex: 1, minWidth: 0, gap: spacing.xs / 2 },
+  trailing: {
+    marginLeft: spacing.md,
+    minWidth: 28,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexShrink: 0,
+  },
   title: { ...type.title, color: colors.fg },
   subtitle: { ...type.caption, color: colors.fgSecondary },
   rightText: { ...type.caption, color: colors.fgSecondary },
-  arrow: { ...type.body, color: colors.fgSecondary },
+  arrow: { ...type.caption, color: colors.fgSecondary, letterSpacing: 0 },
 });

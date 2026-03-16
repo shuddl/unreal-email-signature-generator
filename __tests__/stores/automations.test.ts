@@ -3,6 +3,9 @@ import { supabase } from '../../lib/supabase';
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
+    auth: {
+      getUser: jest.fn(),
+    },
     from: jest.fn(),
     functions: { invoke: jest.fn() },
   },
@@ -10,6 +13,7 @@ jest.mock('../../lib/supabase', () => ({
 
 const mockFrom = supabase.from as jest.Mock;
 const mockInvoke = supabase.functions.invoke as jest.Mock;
+const mockGetUser = supabase.auth.getUser as jest.Mock;
 
 beforeEach(() => {
   useAutomationStore.setState({
@@ -18,6 +22,10 @@ beforeEach(() => {
     error: null,
   });
   jest.clearAllMocks();
+  mockGetUser.mockResolvedValue({
+    data: { user: { id: 'user-123' } },
+    error: null,
+  });
 });
 
 const sampleRow = {
@@ -95,6 +103,26 @@ describe('AutomationStore', () => {
       await expect(
         useAutomationStore.getState().createRule({ ruleType: 'stale_alert' })
       ).rejects.toThrow('Insert failed');
+    });
+
+    it('stamps the authenticated user id on insert so automation_rules RLS permits the row', async () => {
+      const insert = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          single: jest.fn().mockResolvedValue({ data: sampleRow, error: null }),
+        }),
+      });
+      mockFrom.mockReturnValue({ insert });
+
+      await useAutomationStore
+        .getState()
+        .createRule({ ruleType: 'low_ctr_alert', config: { ctrThreshold: 2 } });
+
+      expect(insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          user_id: 'user-123',
+          rule_type: 'low_ctr_alert',
+        })
+      );
     });
   });
 

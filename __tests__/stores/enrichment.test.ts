@@ -140,4 +140,40 @@ describe('enrichment store', () => {
     });
     consoleError.mockRestore();
   });
+
+  it('recovers with fallback data when invoke throws unexpectedly', async () => {
+    const { supabase } = require('../../lib/supabase');
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    supabase.functions.invoke.mockRejectedValueOnce(new Error('Network request failed'));
+
+    await useEnrichmentStore.getState().enrich('crash@test.com');
+
+    const state = useEnrichmentStore.getState();
+    expect(state.error).toBe('Network request failed');
+    expect(state.result).toEqual({
+      individual: {
+        fullName: null,
+        headshotUrl: null,
+        email: 'crash@test.com',
+        confidence: {},
+      },
+      company: {
+        name: null,
+        description: null,
+        logoUrl: null,
+        website: 'https://test.com',
+        socialLinks: [],
+        brandColors: { primary: null, secondary: null },
+        phone: null,
+        address: null,
+        confidence: {},
+      },
+      cachedAt: expect.any(String),
+    });
+    expect(consoleError).toHaveBeenCalledWith('[enrichment] lookup crashed', {
+      email: 'crash@test.com',
+      message: 'Network request failed',
+    });
+    consoleError.mockRestore();
+  });
 });

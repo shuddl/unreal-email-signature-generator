@@ -1,6 +1,7 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, touchTarget } from '../../constants/design';
+import { goBackOrFallback } from '../../navigation/go-back-or-fallback';
 
 interface EditorHeaderProps {
   name: string;
@@ -25,7 +26,11 @@ export function EditorHeader({
 
   return (
     <View style={styles.header}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Go back">
+      <TouchableOpacity
+        style={styles.backButton}
+        onPress={() => goBackOrFallback(router, '/signatures')}
+        accessibilityLabel="Go back"
+      >
         <Text style={styles.backIcon}>‹</Text>
       </TouchableOpacity>
 
