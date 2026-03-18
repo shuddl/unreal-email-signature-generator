@@ -240,7 +240,11 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as SignatureConfig;
     const { html } = generateSignatureHTML(config);
     const now = new Date().toISOString();
-    const id = globalThis.crypto?.randomUUID?.() ?? `sig_${Date.now()}`;
+    const id = globalThis.crypto?.randomUUID?.()
+      ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+      });
     const localRecord: SignatureRecord = {
       id,
       name: sigName,

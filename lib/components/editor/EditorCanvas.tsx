@@ -96,11 +96,16 @@ export function EditorCanvas({ config }: EditorCanvasProps) {
       <View style={styles.webViewContainer}>
         <WebView
           ref={webViewRef}
-          source={{ html: htmlContent }}
+          source={{ html: htmlContent, baseUrl: 'https://localhost' }}
           style={styles.webView}
           scrollEnabled={true}
           scalesPageToFit={false}
           originWhitelist={['*']}
+          onShouldStartLoadWithRequest={(request) => {
+            // Allow initial HTML load, block mailto:/tel:/etc navigation
+            if (request.url === 'about:blank' || request.url.startsWith('https://localhost')) return true;
+            return false;
+          }}
         />
       </View>
     </View>

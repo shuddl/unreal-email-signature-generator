@@ -1,3 +1,4 @@
+account_id = "89618cedec5696ac1ab82362e5500f16"
 name = "email-siggy"
 main = "src/index.ts"
 compatibility_date = "2024-12-01"
@@ -15,6 +16,6 @@ bucket_name = "email-siggy-assets"
 # KV namespace for dynamic block configs
 [[kv_namespaces]]
 binding = "BLOCK_CONFIGS"
-id = "85dc33a3102c4373921318a3dcb170ec"
+id = "42957a9790f14a52b2eeabc12fd3c417"
 
 # Secret: SUPABASE_SERVICE_KEY (set via `wrangler secret put SUPABASE_SERVICE_KEY`)

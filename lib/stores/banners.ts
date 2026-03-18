@@ -301,7 +301,11 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
   createABTest: async (bannerIdA: string, bannerIdB: string) => {
     set({ error: null });
 
-    const abTestId = crypto.randomUUID();
+    const abTestId = globalThis.crypto?.randomUUID?.()
+      ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+      });
 
     const { error: errA } = await supabase
       .from('banners')
