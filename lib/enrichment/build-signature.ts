@@ -2,7 +2,7 @@ import type { SignatureConfig, SignatureBlock } from '../html-generator/types';
 import type { EnrichmentResult } from '../types/enrichment';
 import { createDefaultBlock } from '../editor/block-defaults';
 
-export function buildSignatureFromEnrichment(result: EnrichmentResult): SignatureConfig {
+export function buildSignatureFromEnrichment(result: EnrichmentResult, authFullName?: string): SignatureConfig {
   const blocks: SignatureBlock[] = [];
   let order = 0;
 
@@ -11,7 +11,7 @@ export function buildSignatureFromEnrichment(result: EnrichmentResult): Signatur
   identity.order = order++;
   identity.config = {
     ...identity.config,
-    fullName: result.individual.fullName ?? '',
+    fullName: result.individual.fullName ?? authFullName ?? '',
     company: result.company.name ?? '',
   };
   blocks.push(identity);
@@ -23,6 +23,7 @@ export function buildSignatureFromEnrichment(result: EnrichmentResult): Signatur
     ...contact.config,
     email: result.individual.email,
     phone: result.company.phone ?? '',
+    website: result.company.website ?? '',
   };
   blocks.push(contact);
 

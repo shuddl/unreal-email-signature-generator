@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Redirect } from 'expo-router';
 import { useEnrichmentStore } from '../../lib/stores/enrichment';
 import { useSignatureStore } from '../../lib/stores/signatures';
+import { useAuthStore } from '../../lib/stores/auth';
 import { buildSignatureFromEnrichment } from '../../lib/enrichment/build-signature';
 import { Text, Button, ScreenHeader, ListItem, Divider, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
@@ -13,6 +14,7 @@ export default function EnrichmentReviewScreen() {
   const router = useRouter();
   const result = useEnrichmentStore((s) => s.result);
   const enrichmentError = useEnrichmentStore((s) => s.error);
+  const user = useAuthStore((s) => s.user);
   const { signatures, loadSignatures, createSignature, updateSignatureOrThrow } =
     useSignatureStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,7 +38,8 @@ export default function EnrichmentReviewScreen() {
     let signatureIdUsed: string | null = pendingSignatureId;
 
     try {
-      const config = buildSignatureFromEnrichment(result);
+      const authName = user?.user_metadata?.full_name as string | undefined;
+      const config = buildSignatureFromEnrichment(result, authName);
       const sigName = result.company.name ? `${result.company.name} Signature` : 'My Signature';
       let id = signatureIdUsed;
 
