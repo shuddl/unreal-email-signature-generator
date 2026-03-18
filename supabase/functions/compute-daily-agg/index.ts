@@ -65,8 +65,6 @@ serve(async (req) => {
       total_clicks: count,
     }));
 
-    /*
-    // Example of what the upsert would look like:
     const { error: upsertError } = await supabase
       .from('daily_signature_stats')
       .upsert(upsertData, { onConflict: 'day, signature_id' });
@@ -74,7 +72,6 @@ serve(async (req) => {
     if (upsertError) {
       throw upsertError;
     }
-    */
 
     console.log(`Successfully processed ${clicks.length} events and aggregated them into ${upsertData.length} summary rows.`);
 
