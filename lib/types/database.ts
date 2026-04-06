@@ -978,6 +978,59 @@ export interface Database {
         };
         Relationships: [];
       };
+      signature_impressions: {
+        Row: {
+          id: string;
+          variant_id: string;
+          user_id: string;
+          viewed_at: string;
+        };
+        Insert: {
+          id?: string;
+          variant_id: string;
+          user_id: string;
+          viewed_at?: string;
+        };
+        Update: {
+          variant_id?: string;
+          user_id?: string;
+          viewed_at?: string;
+        };
+        Relationships: [];
+      };
+      crm_events_queue: {
+        Row: {
+          id: string;
+          user_id: string;
+          integration_id: string | null;
+          event_type: string;
+          payload: Json;
+          status: string;
+          retry_count: number;
+          created_at: string;
+          processed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          integration_id?: string | null;
+          event_type: string;
+          payload: Json;
+          status?: string;
+          retry_count?: number;
+          created_at?: string;
+          processed_at?: string | null;
+        };
+        Update: {
+          integration_id?: string | null;
+          event_type?: string;
+          payload?: Json;
+          status?: string;
+          retry_count?: number;
+          processed_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     Views: {};
