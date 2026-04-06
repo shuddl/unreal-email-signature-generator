@@ -345,10 +345,23 @@ function NewCampaignModal({ visible, onDismiss, onCreated }: { visible: boolean;
             {formError ? <Text style={modal.errorText}>{formError}</Text> : null}
 
             <View style={modal.actions}>
-              <TouchableOpacity style={modal.cancelBtn} onPress={handleDismiss} disabled={submitting}>
+              <TouchableOpacity
+                style={modal.cancelBtn}
+                onPress={handleDismiss}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+              >
                 <Text style={modal.cancelText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[modal.saveBtn, submitting && modal.saveBtnDisabled]} onPress={handleSave} disabled={submitting}>
+              <TouchableOpacity
+                style={[modal.saveBtn, submitting && modal.saveBtnDisabled]}
+                onPress={handleSave}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityLabel="Save as draft"
+                accessibilityState={{ busy: submitting, disabled: submitting }}
+              >
                 {submitting ? <ActivityIndicator color={C.white} size="small" /> : <Text style={modal.saveBtnText}>Save as Draft</Text>}
               </TouchableOpacity>
             </View>
@@ -580,7 +593,11 @@ export default function CampaignConsoleScreen() {
       {snackbar ? (
         <View style={styles.snackbar}>
           <Text style={styles.snackbarText}>{snackbar}</Text>
-          <TouchableOpacity onPress={() => setSnackbar(null)}>
+          <TouchableOpacity
+            onPress={() => setSnackbar(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss notification"
+          >
             <Text style={styles.snackbarDismiss}>✕</Text>
           </TouchableOpacity>
         </View>

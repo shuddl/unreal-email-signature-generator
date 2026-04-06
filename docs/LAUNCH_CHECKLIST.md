@@ -83,12 +83,14 @@ the out-of-band setup listed in §3 below.
    npx wrangler login
    ```
 2. **Create R2 bucket and KV namespace** (these names are referenced from
-   `workers/wrangler.toml`):
+   `workers/wrangler.toml` — the bucket binding is `ASSETS` with bucket
+   name `email-siggy-assets`, and the KV binding is `BLOCK_CONFIGS`):
    ```bash
-   npx wrangler r2 bucket create signatures-assets
+   npx wrangler r2 bucket create email-siggy-assets
    npx wrangler kv:namespace create BLOCK_CONFIGS
    ```
-   Copy the KV namespace `id` into `wrangler.toml`.
+   If you create a new KV namespace, copy the returned `id` into
+   `workers/wrangler.toml` (replacing the existing one).
 3. **Set worker secrets**, matching the values you used in step §1.3:
    ```bash
    npx wrangler secret put SUPABASE_URL

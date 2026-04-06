@@ -6,13 +6,29 @@ interface Props extends TextInputProps {
   error?: string;
 }
 
-export function Input({ label, error, style, ...props }: Props) {
+export function Input({
+  label,
+  error,
+  style,
+  accessibilityLabel,
+  accessibilityHint,
+  ...props
+}: Props) {
+  // Forward the visible label as the VoiceOver label so screen readers
+  // announce the field name. The visual `<Text>` above is decorative
+  // from an a11y POV — TextInput needs its own label or VoiceOver
+  // reads "text field, double tap to edit" with no context.
+  const a11yLabel = accessibilityLabel ?? label;
+  const a11yHint = accessibilityHint ?? (error ? `Error: ${error}` : undefined);
+
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label.toUpperCase()}</Text>
       <TextInput
         style={[styles.input, error ? styles.inputError : undefined, style]}
         placeholderTextColor={colors.fgSecondary}
+        accessibilityLabel={a11yLabel}
+        accessibilityHint={a11yHint}
         {...props}
       />
       {error && <Text style={styles.error}>{error}</Text>}
