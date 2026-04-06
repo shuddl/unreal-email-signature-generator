@@ -12,6 +12,16 @@ export const Config = {
   cdn: {
     iconsBase: process.env.EXPO_PUBLIC_CDN_ICONS_BASE ?? 'https://cdn.emailsiggy.app/icons',
   },
+  oauth: {
+    // Client IDs are PUBLIC by design in the OAuth spec — they identify the
+    // app to the provider. Secrets live only in Supabase edge function env.
+    hubspotClientId: process.env.EXPO_PUBLIC_HUBSPOT_CLIENT_ID ?? '',
+    salesforceClientId: process.env.EXPO_PUBLIC_SALESFORCE_CLIENT_ID ?? '',
+    googleClientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? '',
+    // Deep-link return target — must match the URI registered with each vendor
+    // and the `scheme` declared in app.json.
+    redirectUri: 'emailsiggy://oauth-callback',
+  },
 } as const;
 
 /**

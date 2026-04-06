@@ -1,3 +1,10 @@
+// Integrations are gated behind a feature flag for v1; opt the test in.
+process.env.EXPO_PUBLIC_FEATURE_CRM = 'true';
+process.env.EXPO_PUBLIC_FEATURE_CALENDAR = 'true';
+process.env.EXPO_PUBLIC_HUBSPOT_CLIENT_ID = 'test-hubspot-client-id';
+process.env.EXPO_PUBLIC_SALESFORCE_CLIENT_ID = 'test-salesforce-client-id';
+process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = 'test-google-client-id';
+
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
@@ -59,6 +66,7 @@ jest.mock('../../lib/stores/integrations', () => {
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
+  Redirect: () => null,
 }));
 
 jest.mock('react-native-safe-area-context', () => {

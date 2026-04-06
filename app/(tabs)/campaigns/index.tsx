@@ -12,6 +12,7 @@ import {
   EmptyState,
 } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
+import { FeatureGate } from '../../../lib/navigation/feature-gate';
 import type { CampaignRecord, CampaignStatus } from '../../../lib/types/campaign';
 
 // ─── Filter tabs ──────────────────────────────────────────────────────────────
@@ -123,6 +124,14 @@ function CampaignCard({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function CampaignsScreen() {
+  return (
+    <FeatureGate flag="campaigns">
+      <CampaignsScreenInner />
+    </FeatureGate>
+  );
+}
+
+function CampaignsScreenInner() {
   const router = useRouter();
   const { campaigns, isLoading, error, loadCampaigns, deleteCampaign } = useCampaignStore();
   const [tab, setTab] = useState<FilterTab>('active');
