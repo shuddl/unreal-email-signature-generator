@@ -10,23 +10,17 @@ Insert your signatures into Gmail and Outlook Web with one click.
 ### 1. Add your Supabase credentials
 
 The extension talks directly to the same Supabase project as the iOS app.
-You need to set two constants in **two files**:
-
-| File | Constant |
-|------|----------|
-| `background.js` | `SUPABASE_URL`, `SUPABASE_ANON_KEY` |
-| `popup/popup.js` | `SUPABASE_URL`, `SUPABASE_ANON_KEY` |
+Edit **one file** — `extension/config.js` — and both `background.js`
+and `popup.js` will pick up the values automatically.
 
 Find these values in the iOS app's environment:
 
 ```bash
 # From the iOS project root:
 cat .env | grep SUPABASE
-# or
-cat supabase/config.toml | grep api_url
 ```
 
-Replace the placeholder strings in both files:
+Edit `extension/config.js`:
 
 ```js
 // Before
@@ -37,6 +31,9 @@ const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
 const SUPABASE_URL = 'https://xyzabcdef.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 ```
+
+If you forget this step, the popup shows a clear "Extension not configured"
+error instead of attempting to sign in against placeholders.
 
 ### 2. (Optional) Regenerate icons
 

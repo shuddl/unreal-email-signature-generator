@@ -17,8 +17,12 @@ import '../global.css';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../lib/stores/auth';
 import { ErrorBoundary } from '../lib/components/ErrorBoundary';
+import { ConfigErrorScreen } from '../lib/components/ConfigErrorScreen';
+import { getConfigError } from '../lib/constants/config';
 
 SplashScreen.preventAutoHideAsync();
+
+const configError = getConfigError();
 
 export default function RootLayout() {
   const setSession = useAuthStore((s) => s.setSession);
@@ -33,6 +37,7 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    if (configError) return;
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
     });
@@ -43,12 +48,28 @@ export default function RootLayout() {
   }, [setSession]);
 
   useEffect(() => {
+    if (configError && fontsLoaded) {
+      SplashScreen.hideAsync();
+      return;
+    }
     if (!isLoading && fontsLoaded) {
       SplashScreen.hideAsync();
     }
   }, [isLoading, fontsLoaded]);
 
-  if (isLoading || !fontsLoaded) {
+  if (!fontsLoaded) {
+    return null;
+  }
+
+  if (configError) {
+    return (
+      <GestureHandlerRootView style={StyleSheet.absoluteFill}>
+        <ConfigErrorScreen message={configError} />
+      </GestureHandlerRootView>
+    );
+  }
+
+  if (isLoading) {
     return null;
   }
 
