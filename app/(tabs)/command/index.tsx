@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader, ListItem, Divider } from '../../../components/ui';
 import { colors } from '../../../lib/constants/design';
+import { Features } from '../../../lib/constants/features';
 
 export default function CommandScreen() {
   const router = useRouter();
@@ -10,10 +11,34 @@ export default function CommandScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScreenHeader title="COMMAND." />
       <Divider />
-      <ListItem title="Agent" subtitle="AI operations hub" onPress={() => router.push('/agent/dashboard')} />
-      <ListItem title="Analytics" subtitle="Opens, clicks, performance" onPress={() => router.push('/analytics')} />
-      <ListItem title="Campaigns" subtitle="Scheduled email campaigns" onPress={() => router.push('/campaigns')} />
-      <ListItem title="Automations" subtitle="Trigger-based rules" onPress={() => router.push('/automations')} />
+      {Features.agent && (
+        <ListItem
+          title="Agent"
+          subtitle="AI operations hub"
+          onPress={() => router.push('/agent/dashboard')}
+        />
+      )}
+      {Features.analytics && (
+        <ListItem
+          title="Analytics"
+          subtitle="Opens, clicks, performance"
+          onPress={() => router.push('/analytics')}
+        />
+      )}
+      {Features.campaigns && (
+        <ListItem
+          title="Campaigns"
+          subtitle="Scheduled email campaigns"
+          onPress={() => router.push('/campaigns')}
+        />
+      )}
+      {Features.automations && (
+        <ListItem
+          title="Automations"
+          subtitle="Trigger-based rules"
+          onPress={() => router.push('/automations')}
+        />
+      )}
     </SafeAreaView>
   );
 }

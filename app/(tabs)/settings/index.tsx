@@ -7,6 +7,7 @@ import { supabase } from '../../../lib/supabase';
 import { useAuthStore } from '../../../lib/stores/auth';
 import { ScreenHeader, Text, Button, Divider, ListItem, StatusBanner } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
+import { Features } from '../../../lib/constants/features';
 
 const appVersion = Constants.expoConfig?.version ?? '—';
 
@@ -280,18 +281,22 @@ export default function SettingsScreen() {
         <Divider />
 
         {/* Navigation list items */}
-        <ListItem
-          title="ORGANIZATION"
-          subtitle="Team management and brand kit"
-          onPress={() => router.push('/org')}
-          showArrow
-        />
-        <ListItem
-          title="INTEGRATIONS"
-          subtitle="Connect CRM, Slack, and more"
-          onPress={() => router.push('/integrations')}
-          showArrow
-        />
+        {Features.organizations && (
+          <ListItem
+            title="ORGANIZATION"
+            subtitle="Team management and brand kit"
+            onPress={() => router.push('/org')}
+            showArrow
+          />
+        )}
+        {(Features.crmIntegrations || Features.calendarIntegration) && (
+          <ListItem
+            title="INTEGRATIONS"
+            subtitle="Connect CRM, Slack, and more"
+            onPress={() => router.push('/integrations')}
+            showArrow
+          />
+        )}
         <ListItem
           title="PROFILE"
           subtitle="Edit your name, company, and contact info"

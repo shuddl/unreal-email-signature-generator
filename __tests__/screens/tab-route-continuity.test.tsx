@@ -1,3 +1,11 @@
+// These screens render menu items conditionally on feature flags. The
+// continuity test exercises the flagged-on configuration so opt in.
+process.env.EXPO_PUBLIC_FEATURE_AGENT = 'true';
+process.env.EXPO_PUBLIC_FEATURE_CAMPAIGNS = 'true';
+process.env.EXPO_PUBLIC_FEATURE_AUTOMATIONS = 'true';
+process.env.EXPO_PUBLIC_FEATURE_ORG = 'true';
+process.env.EXPO_PUBLIC_FEATURE_CRM = 'true';
+
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 

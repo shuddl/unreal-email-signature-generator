@@ -11,7 +11,15 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as WebBrowser from 'expo-web-browser';
 import { useIntegrationStore } from '../../lib/stores/integrations';
+import { Config } from '../../lib/constants/config';
+import {
+  isProviderConfigured,
+  OAuthConfigError,
+  type OAuthProvider,
+} from '../../lib/integrations/oauth-urls';
+import { FeatureGate } from '../../lib/navigation/feature-gate';
 import {
   INTEGRATIONS,
   type IntegrationRecord,
@@ -81,6 +89,17 @@ function RouteStatePanel({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function IntegrationsScreen() {
+  // Integrations are gated for v1 — until vendor OAuth apps are registered
+  // and the flow is verified end-to-end on a real device, this screen is
+  // hidden behind feature flags and any direct deep link redirects.
+  return (
+    <FeatureGate flag={['crmIntegrations']} fallbackHref="/(tabs)/settings">
+      <IntegrationsScreenInner />
+    </FeatureGate>
+  );
+}
+
+function IntegrationsScreenInner() {
   const {
     integrations,
     isLoading,
@@ -96,7 +115,7 @@ export default function IntegrationsScreen() {
     syncEvents,
   } = useIntegrationStore();
 
-  const pendingOAuthProvider = useRef<'hubspot' | 'salesforce' | 'google_calendar' | null>(null);
+  const pendingOAuthProvider = useRef<OAuthProvider | null>(null);
 
   const [enrichmentModal, setEnrichmentModal] = useState<{
     provider: 'linkedin' | 'clearbit';
@@ -124,11 +143,7 @@ export default function IntegrationsScreen() {
       if (parsed.hostname !== 'oauth-callback') return;
 
       const code = parsed.searchParams.get('code');
-      const provider = parsed.searchParams.get('provider') as
-        | 'hubspot'
-        | 'salesforce'
-        | 'google_calendar'
-        | null;
+      const provider = parsed.searchParams.get('provider') as OAuthProvider | null;
       const resolvedProvider = provider ?? pendingOAuthProvider.current;
       if (!code || !resolvedProvider) return;
 
@@ -157,22 +172,102 @@ export default function IntegrationsScreen() {
   }, [completeOAuthFlow]);
 
   const handleOAuthConnect = useCallback(
-    async (provider: 'hubspot' | 'salesforce' | 'google_calendar') => {
+    async (provider: OAuthProvider) => {
+      // Pre-flight: refuse to open a flow that will land on an empty client_id.
+      if (!isProviderConfigured(provider)) {
+        setStatusBanner({
+          variant: 'error',
+          eyebrow: 'Not configured',
+          title: `${provider} OAuth client ID is missing`,
+          body: `Set EXPO_PUBLIC_${provider.toUpperCase()}_CLIENT_ID in the build environment, then rebuild. See docs/LAUNCH_CHECKLIST.md for the full setup.`,
+        });
+        return;
+      }
+
       pendingOAuthProvider.current = provider;
-      const url = startOAuthFlow(provider);
-      const supported = await Linking.canOpenURL(url);
-      if (supported) {
-        await Linking.openURL(url);
-      } else {
+
+      let authorizeUrl: string;
+      try {
+        authorizeUrl = startOAuthFlow(provider);
+      } catch (err) {
+        const message = err instanceof OAuthConfigError ? err.message : 'Unable to build OAuth URL';
         setStatusBanner({
           variant: 'error',
           eyebrow: 'OAuth issue',
-          title: 'Cannot open authorization URL',
-          body: 'This device could not start the provider sign-in flow. Retry after checking available browser handlers.',
+          title: 'Cannot start sign-in flow',
+          body: message,
+        });
+        return;
+      }
+
+      // openAuthSessionAsync opens an in-app SFAuthenticationSession on iOS
+      // and resolves when the OAuth provider redirects back to redirectUri.
+      // This is the correct pattern — Linking.openURL leaves the app and
+      // relies on a deep link to bounce back, which is fragile and leaks
+      // session cookies to the system browser.
+      try {
+        const result = await WebBrowser.openAuthSessionAsync(
+          authorizeUrl,
+          Config.oauth.redirectUri,
+        );
+
+        if (result.type !== 'success' || !result.url) {
+          // User cancelled or browser returned without a URL — silently no-op.
+          pendingOAuthProvider.current = null;
+          return;
+        }
+
+        const parsed = new URL(result.url);
+        const code = parsed.searchParams.get('code');
+        const error = parsed.searchParams.get('error');
+
+        if (error) {
+          setStatusBanner({
+            variant: 'error',
+            eyebrow: 'Authorization denied',
+            title: `${provider} declined`,
+            body: parsed.searchParams.get('error_description') ?? error,
+          });
+          pendingOAuthProvider.current = null;
+          return;
+        }
+
+        if (!code) {
+          setStatusBanner({
+            variant: 'error',
+            eyebrow: 'OAuth issue',
+            title: 'Missing authorization code',
+            body: 'Provider returned without an authorization code. Retry the connection.',
+          });
+          pendingOAuthProvider.current = null;
+          return;
+        }
+
+        await completeOAuthFlow(provider, code);
+        pendingOAuthProvider.current = null;
+        const label =
+          provider === 'hubspot'
+            ? 'HubSpot'
+            : provider === 'salesforce'
+              ? 'Salesforce'
+              : 'Google Calendar';
+        setStatusBanner({
+          variant: 'success',
+          eyebrow: 'Connected',
+          title: `${label} connected`,
+          body: 'The OAuth flow completed and this integration is ready for use.',
+        });
+      } catch (err) {
+        pendingOAuthProvider.current = null;
+        setStatusBanner({
+          variant: 'error',
+          eyebrow: 'OAuth issue',
+          title: 'Sign-in flow failed',
+          body: err instanceof Error ? err.message : 'Retry the connection.',
         });
       }
     },
-    [startOAuthFlow],
+    [startOAuthFlow, completeOAuthFlow],
   );
 
   const handleSyncNow = useCallback(
@@ -271,7 +366,7 @@ export default function IntegrationsScreen() {
             {
               text: 'CONNECT',
               onPress: () =>
-                handleOAuthConnect(meta.provider as 'hubspot' | 'salesforce' | 'google_calendar'),
+                handleOAuthConnect(meta.provider as OAuthProvider),
             },
           ],
         );
