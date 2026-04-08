@@ -219,19 +219,32 @@ Each gated feature has the same pattern:
 Run from the project root **before every TestFlight upload**:
 
 ```bash
-npm run typecheck
-npm run lint
-npm test
+npm run verify
 ```
 
-All three must be green. The release gate test
-(`__tests__/release-gate.test.ts`) is the one that catches:
+This is a one-shot composite that runs `typecheck:all` (root + workers/),
+`lint`, and the full Jest suite. All three must be green. The release
+gate test (`__tests__/release-gate.test.ts`) is the one that catches:
 
 - Missing or placeholder Supabase env vars
 - OAuth URLs containing `{{...}}` placeholders
 - Templates that fail to render or contain placeholder strings
 - Tracking links that don't get rewritten to the worker
 - Any source file under `lib/` containing a `{{ENV_VAR}}` mustache placeholder
+
+To verify the worker independently before deploying:
+
+```bash
+cd workers
+npm ci
+npm run typecheck
+npx wrangler deploy --dry-run --outdir dist
+```
+
+The dry-run resolves every binding declared in `wrangler.toml` (R2,
+KV, vars) and produces the bundle that would ship to Cloudflare,
+without actually deploying. If any binding is unresolved, fix it
+before running `npx wrangler deploy` for real.
 
 If any of those fail, the previous "everything is fine" lie has returned.
 Fix it before shipping.

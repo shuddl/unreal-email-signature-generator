@@ -15,8 +15,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "typecheck:workers": "npm --prefix workers run typecheck",
+    "typecheck:all": "npm run typecheck && npm run typecheck:workers",
     "test": "jest",
     "test:ci": "mkdir -p reports && jest --ci --runInBand --json --outputFile=reports/jest-results.json",
+    "verify": "npm run typecheck:all && npm run lint && npm test",
     "check:duplicate-artifacts": "bash scripts/check-no-duplicate-suffix.sh",
     "security:secrets": "node scripts/secret-scan.mjs"
   },
