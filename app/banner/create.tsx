@@ -124,6 +124,9 @@ export default function BannerCreateScreen() {
                   styles.chip,
                   stylePreset === preset.value && styles.chipSelected,
                 ]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: stylePreset === preset.value }}
+                accessibilityLabel={`${preset.label} style`}
               >
                 <Text
                   variant="caption"
@@ -147,6 +150,9 @@ export default function BannerCreateScreen() {
                   styles.chip,
                   dimensions === dim.value && styles.chipSelected,
                 ]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: dimensions === dim.value }}
+                accessibilityLabel={`${dim.label} dimensions`}
               >
                 <Text
                   variant="caption"

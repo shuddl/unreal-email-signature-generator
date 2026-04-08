@@ -83,12 +83,14 @@ the out-of-band setup listed in §3 below.
    npx wrangler login
    ```
 2. **Create R2 bucket and KV namespace** (these names are referenced from
-   `workers/wrangler.toml`):
+   `workers/wrangler.toml` — the bucket binding is `ASSETS` with bucket
+   name `email-siggy-assets`, and the KV binding is `BLOCK_CONFIGS`):
    ```bash
-   npx wrangler r2 bucket create signatures-assets
+   npx wrangler r2 bucket create email-siggy-assets
    npx wrangler kv:namespace create BLOCK_CONFIGS
    ```
-   Copy the KV namespace `id` into `wrangler.toml`.
+   If you create a new KV namespace, copy the returned `id` into
+   `workers/wrangler.toml` (replacing the existing one).
 3. **Set worker secrets**, matching the values you used in step §1.3:
    ```bash
    npx wrangler secret put SUPABASE_URL
@@ -217,19 +219,32 @@ Each gated feature has the same pattern:
 Run from the project root **before every TestFlight upload**:
 
 ```bash
-npm run typecheck
-npm run lint
-npm test
+npm run verify
 ```
 
-All three must be green. The release gate test
-(`__tests__/release-gate.test.ts`) is the one that catches:
+This is a one-shot composite that runs `typecheck:all` (root + workers/),
+`lint`, and the full Jest suite. All three must be green. The release
+gate test (`__tests__/release-gate.test.ts`) is the one that catches:
 
 - Missing or placeholder Supabase env vars
 - OAuth URLs containing `{{...}}` placeholders
 - Templates that fail to render or contain placeholder strings
 - Tracking links that don't get rewritten to the worker
 - Any source file under `lib/` containing a `{{ENV_VAR}}` mustache placeholder
+
+To verify the worker independently before deploying:
+
+```bash
+cd workers
+npm ci
+npm run typecheck
+npx wrangler deploy --dry-run --outdir dist
+```
+
+The dry-run resolves every binding declared in `wrangler.toml` (R2,
+KV, vars) and produces the bundle that would ship to Cloudflare,
+without actually deploying. If any binding is unresolved, fix it
+before running `npx wrangler deploy` for real.
 
 If any of those fail, the previous "everything is fine" lie has returned.
 Fix it before shipping.

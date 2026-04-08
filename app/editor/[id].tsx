@@ -102,7 +102,12 @@ export default function EditorScreen() {
 
       {/* Bottom toolbar */}
       <View style={styles.toolbar}>
-        <Pressable onPress={handleAddBlock} style={styles.toolbarItem}>
+        <Pressable
+          onPress={handleAddBlock}
+          style={styles.toolbarItem}
+          accessibilityRole="button"
+          accessibilityLabel="Add block"
+        >
           <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
             ADD BLOCK
           </Text>
@@ -110,7 +115,12 @@ export default function EditorScreen() {
         <Text variant="caption" color={colors.border} style={styles.toolbarSep}>
           |
         </Text>
-        <Pressable onPress={handlePreview} style={styles.toolbarItem}>
+        <Pressable
+          onPress={handlePreview}
+          style={styles.toolbarItem}
+          accessibilityRole="button"
+          accessibilityLabel="Preview signature"
+        >
           <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
             PREVIEW
           </Text>
@@ -118,7 +128,12 @@ export default function EditorScreen() {
         <Text variant="caption" color={colors.border} style={styles.toolbarSep}>
           |
         </Text>
-        <Pressable onPress={() => openStylePanel()} style={styles.toolbarItem}>
+        <Pressable
+          onPress={() => openStylePanel()}
+          style={styles.toolbarItem}
+          accessibilityRole="button"
+          accessibilityLabel="Open style settings"
+        >
           <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
             SETTINGS
           </Text>
