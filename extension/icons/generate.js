@@ -19,7 +19,7 @@
 'use strict';
 
 const path = require('path');
-const fs   = require('fs');
+const fs = require('fs');
 
 const SIZES = [16, 48, 128];
 const BRAND_COLOR = '#7C3AED';
@@ -30,7 +30,7 @@ try {
 
   SIZES.forEach((size) => {
     const canvas = createCanvas(size, size);
-    const ctx    = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d');
 
     // Background — violet brand color
     ctx.fillStyle = BRAND_COLOR;
@@ -53,8 +53,8 @@ try {
     // White "S" lettermark — only visible at 48px+
     if (size >= 48) {
       ctx.fillStyle = '#ffffff';
-      ctx.font      = `bold ${Math.round(size * 0.56)}px -apple-system, Arial, sans-serif`;
-      ctx.textAlign    = 'center';
+      ctx.font = `bold ${Math.round(size * 0.56)}px -apple-system, Arial, sans-serif`;
+      ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('S', size / 2, size / 2 + size * 0.03);
     }
@@ -69,8 +69,8 @@ try {
   if (err.code === 'MODULE_NOT_FOUND') {
     console.error(
       'Error: "canvas" package not found.\n' +
-      'Install it with: npm install canvas\n' +
-      'On macOS you may first need: brew install pkg-config cairo pango libpng jpeg giflib librsvg'
+        'Install it with: npm install canvas\n' +
+        'On macOS you may first need: brew install pkg-config cairo pango libpng jpeg giflib librsvg'
     );
   } else {
     throw err;

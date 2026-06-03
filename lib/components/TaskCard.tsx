@@ -110,7 +110,9 @@ export const TaskCard: FC<TaskCardProps> = ({
 
       {/* Task description */}
       {task.description ? (
-        <Text style={styles.description} numberOfLines={2}>{task.description}</Text>
+        <Text style={styles.description} numberOfLines={2}>
+          {task.description}
+        </Text>
       ) : null}
 
       {/* Meta row: timestamp */}

@@ -34,12 +34,7 @@ interface AgentMemoryStore {
 
   loadMemories: (type?: MemoryType) => Promise<void>;
   getMemory: (type: MemoryType, key: string) => AgentMemory | null;
-  setMemory: (
-    type: MemoryType,
-    key: string,
-    value: unknown,
-    confidence?: number,
-  ) => Promise<void>;
+  setMemory: (type: MemoryType, key: string, value: unknown, confidence?: number) => Promise<void>;
   deleteMemory: (id: string) => Promise<void>;
   clearExpired: () => Promise<void>;
 }
@@ -54,10 +49,7 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
   loadMemories: async (type?: MemoryType) => {
     set({ isLoading: true, error: null });
 
-    let query = supabase
-      .from('agent_memory')
-      .select()
-      .order('updated_at', { ascending: false });
+    let query = supabase.from('agent_memory').select().order('updated_at', { ascending: false });
 
     if (type) {
       query = query.eq('memory_type', type);
@@ -74,17 +66,10 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
   },
 
   getMemory: (type: MemoryType, key: string): AgentMemory | null => {
-    return (
-      get().memories.find((m) => m.memoryType === type && m.key === key) ?? null
-    );
+    return get().memories.find((m) => m.memoryType === type && m.key === key) ?? null;
   },
 
-  setMemory: async (
-    type: MemoryType,
-    key: string,
-    value: unknown,
-    confidence = 0.8,
-  ) => {
+  setMemory: async (type: MemoryType, key: string, value: unknown, confidence = 0.8) => {
     set({ error: null });
 
     const { data: userData } = await supabase.auth.getUser();
@@ -118,9 +103,7 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
     if (data) {
       const memory = toMemory(data);
       set((state) => {
-        const existing = state.memories.findIndex(
-          (m) => m.memoryType === type && m.key === key,
-        );
+        const existing = state.memories.findIndex((m) => m.memoryType === type && m.key === key);
         if (existing >= 0) {
           const updated = [...state.memories];
           updated[existing] = memory;
@@ -134,10 +117,7 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
   deleteMemory: async (id: string) => {
     set({ error: null });
 
-    const { error } = await supabase
-      .from('agent_memory')
-      .delete()
-      .eq('id', id);
+    const { error } = await supabase.from('agent_memory').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -166,9 +146,7 @@ export const useAgentMemoryStore = create<AgentMemoryStore>((set, get) => ({
     }
 
     set((state) => ({
-      memories: state.memories.filter(
-        (m) => !m.expiresAt || m.expiresAt > now,
-      ),
+      memories: state.memories.filter((m) => !m.expiresAt || m.expiresAt > now),
     }));
   },
 }));

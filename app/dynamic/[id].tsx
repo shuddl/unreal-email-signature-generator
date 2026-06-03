@@ -12,6 +12,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { colors, spacing, radius, touchTarget } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 function RouteStatePanel({
   eyebrow,
@@ -29,10 +30,16 @@ function RouteStatePanel({
   return (
     <View style={styles.routeState}>
       <View style={styles.routeStateBadge}>
-        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
       </View>
-      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
-      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
       <View style={styles.routeStateActionWrap}>
         <Button label={actionLabel} onPress={onAction} mode="primary" />
       </View>
@@ -76,7 +83,7 @@ export default function DynamicBlockDetailScreen() {
         style: 'destructive',
         onPress: async () => {
           await deleteBlock(block.id);
-          router.back();
+          goBackOrFallback(router, '/dynamic');
         },
       },
     ]);
@@ -85,14 +92,14 @@ export default function DynamicBlockDetailScreen() {
   if (!block) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader title="DYNAMIC BLOCK" showBack={true} />
+        <ScreenHeader title="DYNAMIC BLOCK" showBack={true} fallbackHref="/dynamic" />
         <Divider />
         <RouteStatePanel
           eyebrow="Missing block"
           title="Dynamic block not found"
           body="This live block is no longer available. Return to the block list and choose another block to edit or assign."
           actionLabel="Back to blocks"
-          onAction={() => router.back()}
+          onAction={() => router.replace('/dynamic')}
         />
       </SafeAreaView>
     );
@@ -105,7 +112,7 @@ export default function DynamicBlockDetailScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="DYNAMIC BLOCK" showBack={true} />
+      <ScreenHeader title="DYNAMIC BLOCK" showBack={true} fallbackHref="/dynamic" />
       <Divider />
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -201,12 +208,18 @@ export default function DynamicBlockDetailScreen() {
               ))}
               {signatures.length === 0 && (
                 <View style={styles.emptyAssignState}>
-                  <Text variant="caption" color={colors.fgSecondary}>NO SIGNATURES YET</Text>
+                  <Text variant="caption" color={colors.fgSecondary}>
+                    NO SIGNATURES YET
+                  </Text>
                   <Text variant="body" color={colors.fgSecondary} style={styles.emptyAssignBody}>
                     Create a signature first, then come back here to attach this live block.
                   </Text>
                   <View style={styles.emptyAssignActionWrap}>
-                    <Button label="OPEN SIGNATURE SETUP" onPress={() => router.push('/setup')} mode="primary" />
+                    <Button
+                      label="OPEN SIGNATURE SETUP"
+                      onPress={() => router.push('/setup')}
+                      mode="primary"
+                    />
                   </View>
                 </View>
               )}

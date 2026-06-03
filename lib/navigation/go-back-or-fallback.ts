@@ -10,10 +10,7 @@ export function goBackOrFallback(router: BackRouter, fallbackHref?: Href) {
     return;
   }
 
-  if (fallbackHref) {
-    router.replace(fallbackHref);
-    return;
-  }
-
-  router.back();
+  // Never call router.back() without a navigation stack — it triggers
+  // "GO_BACK was not handled" warnings. Fall back to a safe destination.
+  router.replace(fallbackHref ?? ('/(tabs)/signatures' as Href));
 }

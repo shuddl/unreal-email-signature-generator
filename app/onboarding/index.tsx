@@ -91,11 +91,7 @@ export default function OnboardingScreen() {
 
       {/* Footer */}
       <View style={styles.footer}>
-        <Button
-          label={isLast ? 'GET STARTED' : 'CONTINUE'}
-          mode="primary"
-          onPress={handleNext}
-        />
+        <Button label={isLast ? 'GET STARTED' : 'CONTINUE'} mode="primary" onPress={handleNext} />
         {!isLast && (
           <View style={styles.skipWrap}>
             <Button label="SKIP" mode="ghost" onPress={handleSkip} />

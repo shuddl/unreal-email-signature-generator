@@ -75,9 +75,7 @@ jest.mock('../../components/ui', () => {
   const { Text: RNText, View } = require('react-native');
   return {
     Text: ({ children }: any) => <RNText>{children}</RNText>,
-    Button: ({ label, onPress }: any) => (
-      <RNText onPress={onPress}>{label}</RNText>
-    ),
+    Button: ({ label, onPress }: any) => <RNText onPress={onPress}>{label}</RNText>,
     ScreenHeader: ({ title }: any) => <RNText>{title}</RNText>,
     Card: ({ children }: any) => <View>{children}</View>,
     Divider: () => null,

@@ -10,8 +10,16 @@ export default function WorkScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScreenHeader title="WORK." />
       <Divider />
-      <ListItem title="Signatures" subtitle="Manage your email signatures" onPress={() => router.push('/signatures')} />
-      <ListItem title="Templates" subtitle="Browse and apply templates" onPress={() => router.push('/templates')} />
+      <ListItem
+        title="Signatures"
+        subtitle="Manage your email signatures"
+        onPress={() => router.push('/signatures')}
+      />
+      <ListItem
+        title="Templates"
+        subtitle="Browse and apply templates"
+        onPress={() => router.push('/templates')}
+      />
     </SafeAreaView>
   );
 }

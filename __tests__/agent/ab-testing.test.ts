@@ -65,8 +65,8 @@ test('evaluateExperiment returns variant as winner when it has significantly hig
     variantImpressions: 1000,
   });
 
-  expect(result.controlCtr).toBeCloseTo(0.10, 5);
-  expect(result.variantCtr).toBeCloseTo(0.20, 5);
+  expect(result.controlCtr).toBeCloseTo(0.1, 5);
+  expect(result.variantCtr).toBeCloseTo(0.2, 5);
   expect(result.uplift).toBeCloseTo(100, 0); // 100% uplift
   expect(result.isSignificant).toBe(true);
   expect(result.hasSufficientSample).toBe(true);
@@ -89,9 +89,9 @@ test('evaluateExperiment returns inconclusive when neither arm has enough clicks
 
 test('evaluateExperiment returns inconclusive when only one arm has sufficient clicks', () => {
   const result = evaluateExperiment({
-    controlClicks: 50,  // sufficient
+    controlClicks: 50, // sufficient
     controlImpressions: 500,
-    variantClicks: 10,  // insufficient
+    variantClicks: 10, // insufficient
     variantImpressions: 100,
   });
 

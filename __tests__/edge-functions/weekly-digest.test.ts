@@ -92,11 +92,7 @@ describe('weekly-digest contracts', () => {
 
   it('builds the resend payload for digest delivery', () => {
     expect(
-      buildDigestEmailPayload(
-        'user@example.com',
-        '2026-03-09 to 2026-03-16',
-        '<html>digest</html>'
-      )
+      buildDigestEmailPayload('user@example.com', '2026-03-09 to 2026-03-16', '<html>digest</html>')
     ).toEqual({
       from: 'Email Siggy <noreply@emailsiggy.com>',
       to: ['user@example.com'],

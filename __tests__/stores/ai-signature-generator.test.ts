@@ -126,7 +126,9 @@ describe('ai-signature-generator store', () => {
   });
 
   it('generate sets generatedConfig on success', async () => {
-    useAiSignatureGeneratorStore.getState().setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
+    useAiSignatureGeneratorStore
+      .getState()
+      .setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
     await useAiSignatureGeneratorStore.getState().generate();
 
     const state = useAiSignatureGeneratorStore.getState();
@@ -140,7 +142,9 @@ describe('ai-signature-generator store', () => {
     // Prime the store with a previous result
     useAiSignatureGeneratorStore.setState({ generatedConfig: mockConfig });
 
-    useAiSignatureGeneratorStore.getState().setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
+    useAiSignatureGeneratorStore
+      .getState()
+      .setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
     await useAiSignatureGeneratorStore.getState().generate();
 
     // Config should be replaced by the new result (same fixture in this test)
@@ -156,7 +160,9 @@ describe('ai-signature-generator store', () => {
       error: { message: 'AI generation failed' },
     });
 
-    useAiSignatureGeneratorStore.getState().setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
+    useAiSignatureGeneratorStore
+      .getState()
+      .setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
     await useAiSignatureGeneratorStore.getState().generate();
 
     const state = useAiSignatureGeneratorStore.getState();
@@ -172,7 +178,9 @@ describe('ai-signature-generator store', () => {
       error: null,
     });
 
-    useAiSignatureGeneratorStore.getState().setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
+    useAiSignatureGeneratorStore
+      .getState()
+      .setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
     await useAiSignatureGeneratorStore.getState().generate();
 
     const state = useAiSignatureGeneratorStore.getState();
@@ -183,7 +191,9 @@ describe('ai-signature-generator store', () => {
   // ── clear ───────────────────────────────────────────────────────────────────
 
   it('clear resets entire state', async () => {
-    useAiSignatureGeneratorStore.getState().setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
+    useAiSignatureGeneratorStore
+      .getState()
+      .setBrief('I am a VP of Sales at Acme Corp and want a demo CTA');
     await useAiSignatureGeneratorStore.getState().generate();
 
     // Confirm state was set

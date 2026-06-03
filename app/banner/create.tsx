@@ -90,7 +90,7 @@ export default function BannerCreateScreen() {
   if (phase === 'form') {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader title="NEW BANNER" showBack={true} />
+        <ScreenHeader title="NEW BANNER" showBack={true} fallbackHref="/banners" />
         <Divider />
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -120,10 +120,7 @@ export default function BannerCreateScreen() {
               <Pressable
                 key={preset.value}
                 onPress={() => setStylePreset(preset.value)}
-                style={[
-                  styles.chip,
-                  stylePreset === preset.value && styles.chipSelected,
-                ]}
+                style={[styles.chip, stylePreset === preset.value && styles.chipSelected]}
               >
                 <Text
                   variant="caption"
@@ -143,15 +140,9 @@ export default function BannerCreateScreen() {
               <Pressable
                 key={dim.value}
                 onPress={() => setDimensions(dim.value)}
-                style={[
-                  styles.chip,
-                  dimensions === dim.value && styles.chipSelected,
-                ]}
+                style={[styles.chip, dimensions === dim.value && styles.chipSelected]}
               >
-                <Text
-                  variant="caption"
-                  color={dimensions === dim.value ? colors.bg : colors.fg}
-                >
+                <Text variant="caption" color={dimensions === dim.value ? colors.bg : colors.fg}>
                   {dim.label.toUpperCase()}
                 </Text>
               </Pressable>
@@ -202,7 +193,12 @@ export default function BannerCreateScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="PICK BANNER" showBack={true} action={{ label: 'BACK', onPress: handleBackToForm }} />
+      <ScreenHeader
+        title="PICK BANNER"
+        showBack={true}
+        fallbackHref="/banners"
+        action={{ label: 'BACK', onPress: handleBackToForm }}
+      />
       <Divider />
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -216,10 +212,7 @@ export default function BannerCreateScreen() {
               key={option.id}
               onPress={() => handleSelect(option.id)}
               disabled={!!selectedId}
-              style={[
-                styles.optionCard,
-                selectedId === option.id && styles.optionCardSelected,
-              ]}
+              style={[styles.optionCard, selectedId === option.id && styles.optionCardSelected]}
               accessibilityRole="button"
               accessibilityLabel={`Option ${index + 1}`}
             >

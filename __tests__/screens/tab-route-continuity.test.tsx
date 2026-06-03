@@ -1,10 +1,20 @@
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
+const mockCreateSignature = jest.fn().mockResolvedValue('sig-new');
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
+}));
+
+jest.mock('../../lib/stores/signatures', () => ({
+  useSignatureStore: (
+    selector: (state: { createSignature: typeof mockCreateSignature }) => unknown
+  ) =>
+    selector({
+      createSignature: mockCreateSignature,
+    }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -34,6 +44,14 @@ describe('Tab Route Continuity', () => {
     expect(mockPush).toHaveBeenCalledWith('/dynamic');
   });
 
+  it('routes from Create tab to a real editor draft', async () => {
+    const { getByText } = render(<CreateScreen />);
+    fireEvent.press(getByText('Editor'));
+
+    await waitFor(() => expect(mockCreateSignature).toHaveBeenCalledWith('My Signature'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/editor/sig-new'));
+  });
+
   it('routes from Command tab to Automations', () => {
     const { getByText } = render(<CommandScreen />);
     fireEvent.press(getByText('Automations'));
@@ -43,13 +61,13 @@ describe('Tab Route Continuity', () => {
   it('routes from Config tab to Org, Integrations, and Paywall', () => {
     const { getByText } = render(<ConfigScreen />);
 
-    fireEvent.press(getByText('Organization'));
+    fireEvent.press(getByText('ORGANIZATION'));
     expect(mockPush).toHaveBeenCalledWith('/org');
 
-    fireEvent.press(getByText('Integrations'));
+    fireEvent.press(getByText('INTEGRATIONS'));
     expect(mockPush).toHaveBeenCalledWith('/integrations');
 
-    fireEvent.press(getByText('Upgrade'));
+    fireEvent.press(getByText('UPGRADE'));
     expect(mockPush).toHaveBeenCalledWith('/paywall');
   });
 });

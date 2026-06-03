@@ -141,7 +141,7 @@ describe('useAgentMemoryStore', () => {
           key: 'best_send_time',
           value: { hour: 10 },
         }),
-        { onConflict: 'user_id,memory_type,key' },
+        { onConflict: 'user_id,memory_type,key' }
       );
       expect(useAgentMemoryStore.getState().memories).toHaveLength(1);
     });

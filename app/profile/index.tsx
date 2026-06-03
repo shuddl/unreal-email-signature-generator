@@ -4,7 +4,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/stores/auth';
-import { ScreenHeader, Text, Input, Button, Divider, ListItem, StatusBanner } from '../../components/ui';
+import {
+  ScreenHeader,
+  Text,
+  Input,
+  Button,
+  Divider,
+  ListItem,
+  StatusBanner,
+} from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 const PRIVACY_URL = 'https://emailsiggy.app/privacy';
@@ -31,7 +39,8 @@ const EMPTY_PROFILE: ProfileData = {
 };
 
 function isMissingProfileError(error: unknown): boolean {
-  const code = typeof error === 'object' && error !== null ? (error as { code?: string }).code : null;
+  const code =
+    typeof error === 'object' && error !== null ? (error as { code?: string }).code : null;
   const message =
     typeof error === 'object' && error !== null ? (error as { message?: string }).message : null;
 
@@ -325,12 +334,7 @@ export default function ProfileScreen() {
           </Text>
 
           <View style={styles.accountButtons}>
-            <Button
-              mode="ghost"
-              label="CHANGE PASSWORD"
-              onPress={handleChangePassword}
-              fullWidth
-            />
+            <Button mode="ghost" label="CHANGE PASSWORD" onPress={handleChangePassword} fullWidth />
             <View style={styles.buttonGap} />
             <Button
               mode="destructive"
@@ -343,14 +347,8 @@ export default function ProfileScreen() {
 
         <Divider />
 
-        <ListItem
-          title="PRIVACY POLICY"
-          onPress={() => Linking.openURL(PRIVACY_URL)}
-        />
-        <ListItem
-          title="TERMS OF SERVICE"
-          onPress={() => Linking.openURL(TERMS_URL)}
-        />
+        <ListItem title="PRIVACY POLICY" onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <ListItem title="TERMS OF SERVICE" onPress={() => Linking.openURL(TERMS_URL)} />
 
         <Divider />
 

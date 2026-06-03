@@ -1,9 +1,11 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { colors as designColors } from '../../lib/constants/design';
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn();
 const mockLoadCampaigns = jest.fn();
 const mockUpdateStatus = jest.fn().mockResolvedValue(undefined);
 const mockCampaignState = {
@@ -34,7 +36,12 @@ const mockCampaignState = {
 };
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, push: jest.fn() }),
+  useRouter: () => ({
+    back: mockBack,
+    push: jest.fn(),
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+  }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -63,6 +70,7 @@ const CampaignConsoleScreen = require('../../app/agent/campaign-console').defaul
 describe('CampaignConsoleScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCanGoBack.mockReturnValue(false);
     mockCampaignState.campaigns = [
       {
         id: 'c-1',
@@ -128,5 +136,15 @@ describe('CampaignConsoleScreen', () => {
 
     await waitFor(() => expect(screen.getByText('Campaigns failed to load')).toBeTruthy());
     expect(screen.getByText('Retry loading campaigns')).toBeTruthy();
+  });
+
+  it('falls back to the agent dashboard when the header back action has no history', async () => {
+    const screen = render(<CampaignConsoleScreen />);
+
+    await waitFor(() => expect(screen.getByText('Campaign Console')).toBeTruthy());
+    fireEvent.press(screen.getByLabelText('Go back'));
+
+    expect(mockReplace).toHaveBeenCalledWith('/agent/dashboard');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

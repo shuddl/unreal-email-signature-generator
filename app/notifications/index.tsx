@@ -37,10 +37,16 @@ function RouteStatePanel({
   return (
     <View style={styles.routeState}>
       <View style={styles.routeStateBadge}>
-        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
       </View>
-      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
-      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
       <View style={styles.routeStateActionWrap}>
         <Button label={actionLabel} onPress={onAction} mode="primary" />
       </View>
@@ -115,7 +121,11 @@ export default function NotificationsScreen() {
           accessibilityState={{ selected: !item.isRead }}
         >
           <View style={styles.rowInner}>
-            <Text variant="body" color={colors.fg} style={!item.isRead ? styles.boldTitle : undefined}>
+            <Text
+              variant="body"
+              color={colors.fg}
+              style={!item.isRead ? styles.boldTitle : undefined}
+            >
               {item.title}
             </Text>
             {item.body ? (
@@ -146,7 +156,9 @@ export default function NotificationsScreen() {
         <Divider />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
-          <Text variant="caption" color={colors.fgSecondary}>LOADING NOTIFICATIONS...</Text>
+          <Text variant="caption" color={colors.fgSecondary}>
+            LOADING NOTIFICATIONS...
+          </Text>
         </View>
       </SafeAreaView>
     );

@@ -172,7 +172,7 @@ export default function IntegrationsScreen() {
         });
       }
     },
-    [startOAuthFlow],
+    [startOAuthFlow]
   );
 
   const handleSyncNow = useCallback(
@@ -192,11 +192,12 @@ export default function IntegrationsScreen() {
           variant: 'error',
           eyebrow: 'Sync issue',
           title: 'Integration sync failed',
-          body: issue instanceof Error ? issue.message : 'Retry after reconnecting the integration.',
+          body:
+            issue instanceof Error ? issue.message : 'Retry after reconnecting the integration.',
         });
       }
     },
-    [syncEvents],
+    [syncEvents]
   );
 
   const handleCalendarSetup = useCallback(
@@ -208,13 +209,13 @@ export default function IntegrationsScreen() {
           [
             { text: 'Cancel', style: 'cancel' },
             { text: 'CONNECT', onPress: () => handleOAuthConnect('google_calendar') },
-          ],
+          ]
         );
       } else {
         setCalendlyModal(true);
       }
     },
-    [handleOAuthConnect],
+    [handleOAuthConnect]
   );
 
   const handlePressConnected = useCallback(
@@ -253,10 +254,10 @@ export default function IntegrationsScreen() {
                 },
               ]),
           },
-        ],
+        ]
       );
     },
-    [testConnection, toggleIntegration, handleSyncNow, removeIntegration],
+    [testConnection, toggleIntegration, handleSyncNow, removeIntegration]
   );
 
   const handlePressAvailable = useCallback(
@@ -273,7 +274,7 @@ export default function IntegrationsScreen() {
               onPress: () =>
                 handleOAuthConnect(meta.provider as 'hubspot' | 'salesforce' | 'google_calendar'),
             },
-          ],
+          ]
         );
       } else if (meta.provider === 'linkedin' || meta.provider === 'clearbit') {
         setEnrichmentModal({ provider: meta.provider });
@@ -290,7 +291,7 @@ export default function IntegrationsScreen() {
         });
       }
     },
-    [handleOAuthConnect, handleCalendarSetup],
+    [handleOAuthConnect, handleCalendarSetup]
   );
 
   const connectedSet = new Set(integrations.map((i) => i.provider));
@@ -302,8 +303,9 @@ export default function IntegrationsScreen() {
         if (!meta) return null;
         return { kind: 'connected' as const, record, meta };
       })
-      .filter((r): r is { kind: 'connected'; record: IntegrationRecord; meta: IntegrationMeta } =>
-        r !== null,
+      .filter(
+        (r): r is { kind: 'connected'; record: IntegrationRecord; meta: IntegrationMeta } =>
+          r !== null
       ),
     ...INTEGRATIONS.filter((m) => !connectedSet.has(m.provider)).map((meta) => ({
       kind: 'available' as const,
@@ -347,7 +349,7 @@ export default function IntegrationsScreen() {
         </View>
       );
     },
-    [handlePressConnected, handlePressAvailable],
+    [handlePressConnected, handlePressAvailable]
   );
 
   if (isLoading && integrations.length === 0) {

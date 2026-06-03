@@ -93,11 +93,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
       is_read: false,
     };
 
-    const { data, error } = await supabase
-      .from('notifications')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('notifications').insert(row).select().single();
 
     if (error) {
       set({ error: error.message });
@@ -117,10 +113,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
     set({ error: null });
 
     const updates: NotificationUpdate = { is_read: true };
-    const { error } = await supabase
-      .from('notifications')
-      .update(updates)
-      .eq('id', id);
+    const { error } = await supabase.from('notifications').update(updates).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -146,10 +139,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
     if (unreadIds.length === 0) return;
 
     const updates: NotificationUpdate = { is_read: true };
-    const { error } = await supabase
-      .from('notifications')
-      .update(updates)
-      .in('id', unreadIds);
+    const { error } = await supabase.from('notifications').update(updates).in('id', unreadIds);
 
     if (error) {
       set({ error: error.message });

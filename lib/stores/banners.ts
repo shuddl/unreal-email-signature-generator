@@ -301,8 +301,9 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
   createABTest: async (bannerIdA: string, bannerIdB: string) => {
     set({ error: null });
 
-    const abTestId = globalThis.crypto?.randomUUID?.()
-      ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const abTestId =
+      globalThis.crypto?.randomUUID?.() ??
+      'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
         const r = (Math.random() * 16) | 0;
         return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
       });
@@ -383,9 +384,7 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
     // Update the banner's copy_variants in local state so UI can display them
     set((state) => ({
       isCopyGenerating: false,
-      banners: state.banners.map((b) =>
-        b.id === bannerId ? { ...b, copyVariants: variants } : b
-      ),
+      banners: state.banners.map((b) => (b.id === bannerId ? { ...b, copyVariants: variants } : b)),
     }));
 
     return variants;

@@ -133,10 +133,7 @@ function toSupabaseErrorLike(error: unknown, fallbackMessage: string): SupabaseE
 }
 
 function isOrgMembersRecursionError(error: SupabaseErrorLike) {
-  return (
-    error.code === '42P17'
-    || /infinite recursion detected in policy/i.test(error.message)
-  );
+  return error.code === '42P17' || /infinite recursion detected in policy/i.test(error.message);
 }
 
 async function loadSignaturesViaFunction() {
@@ -232,7 +229,10 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const { signatures } = get();
     const { canCreateSignature } = usePlanStore.getState();
     if (!canCreateSignature(signatures.length)) {
-      set({ error: 'plan_limit_exceeded: Free plan allows 1 signature. Upgrade to Pro for unlimited signatures.' });
+      set({
+        error:
+          'plan_limit_exceeded: Free plan allows 1 signature. Upgrade to Pro for unlimited signatures.',
+      });
       return '';
     }
 
@@ -240,8 +240,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as SignatureConfig;
     const { html } = generateSignatureHTML(config);
     const now = new Date().toISOString();
-    const id = globalThis.crypto?.randomUUID?.()
-      ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const id =
+      globalThis.crypto?.randomUUID?.() ??
+      'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
         const r = (Math.random() * 16) | 0;
         return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
       });
@@ -258,7 +259,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
 
     const persistLocalRecord = () => {
       set((state) => {
-        const alreadyPresent = state.signatures.some((signature) => signature.id === localRecord.id);
+        const alreadyPresent = state.signatures.some(
+          (signature) => signature.id === localRecord.id
+        );
         if (alreadyPresent) {
           return state;
         }
@@ -291,15 +294,13 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     }
 
     try {
-      const insertResult = await supabase
-        .from('signatures')
-        .insert({
-          id,
-          user_id: userId,
-          name: sigName,
-          config: config as unknown as Json,
-          html,
-        });
+      const insertResult = await supabase.from('signatures').insert({
+        id,
+        user_id: userId,
+        name: sigName,
+        config: config as unknown as Json,
+        html,
+      });
 
       const insertError = (insertResult as { error?: SupabaseErrorLike | null }).error ?? null;
       if (insertError) {
@@ -307,7 +308,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         return persistLocalRecord();
       }
     } catch (unexpectedError) {
-      logSignatureCreateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to create signature'));
+      logSignatureCreateFallback(
+        toSupabaseErrorLike(unexpectedError, 'Failed to create signature')
+      );
       return persistLocalRecord();
     }
 
@@ -326,9 +329,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const applyLocalUpdate = () => {
       set((state) => ({
         signatures: state.signatures.map((s) =>
-          s.id === id
-            ? { ...s, config, html, version: newVersion, updatedAt: nowIso }
-            : s
+          s.id === id ? { ...s, config, html, version: newVersion, updatedAt: nowIso } : s
         ),
       }));
     };
@@ -427,7 +428,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         logSignatureUpdateFallback(error);
       }
     } catch (unexpectedError) {
-      logSignatureUpdateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to delete signature'));
+      logSignatureUpdateFallback(
+        toSupabaseErrorLike(unexpectedError, 'Failed to delete signature')
+      );
     }
 
     set((state) => ({
@@ -446,7 +449,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         logSignatureUpdateFallback(error);
       }
     } catch (unexpectedError) {
-      logSignatureUpdateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to rename signature'));
+      logSignatureUpdateFallback(
+        toSupabaseErrorLike(unexpectedError, 'Failed to rename signature')
+      );
     }
 
     set((state) => ({

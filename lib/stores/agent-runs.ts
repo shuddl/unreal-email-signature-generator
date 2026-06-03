@@ -15,7 +15,10 @@ interface AgentRunsStore {
   error: string | null;
   loadRuns: () => Promise<void>;
   createRun: (input: Pick<AgentRun, 'input'>) => Promise<string | null>;
-  updateRun: (id: string, updates: Partial<Pick<AgentRun, 'status' | 'output' | 'error'>>) => Promise<void>;
+  updateRun: (
+    id: string,
+    updates: Partial<Pick<AgentRun, 'status' | 'output' | 'error'>>
+  ) => Promise<void>;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -31,8 +34,11 @@ function toRun(row: AgentRunRow): AgentRun {
   const startTime = row.start_time ?? row.started_at;
   const endTime = row.end_time ?? row.completed_at;
 
-  const derivedStatus: AgentRun['status'] =
-    row.error ? 'failed' : endTime ? 'completed' : 'running';
+  const derivedStatus: AgentRun['status'] = row.error
+    ? 'failed'
+    : endTime
+      ? 'completed'
+      : 'running';
 
   return {
     id: row.id,
@@ -89,11 +95,7 @@ export const useAgentRunsStore = create<AgentRunsStore>((set) => ({
       input: (input.input ?? {}) as unknown as Json,
     };
 
-    const { data, error } = await supabase
-      .from('agent_runs')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('agent_runs').insert(row).select().single();
 
     if (error) {
       set({ error: error.message });
@@ -118,10 +120,7 @@ export const useAgentRunsStore = create<AgentRunsStore>((set) => ({
       end_time: new Date().toISOString(),
     };
 
-    const { error } = await supabase
-      .from('agent_runs')
-      .update(row)
-      .eq('id', id);
+    const { error } = await supabase.from('agent_runs').update(row).eq('id', id);
 
     if (error) {
       set({ error: error.message });

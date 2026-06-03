@@ -101,9 +101,7 @@ jest.mock('../../lib/supabase', () => {
               };
             }),
             select: jest.fn().mockReturnValue({
-              order: jest
-                .fn()
-                .mockResolvedValue({ data: [...mockSignatureRows], error: null }),
+              order: jest.fn().mockResolvedValue({ data: [...mockSignatureRows], error: null }),
             }),
             update: jest.fn().mockReturnValue({
               eq: jest.fn().mockResolvedValue({ error: null }),
@@ -128,22 +126,18 @@ jest.mock('../../lib/supabase', () => {
         };
       }),
       auth: {
-        getSession: jest
-          .fn()
-          .mockImplementation(async () => ({ data: { session: authSession } })),
+        getSession: jest.fn().mockImplementation(async () => ({ data: { session: authSession } })),
         getUser: jest.fn().mockImplementation(async () => ({
           data: { user: authUser },
           error: authSession ? null : { message: 'Not authenticated' },
         })),
       },
       functions: {
-        invoke: jest
-          .fn()
-          .mockImplementation((name: string, payload?: { body?: unknown }) => {
-            const invokeError = invokeErrorByFunction[name];
-            if (invokeError) {
-              return Promise.resolve({ data: null, error: invokeError });
-            }
+        invoke: jest.fn().mockImplementation((name: string, payload?: { body?: unknown }) => {
+          const invokeError = invokeErrorByFunction[name];
+          if (invokeError) {
+            return Promise.resolve({ data: null, error: invokeError });
+          }
 
           if (name === 'send-test-email') {
             return Promise.resolve({ data: { success: true }, error: null });
@@ -159,7 +153,7 @@ jest.mock('../../lib/supabase', () => {
           }
 
           return Promise.resolve({ data: {}, error: null });
-          }),
+        }),
       },
     },
     __mock: {

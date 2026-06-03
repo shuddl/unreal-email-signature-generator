@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { supabase } from '../../../lib/supabase';
 import { useAuthStore } from '../../../lib/stores/auth';
-import { ScreenHeader, Text, Button, Divider, ListItem, StatusBanner } from '../../../components/ui';
+import { ScreenHeader, Text, Button, Divider, StatusBanner, Card } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
 
 const appVersion = Constants.expoConfig?.version ?? '—';
@@ -54,6 +54,105 @@ function RouteStatePanel({
   );
 }
 
+function PreferenceRow({
+  label,
+  description,
+  value,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  description: string;
+  value: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.preferenceRow,
+        pressed && !disabled ? styles.preferenceRowPressed : null,
+      ]}
+    >
+      <View style={styles.preferenceCopy}>
+        <Text variant="title" color={colors.fg}>
+          {label}
+        </Text>
+        <Text variant="body" color={colors.fgSecondary} style={styles.preferenceDescription}>
+          {description}
+        </Text>
+      </View>
+      <View
+        style={[
+          styles.switchTrack,
+          value ? styles.switchTrackOn : null,
+          disabled ? styles.switchTrackDisabled : null,
+        ]}
+      >
+        <View style={[styles.switchThumb, value ? styles.switchThumbOn : null]} />
+      </View>
+    </Pressable>
+  );
+}
+
+function SurfaceRow({
+  title,
+  subtitle,
+  rightText,
+  onPress,
+  isLast,
+}: {
+  title: string;
+  subtitle?: string;
+  rightText?: string;
+  onPress?: () => void;
+  isLast: boolean;
+}) {
+  const content = (
+    <View style={styles.surfaceRow}>
+      <View style={styles.surfaceCopy}>
+        <Text variant="title" color={colors.fg}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="body" color={colors.fgSecondary} style={styles.surfaceSubtitle}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {rightText ? (
+        <Text variant="caption" color={colors.fgSecondary} style={styles.surfaceMeta}>
+          {rightText}
+        </Text>
+      ) : (
+        <Text variant="caption" color={colors.fgSecondary} style={styles.surfaceMeta}>
+          →
+        </Text>
+      )}
+    </View>
+  );
+
+  return (
+    <>
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          style={({ pressed }) => [pressed ? styles.surfaceRowPressed : null]}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        content
+      )}
+      {!isLast ? <Divider /> : null}
+    </>
+  );
+}
+
 export default function SettingsScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -97,9 +196,10 @@ export default function SettingsScreen() {
       return;
     }
 
-    const loaded = typeof data?.notification_preferences === 'object' && data.notification_preferences
-      ? (data.notification_preferences as Record<string, unknown>)
-      : {};
+    const loaded =
+      typeof data?.notification_preferences === 'object' && data.notification_preferences
+        ? (data.notification_preferences as Record<string, unknown>)
+        : {};
 
     setPreferences({
       ...DEFAULT_PREFERENCES,
@@ -228,6 +328,24 @@ export default function SettingsScreen() {
         <ScreenHeader title="SETTINGS" size="compact" showBack fallbackHref="/config" />
         <Divider />
 
+        <View style={styles.heroWrap}>
+          <Card padding={spacing.lg}>
+            <Text variant="caption" color={colors.coral}>
+              WORKSPACE PROFILE
+            </Text>
+            <Text variant="headline" color={colors.fg} style={styles.heroTitle}>
+              Keep delivery preferences and workspace access aligned.
+            </Text>
+            <Text variant="body" color={colors.fgSecondary} style={styles.heroBody}>
+              Update alert behavior, check connected surfaces, and confirm the account this
+              workspace will operate under.
+            </Text>
+            <Text variant="caption" color={colors.fgSecondary} style={styles.email}>
+              {user?.email ?? '—'}
+            </Text>
+          </Card>
+        </View>
+
         {statusBanner ? (
           <View style={styles.statusWrap}>
             <StatusBanner
@@ -239,87 +357,75 @@ export default function SettingsScreen() {
           </View>
         ) : null}
 
-        {/* User email */}
-        <Text
-          variant="caption"
-          color={colors.fgSecondary}
-          style={styles.email}
-        >
-          {user?.email ?? '—'}
-        </Text>
-        <Divider />
-
-        {/* Notifications toggle */}
-        <View style={styles.toggleRow}>
-          <Text variant="title" color={colors.fg}>NOTIFICATIONS</Text>
-          <Pressable
-            onPress={toggleNotifications}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: preferences.notifications, disabled: isSaving }}
-            disabled={isSaving}
-            style={[styles.track, preferences.notifications && styles.trackOn]}
-          >
-            <View style={[styles.thumb, preferences.notifications && styles.thumbOn]} />
-          </Pressable>
+        <View style={styles.sectionWrap}>
+          <Text variant="caption" color={colors.coral}>
+            PREFERENCES
+          </Text>
+          <Card padding={0} style={styles.sectionCard}>
+            <PreferenceRow
+              label="NOTIFICATIONS"
+              description="Product alerts, setup changes, and delivery warnings that need immediate attention."
+              value={Boolean(preferences.notifications)}
+              disabled={isSaving}
+              onPress={toggleNotifications}
+            />
+            <Divider />
+            <PreferenceRow
+              label="WEEKLY DIGEST"
+              description="Weekly rollup of analytics, automations, and workspace recommendations."
+              value={Boolean(preferences.weekly_digest)}
+              disabled={isSaving}
+              onPress={toggleWeeklyDigest}
+            />
+          </Card>
         </View>
-        <Divider />
 
-        {/* Weekly Digest toggle */}
-        <View style={styles.toggleRow}>
-          <Text variant="title" color={colors.fg}>WEEKLY DIGEST</Text>
-          <Pressable
-            onPress={toggleWeeklyDigest}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: preferences.weekly_digest, disabled: isSaving }}
-            disabled={isSaving}
-            style={[styles.track, preferences.weekly_digest && styles.trackOn]}
-          >
-            <View style={[styles.thumb, preferences.weekly_digest && styles.thumbOn]} />
-          </Pressable>
+        <View style={styles.sectionWrap}>
+          <Text variant="caption" color={colors.coral}>
+            WORKSPACE SURFACES
+          </Text>
+          <Card padding={0} style={styles.sectionCard}>
+            <SurfaceRow
+              title="ORGANIZATION"
+              subtitle="Team management, member roles, and brand kit controls"
+              onPress={() => router.push('/org')}
+              isLast={false}
+            />
+            <SurfaceRow
+              title="INTEGRATIONS"
+              subtitle="Connect CRM, Slack, and automation workflows"
+              onPress={() => router.push('/integrations')}
+              isLast={false}
+            />
+            <SurfaceRow
+              title="PROFILE"
+              subtitle="Edit your name, company, and contact details"
+              onPress={() => router.push('/profile')}
+              isLast={false}
+            />
+            <SurfaceRow
+              title="NOTIFICATION CENTER"
+              subtitle="Review alerts, digests, and recent workspace updates"
+              onPress={() => router.push('/notifications')}
+              isLast={false}
+            />
+            <SurfaceRow title="ABOUT" rightText={`v${appVersion}`} isLast={true} />
+          </Card>
         </View>
-        <Divider />
 
-        {/* Navigation list items */}
-        <ListItem
-          title="ORGANIZATION"
-          subtitle="Team management and brand kit"
-          onPress={() => router.push('/org')}
-          showArrow
-        />
-        <ListItem
-          title="INTEGRATIONS"
-          subtitle="Connect CRM, Slack, and more"
-          onPress={() => router.push('/integrations')}
-          showArrow
-        />
-        <ListItem
-          title="PROFILE"
-          subtitle="Edit your name, company, and contact info"
-          onPress={() => router.push('/profile')}
-          showArrow
-        />
-        <ListItem
-          title="NOTIFICATIONS"
-          subtitle="View alerts and updates"
-          onPress={() => router.push('/notifications')}
-          showArrow
-        />
-        <ListItem
-          title="ABOUT"
-          rightText={`v${appVersion}`}
-          showArrow={false}
-        />
-
-        <Divider />
-
-        {/* Sign Out */}
-        <View style={styles.signOutWrapper}>
-          <Button
-            mode="destructive"
-            label="SIGN OUT"
-            onPress={handleSignOut}
-            fullWidth
-          />
+        <View style={styles.sectionWrap}>
+          <Text variant="caption" color={colors.coral}>
+            ACCOUNT ACCESS
+          </Text>
+          <Card padding={spacing.lg} style={styles.accountCard}>
+            <Text variant="body" color={colors.fgSecondary} style={styles.accountBody}>
+              Sign out when this device should no longer manage your signatures, workspace alerts,
+              or team settings.
+            </Text>
+            <View style={styles.signOutWrapper}>
+              <Button mode="destructive" label="SIGN OUT" onPress={handleSignOut} fullWidth />
+            </View>
+          </Card>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -342,9 +448,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
-  email: {
+  heroWrap: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.lg,
+  },
+  heroTitle: {
+    marginTop: spacing.sm,
+    maxWidth: 300,
+  },
+  heroBody: {
+    marginTop: spacing.sm,
+    maxWidth: 320,
+  },
+  email: {
+    marginTop: spacing.md,
+    letterSpacing: 0.8,
   },
   loadingContainer: {
     flex: 1,
@@ -356,37 +474,85 @@ const styles = StyleSheet.create({
   loadingLabel: {
     letterSpacing: 0.6,
   },
-  toggleRow: {
+  sectionWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    gap: spacing.sm,
+  },
+  sectionCard: {
+    marginTop: spacing.xs,
+  },
+  preferenceRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
+  },
+  preferenceRowPressed: {
     backgroundColor: colors.bg,
   },
-  track: {
-    width: 44,
-    height: 24,
+  preferenceCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  preferenceDescription: {
+    marginTop: spacing.xs / 2,
+  },
+  switchTrack: {
+    width: 56,
+    height: 32,
     borderWidth: 0.5,
     borderColor: colors.border,
     justifyContent: 'center',
-    padding: 2,
+    padding: 4,
+    backgroundColor: colors.surface,
   },
-  trackOn: {
+  switchTrackOn: {
     borderColor: colors.coral,
+    backgroundColor: colors.coralMuted,
   },
-  thumb: {
-    width: 18,
-    height: 18,
+  switchTrackDisabled: {
+    opacity: 0.5,
+  },
+  switchThumb: {
+    width: 24,
+    height: 24,
     backgroundColor: colors.fgSecondary,
     alignSelf: 'flex-start',
   },
-  thumbOn: {
+  switchThumbOn: {
     backgroundColor: colors.coral,
     alignSelf: 'flex-end',
   },
+  surfaceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  surfaceRowPressed: {
+    backgroundColor: colors.bg,
+  },
+  surfaceCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  surfaceSubtitle: {
+    marginTop: spacing.xs / 2,
+  },
+  surfaceMeta: {
+    letterSpacing: 0,
+  },
+  accountCard: {
+    marginTop: spacing.xs,
+  },
+  accountBody: {
+    maxWidth: 320,
+  },
   signOutWrapper: {
-    paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
   },
   routeState: {

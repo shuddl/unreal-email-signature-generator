@@ -1,6 +1,4 @@
-import type {
-  DynamicBlockRecord,
-} from '../../lib/types/dynamic-block';
+import type { DynamicBlockRecord } from '../../lib/types/dynamic-block';
 import { DYNAMIC_BLOCK_TYPES, QR_TYPES, QR_ERROR_CORRECTIONS } from '../../lib/types/dynamic-block';
 
 describe('DynamicBlock types', () => {

@@ -29,17 +29,18 @@ function TabBar({ state, navigation }: any) {
     <View style={styles.tabBar}>
       {visibleRoutes.map((route: any) => {
         const isFocused = route.key === activeRouteKey;
-        const label = TAB_CONFIG.find((tab) => tab.name === route.name)?.label ?? route.name.toUpperCase();
+        const label =
+          TAB_CONFIG.find((tab) => tab.name === route.name)?.label ?? route.name.toUpperCase();
 
         return (
           <Pressable
             key={route.key}
-            onPress={() => { if (!isFocused) navigation.navigate(route.name); }}
+            onPress={() => {
+              if (!isFocused) navigation.navigate(route.name);
+            }}
             style={styles.tab}
           >
-            <Text style={[styles.tabLabel, isFocused && styles.tabLabelActive]}>
-              {label}
-            </Text>
+            <Text style={[styles.tabLabel, isFocused && styles.tabLabelActive]}>{label}</Text>
             {isFocused && <View style={styles.activeIndicator} />}
           </Pressable>
         );
@@ -56,10 +57,7 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ headerShown: false }}
-    >
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       {TAB_CONFIG.map((tab) => (
         <Tabs.Screen key={tab.name} name={tab.name} />
       ))}

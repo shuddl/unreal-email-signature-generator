@@ -2,7 +2,10 @@ import type { SignatureConfig, SignatureBlock } from '../html-generator/types';
 import type { EnrichmentResult } from '../types/enrichment';
 import { createDefaultBlock } from '../editor/block-defaults';
 
-export function buildSignatureFromEnrichment(result: EnrichmentResult, authFullName?: string): SignatureConfig {
+export function buildSignatureFromEnrichment(
+  result: EnrichmentResult,
+  authFullName?: string
+): SignatureConfig {
   const blocks: SignatureBlock[] = [];
   let order = 0;
 

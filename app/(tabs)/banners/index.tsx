@@ -179,10 +179,7 @@ function AICopySheet({ banner, onStatus, onClose }: CopySheetProps) {
               <Pressable
                 key={s.value}
                 onPress={() => setSelectedStyle(s.value)}
-                style={[
-                  styles.styleChip,
-                  selectedStyle === s.value && styles.styleChipSelected,
-                ]}
+                style={[styles.styleChip, selectedStyle === s.value && styles.styleChipSelected]}
                 testID={`style-chip-${s.value}`}
               >
                 <Text
@@ -474,11 +471,7 @@ export default function BannersScreen() {
           action={{ label: 'NEW', onPress: handleCreate }}
         />
         <Divider />
-        <EmptyState
-          message="NO BANNERS."
-          actionLabel="CREATE BANNER"
-          onAction={handleCreate}
-        />
+        <EmptyState message="NO BANNERS." actionLabel="CREATE BANNER" onAction={handleCreate} />
       </SafeAreaView>
     );
   }

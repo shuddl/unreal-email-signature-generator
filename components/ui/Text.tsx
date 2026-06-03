@@ -9,10 +9,5 @@ interface Props extends TextProps {
 }
 
 export function Text({ variant = 'body', color, style, ...props }: Props) {
-  return (
-    <RNText
-      style={[type[variant], color ? { color } : undefined, style]}
-      {...props}
-    />
-  );
+  return <RNText style={[type[variant], color ? { color } : undefined, style]} {...props} />;
 }

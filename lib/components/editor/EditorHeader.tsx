@@ -52,15 +52,27 @@ export function EditorHeader({
           <Text style={[styles.actionIcon, !isDirty && styles.actionIconDisabled]}>💾</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton} onPress={onStylePress} accessibilityLabel="Style">
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={onStylePress}
+          accessibilityLabel="Style"
+        >
           <Text style={styles.actionIcon}>🎨</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton} onPress={onCopyPress} accessibilityLabel="Copy">
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={onCopyPress}
+          accessibilityLabel="Copy"
+        >
           <Text style={styles.actionIcon}>📋</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton} onPress={onHistoryPress} accessibilityLabel="History">
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={onHistoryPress}
+          accessibilityLabel="History"
+        >
           <Text style={styles.actionIcon}>🕒</Text>
         </TouchableOpacity>
       </View>

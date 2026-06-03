@@ -5,11 +5,17 @@
 
 let mockRows: any[] = [];
 let mockShouldError = false;
-let mockQueryError: { message: string; code?: string; details?: string; hint?: string } | null = null;
+let mockQueryError: { message: string; code?: string; details?: string; hint?: string } | null =
+  null;
 let mockAuthUser: { id: string } | null = { id: 'user_123' };
 let mockAuthError: { message: string } | null = null;
 let mockInsertSelectShouldError = false;
-let mockInsertSelectError: { message: string; code?: string; details?: string; hint?: string } | null = null;
+let mockInsertSelectError: {
+  message: string;
+  code?: string;
+  details?: string;
+  hint?: string;
+} | null = null;
 let mockFunctionData: unknown = null;
 let mockFunctionError: { message: string } | null = null;
 
@@ -374,9 +380,9 @@ describe('signature store', () => {
       expect(supabase.auth.getUser).toHaveBeenCalledTimes(1);
       expect(state.error).toBe('Not authenticated');
       expect(state.signatures).toEqual([]);
-      expect((supabase.from as jest.Mock).mock.calls.map((call: [string]) => call[0])).not.toContain(
-        'signatures'
-      );
+      expect(
+        (supabase.from as jest.Mock).mock.calls.map((call: [string]) => call[0])
+      ).not.toContain('signatures');
     });
 
     it('sets error on failure', async () => {

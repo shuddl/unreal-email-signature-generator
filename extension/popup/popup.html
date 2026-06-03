@@ -1,81 +1,75 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Email Siggy</title>
-  <link rel="stylesheet" href="popup.css">
-</head>
-<body>
-  <div id="app">
-
-    <!-- Header (always visible) -->
-    <header id="header">
-      <div class="header-inner">
-        <div class="logo">
-          <span class="logo-icon">S</span>
-          <h1>Email Siggy</h1>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Email Siggy</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Header (always visible) -->
+      <header id="header">
+        <div class="header-inner">
+          <div class="logo">
+            <span class="logo-icon">S</span>
+            <h1>Email Siggy</h1>
+          </div>
+          <span id="status-dot" class="dot dot--offline" title="Not connected"></span>
         </div>
-        <span id="status-dot" class="dot dot--offline" title="Not connected"></span>
-      </div>
-    </header>
+      </header>
 
-    <!-- Loading state -->
-    <div id="loading-view" class="view">
-      <div class="spinner" aria-label="Loading" role="status"></div>
-      <p class="hint">Loading…</p>
+      <!-- Loading state -->
+      <div id="loading-view" class="view">
+        <div class="spinner" aria-label="Loading" role="status"></div>
+        <p class="hint">Loading…</p>
+      </div>
+
+      <!-- Login state -->
+      <div id="login-view" class="view hidden">
+        <p class="section-label">Connect your account</p>
+        <div class="form-group">
+          <label for="email-input" class="sr-only">Email address</label>
+          <input
+            type="email"
+            id="email-input"
+            class="input"
+            placeholder="Work email"
+            autocomplete="email"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="password-input" class="sr-only">Password</label>
+          <input
+            type="password"
+            id="password-input"
+            class="input"
+            placeholder="Password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <button id="login-btn" class="btn btn--primary" type="button">Sign In</button>
+        <p id="login-error" class="error hidden" role="alert"></p>
+      </div>
+
+      <!-- Signatures list state -->
+      <div id="signatures-view" class="view hidden">
+        <p class="hint">Click a signature to insert it</p>
+        <div id="signatures-list" role="list" aria-label="Your signatures">
+          <!-- Signature items injected by popup.js -->
+        </div>
+        <div id="empty-state" class="empty hidden">
+          <p>No signatures found.</p>
+          <p class="hint">Create one in the Email Siggy app.</p>
+        </div>
+        <button id="logout-btn" class="btn btn--ghost" type="button">Sign Out</button>
+      </div>
+
+      <!-- Success toast (brief feedback after insert) -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
     </div>
-
-    <!-- Login state -->
-    <div id="login-view" class="view hidden">
-      <p class="section-label">Connect your account</p>
-      <div class="form-group">
-        <label for="email-input" class="sr-only">Email address</label>
-        <input
-          type="email"
-          id="email-input"
-          class="input"
-          placeholder="Work email"
-          autocomplete="email"
-          required
-        >
-      </div>
-      <div class="form-group">
-        <label for="password-input" class="sr-only">Password</label>
-        <input
-          type="password"
-          id="password-input"
-          class="input"
-          placeholder="Password"
-          autocomplete="current-password"
-          required
-        >
-      </div>
-      <button id="login-btn" class="btn btn--primary" type="button">
-        Sign In
-      </button>
-      <p id="login-error" class="error hidden" role="alert"></p>
-    </div>
-
-    <!-- Signatures list state -->
-    <div id="signatures-view" class="view hidden">
-      <p class="hint">Click a signature to insert it</p>
-      <div id="signatures-list" role="list" aria-label="Your signatures">
-        <!-- Signature items injected by popup.js -->
-      </div>
-      <div id="empty-state" class="empty hidden">
-        <p>No signatures found.</p>
-        <p class="hint">Create one in the Email Siggy app.</p>
-      </div>
-      <button id="logout-btn" class="btn btn--ghost" type="button">
-        Sign Out
-      </button>
-    </div>
-
-    <!-- Success toast (brief feedback after insert) -->
-    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-
-  </div>
-  <script src="popup.js"></script>
-</body>
+    <script src="popup.js"></script>
+  </body>
 </html>

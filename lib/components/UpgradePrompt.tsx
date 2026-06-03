@@ -15,12 +15,7 @@ export function UpgradePrompt({
   onBrowseFree,
 }: UpgradePromptProps) {
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onDismiss}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
       <View style={styles.overlay}>
         <View style={styles.container}>
           <View style={styles.iconRow}>
@@ -36,7 +31,7 @@ export function UpgradePrompt({
           </Text>
 
           <TouchableOpacity style={styles.upgradeButton} onPress={onDismiss}>
-            <Text style={styles.upgradeButtonText}>👑  Upgrade Coming Soon</Text>
+            <Text style={styles.upgradeButtonText}>👑 Upgrade Coming Soon</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.browseButton} onPress={onBrowseFree}>

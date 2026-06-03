@@ -9,9 +9,29 @@
 
 // ─── Supabase mock ────────────────────────────────────────────────────────────
 
-const mockInsert = jest.fn().mockReturnValue({ select: jest.fn().mockReturnValue({ single: jest.fn().mockResolvedValue({ data: { id: 'run-1', user_id: 'u-1', start_time: new Date().toISOString(), end_time: null, status: 'running', input: {}, output: null, error: null }, error: null }) }) });
+const mockInsert = jest.fn().mockReturnValue({
+  select: jest.fn().mockReturnValue({
+    single: jest.fn().mockResolvedValue({
+      data: {
+        id: 'run-1',
+        user_id: 'u-1',
+        start_time: new Date().toISOString(),
+        end_time: null,
+        status: 'running',
+        input: {},
+        output: null,
+        error: null,
+      },
+      error: null,
+    }),
+  }),
+});
 const mockUpdate = jest.fn().mockReturnValue({ eq: jest.fn().mockResolvedValue({ error: null }) });
-const mockSelect = jest.fn().mockReturnValue({ order: jest.fn().mockReturnValue({ limit: jest.fn().mockResolvedValue({ data: [], error: null }) }) });
+const mockSelect = jest.fn().mockReturnValue({
+  order: jest
+    .fn()
+    .mockReturnValue({ limit: jest.fn().mockResolvedValue({ data: [], error: null }) }),
+});
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {

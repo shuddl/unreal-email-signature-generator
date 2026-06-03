@@ -6,9 +6,7 @@ import { supabase } from '../supabase';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export type ApprovalResult =
-  | { success: true; action: string }
-  | { success: false; error: string };
+export type ApprovalResult = { success: true; action: string } | { success: false; error: string };
 
 // ─── Authority Check ─────────────────────────────────────────────────────────
 
@@ -33,7 +31,14 @@ export function shouldAutoApprove(task: AgentTask, profile: AgentProfile | null)
 }
 
 const VARIANT_TYPES: VariantType[] = ['outbound', 'support', 'investor', 'recruiting', 'custom'];
-const CTA_TYPES: CtaType[] = ['book_call', 'case_study', 'download', 'waitlist', 'follow', 'custom'];
+const CTA_TYPES: CtaType[] = [
+  'book_call',
+  'case_study',
+  'download',
+  'waitlist',
+  'follow',
+  'custom',
+];
 const CAMPAIGN_CHANNELS: AgentCampaignChannel[] = ['email', 'social_x', 'social_linkedin'];
 
 function toVariantType(value: string | undefined): VariantType {
@@ -64,7 +69,7 @@ function toCampaignChannel(value: string | undefined): AgentCampaignChannel | nu
  */
 export async function executeApprovedTask(
   task: AgentTask,
-  profile: AgentProfile | null,
+  profile: AgentProfile | null
 ): Promise<ApprovalResult> {
   // Enforce guardrails if profile has them
   if (profile?.guardrails) {
@@ -166,8 +171,7 @@ export async function executeApprovedTask(
             .eq('id', payload.variantId);
 
           const siblings = variantsStore.variants.filter(
-            (v) =>
-              v.signatureId === winningVariant.signatureId && v.id !== payload.variantId,
+            (v) => v.signatureId === winningVariant.signatureId && v.id !== payload.variantId
           );
 
           for (const sibling of siblings) {

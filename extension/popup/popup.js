@@ -28,20 +28,20 @@ const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
 // DOM references
 // ---------------------------------------------------------------------------
 const views = {
-  loading:    document.getElementById('loading-view'),
-  login:      document.getElementById('login-view'),
+  loading: document.getElementById('loading-view'),
+  login: document.getElementById('login-view'),
   signatures: document.getElementById('signatures-view'),
 };
 
-const emailInput    = document.getElementById('email-input');
+const emailInput = document.getElementById('email-input');
 const passwordInput = document.getElementById('password-input');
-const loginBtn      = document.getElementById('login-btn');
-const loginError    = document.getElementById('login-error');
+const loginBtn = document.getElementById('login-btn');
+const loginError = document.getElementById('login-error');
 const signaturesList = document.getElementById('signatures-list');
-const emptyState    = document.getElementById('empty-state');
-const logoutBtn     = document.getElementById('logout-btn');
-const statusDot     = document.getElementById('status-dot');
-const toast         = document.getElementById('toast');
+const emptyState = document.getElementById('empty-state');
+const logoutBtn = document.getElementById('logout-btn');
+const statusDot = document.getElementById('status-dot');
+const toast = document.getElementById('toast');
 
 // ---------------------------------------------------------------------------
 // View management
@@ -182,10 +182,11 @@ async function insertSignature(sig) {
 
   // Verify the tab is a supported email client
   const url = tab.url || '';
-  const isGmail   = url.includes('mail.google.com');
-  const isOutlook = url.includes('outlook.live.com') ||
-                    url.includes('outlook.office.com') ||
-                    url.includes('outlook.office365.com');
+  const isGmail = url.includes('mail.google.com');
+  const isOutlook =
+    url.includes('outlook.live.com') ||
+    url.includes('outlook.office.com') ||
+    url.includes('outlook.office365.com');
 
   if (!isGmail && !isOutlook) {
     showToast('Open Gmail or Outlook first', 2500);
@@ -216,7 +217,7 @@ async function insertSignature(sig) {
 
 loginBtn.addEventListener('click', async () => {
   clearLoginError();
-  const email    = emailInput.value.trim();
+  const email = emailInput.value.trim();
   const password = passwordInput.value;
 
   if (!email || !password) {
@@ -228,22 +229,20 @@ loginBtn.addEventListener('click', async () => {
   loginBtn.textContent = 'Signing in…';
 
   try {
-    const response = await fetch(
-      `${SUPABASE_URL}/auth/v1/token?grant_type=password`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify({ email, password }),
-      }
-    );
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ email, password }),
+    });
 
     const data = await response.json();
 
     if (!response.ok) {
-      const msg = data?.error_description || data?.message || 'Sign-in failed. Check your credentials.';
+      const msg =
+        data?.error_description || data?.message || 'Sign-in failed. Check your credentials.';
       showLoginError(msg);
       return;
     }

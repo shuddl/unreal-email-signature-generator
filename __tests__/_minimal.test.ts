@@ -1,1 +1,3 @@
-test("min", () => { expect(1+1).toBe(2); });
+test('min', () => {
+  expect(1 + 1).toBe(2);
+});

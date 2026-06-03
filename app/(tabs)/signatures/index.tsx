@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  FlatList,
-  StyleSheet,
-  Pressable,
-  ActivityIndicator,
-} from 'react-native';
+import { View, FlatList, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -152,7 +146,7 @@ export default function SignaturesScreen() {
   }, [selectedId, isDeleting, deleteSignature, closeSheet]);
 
   const selectedSignature = selectedId
-    ? signatures.find((signature) => signature.id === selectedId) ?? null
+    ? (signatures.find((signature) => signature.id === selectedId) ?? null)
     : null;
 
   const renderItem = useCallback(
@@ -265,12 +259,7 @@ export default function SignaturesScreen() {
 
       {/* Bottom action buttons */}
       <View style={styles.bottomBar}>
-        <Button
-          label="Start blank"
-          onPress={handleCreate}
-          mode="ghost"
-          fullWidth={false}
-        />
+        <Button label="Start blank" onPress={handleCreate} mode="ghost" fullWidth={false} />
         <Button
           label="Generate with AI"
           onPress={() => router.push('/signatures/ai-generate')}

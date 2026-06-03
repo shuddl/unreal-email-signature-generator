@@ -110,7 +110,11 @@ const ROLE_TITLES: Record<string, string> = {
 const STEP_META = [
   { emoji: '💼', title: "What's your role?", subtitle: 'Pick the mode that fits your business' },
   { emoji: '🎛', title: "What's your tone?", subtitle: 'How should your agent communicate?' },
-  { emoji: '⭐', title: "What are you offering?", subtitle: 'The main CTA your agent will promote' },
+  {
+    emoji: '⭐',
+    title: 'What are you offering?',
+    subtitle: 'The main CTA your agent will promote',
+  },
   { emoji: '🛡', title: 'How much control?', subtitle: "Set your agent's autonomy level" },
 ];
 
@@ -236,18 +240,20 @@ function StepRole({ value, onChange }: StepRoleProps) {
           testID={`agent-setup-role-${opt.value}`}
         >
           <View style={stepStyles.roleRow}>
-            <View style={[stepStyles.iconCircle, value === opt.value && stepStyles.iconCircleActive]}>
+            <View
+              style={[stepStyles.iconCircle, value === opt.value && stepStyles.iconCircleActive]}
+            >
               <Text style={stepStyles.iconEmoji}>{opt.emoji}</Text>
             </View>
             <View style={stepStyles.roleText}>
-              <Text style={[stepStyles.roleTitle, value === opt.value && stepStyles.roleTitleActive]}>
+              <Text
+                style={[stepStyles.roleTitle, value === opt.value && stepStyles.roleTitleActive]}
+              >
                 {opt.label}
               </Text>
               <Text style={stepStyles.roleDesc}>{opt.description}</Text>
             </View>
-            {value === opt.value && (
-              <Text style={stepStyles.checkIcon}>✓</Text>
-            )}
+            {value === opt.value && <Text style={stepStyles.checkIcon}>✓</Text>}
           </View>
         </SelectionCard>
       ))}
@@ -262,7 +268,7 @@ interface StepToneProps {
 
 function StepTone({ value, onChange }: StepToneProps) {
   // 2-column grid
-  const rows: typeof TONE_OPTIONS[] = [];
+  const rows: (typeof TONE_OPTIONS)[] = [];
   for (let i = 0; i < TONE_OPTIONS.length; i += 2) {
     rows.push(TONE_OPTIONS.slice(i, i + 2));
   }
@@ -280,7 +286,9 @@ function StepTone({ value, onChange }: StepToneProps) {
               style={stepStyles.toneCard}
             >
               <View style={stepStyles.toneContent}>
-                <Text style={[stepStyles.toneLabel, value === opt.value && stepStyles.toneLabelActive]}>
+                <Text
+                  style={[stepStyles.toneLabel, value === opt.value && stepStyles.toneLabelActive]}
+                >
                   {opt.label}
                 </Text>
                 <Text style={stepStyles.toneDesc}>{opt.description}</Text>
@@ -359,12 +367,16 @@ function StepAuthority({ value, onChange }: StepAuthorityProps) {
           accessibilityLabel={`${opt.label}: ${opt.description}`}
         >
           <View style={stepStyles.authRow}>
-            <View style={[stepStyles.iconCircle, value === opt.value && stepStyles.iconCircleActive]}>
+            <View
+              style={[stepStyles.iconCircle, value === opt.value && stepStyles.iconCircleActive]}
+            >
               <Text style={stepStyles.iconEmoji}>{opt.emoji}</Text>
             </View>
             <View style={stepStyles.authText}>
               <View style={stepStyles.authTitleRow}>
-                <Text style={[stepStyles.roleTitle, value === opt.value && stepStyles.roleTitleActive]}>
+                <Text
+                  style={[stepStyles.roleTitle, value === opt.value && stepStyles.roleTitleActive]}
+                >
                   {opt.label}
                 </Text>
                 {opt.badge && (
@@ -381,9 +393,7 @@ function StepAuthority({ value, onChange }: StepAuthorityProps) {
                 </View>
               )}
             </View>
-            {value === opt.value && (
-              <Text style={stepStyles.checkIcon}>✓</Text>
-            )}
+            {value === opt.value && <Text style={stepStyles.checkIcon}>✓</Text>}
           </View>
         </SelectionCard>
       ))}
@@ -424,11 +434,13 @@ function CompletionScreen({
   const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.85] });
   const roleTitle = ROLE_TITLES[roleTemplate] ?? 'Ops Agent';
 
-  const authorityLabel = AUTHORITY_OPTIONS.find((a) => a.value === authorityLevel)?.label ?? authorityLevel;
+  const authorityLabel =
+    AUTHORITY_OPTIONS.find((a) => a.value === authorityLevel)?.label ?? authorityLevel;
   const toneLabel = TONE_OPTIONS.find((t) => t.value === tone)?.label ?? tone;
-  const offerSnippet = primaryOffer.length > 0
-    ? primaryOffer.slice(0, 30) + (primaryOffer.length > 30 ? '…' : '')
-    : 'No offer set';
+  const offerSnippet =
+    primaryOffer.length > 0
+      ? primaryOffer.slice(0, 30) + (primaryOffer.length > 30 ? '…' : '')
+      : 'No offer set';
 
   return (
     <View style={completionStyles.container}>
@@ -461,7 +473,10 @@ function CompletionScreen({
         onPress={onStart}
         disabled={isLoading}
         accessibilityLabel="Start working with your agent"
-        style={({ pressed }) => [completionStyles.startBtn, pressed && completionStyles.startBtnPressed]}
+        style={({ pressed }) => [
+          completionStyles.startBtn,
+          pressed && completionStyles.startBtnPressed,
+        ]}
       >
         {isLoading ? (
           <ActivityIndicator color={C.white} size="small" />
@@ -803,17 +818,17 @@ export default function AgentSetupScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Step indicator dots */}
-        <View style={styles.dotsRow} accessibilityRole="progressbar" accessibilityValue={{ now: step, min: 0, max: TOTAL_STEPS - 1 }}>
+        <View
+          style={styles.dotsRow}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ now: step, min: 0, max: TOTAL_STEPS - 1 }}
+        >
           {Array(TOTAL_STEPS)
             .fill(null)
             .map((_, i) => (
               <View
                 key={i}
-                style={[
-                  styles.dot,
-                  i < step && styles.dotPast,
-                  i === step && styles.dotActive,
-                ]}
+                style={[styles.dot, i < step && styles.dotPast, i === step && styles.dotActive]}
               />
             ))}
         </View>

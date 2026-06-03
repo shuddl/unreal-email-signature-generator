@@ -119,14 +119,24 @@ describe('Dynamic Blocks List Screen', () => {
 
   it('shows empty state when no blocks', () => {
     const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
-    useDynamicBlockStore.setState({ blocks: [], isLoading: false, error: null, loadBlocks: mockLoadBlocks });
+    useDynamicBlockStore.setState({
+      blocks: [],
+      isLoading: false,
+      error: null,
+      loadBlocks: mockLoadBlocks,
+    });
     const { getByText } = render(<DynamicBlocksListScreen />);
     expect(getByText('No Dynamic Blocks')).toBeTruthy();
   });
 
   it('renders an actionable empty state when no blocks exist', async () => {
     const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
-    useDynamicBlockStore.setState({ blocks: [], isLoading: false, error: null, loadBlocks: mockLoadBlocks });
+    useDynamicBlockStore.setState({
+      blocks: [],
+      isLoading: false,
+      error: null,
+      loadBlocks: mockLoadBlocks,
+    });
     const screen = render(<DynamicBlocksListScreen />);
 
     await waitFor(() => expect(screen.getByText('Create your first QR block')).toBeTruthy());
@@ -137,7 +147,12 @@ describe('Dynamic Blocks List Screen', () => {
 
   it('renders a retryable route-level error state when blocks fail to load', async () => {
     const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
-    useDynamicBlockStore.setState({ blocks: [], isLoading: false, error: 'Load failed', loadBlocks: mockLoadBlocks });
+    useDynamicBlockStore.setState({
+      blocks: [],
+      isLoading: false,
+      error: 'Load failed',
+      loadBlocks: mockLoadBlocks,
+    });
     const screen = render(<DynamicBlocksListScreen />);
 
     await waitFor(() => expect(screen.getByText('Dynamic blocks failed to load')).toBeTruthy());
@@ -148,7 +163,12 @@ describe('Dynamic Blocks List Screen', () => {
 
   it('shows loading indicator', () => {
     const { useDynamicBlockStore } = require('../../lib/stores/dynamic-blocks');
-    useDynamicBlockStore.setState({ blocks: [], isLoading: true, error: null, loadBlocks: mockLoadBlocks });
+    useDynamicBlockStore.setState({
+      blocks: [],
+      isLoading: true,
+      error: null,
+      loadBlocks: mockLoadBlocks,
+    });
     const { UNSAFE_queryByType } = render(<DynamicBlocksListScreen />);
     // ActivityIndicator should be present when loading with no blocks
     expect(UNSAFE_queryByType).toBeDefined();

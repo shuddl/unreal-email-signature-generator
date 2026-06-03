@@ -12,7 +12,14 @@ interface Props {
   testID?: string;
 }
 
-export function Button({ label, onPress, mode = 'primary', fullWidth = true, disabled, testID }: Props) {
+export function Button({
+  label,
+  onPress,
+  mode = 'primary',
+  fullWidth = true,
+  disabled,
+  testID,
+}: Props) {
   const normalizedLabel = label.toUpperCase();
 
   return (

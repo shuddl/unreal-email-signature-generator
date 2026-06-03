@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { useAgentCampaignsStore } from '../../lib/stores/agent-campaigns';
 import type { AgentCampaignChannel } from '../../lib/types/agent';
 import { colors, spacing, radius, touchTarget, type } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 const STEPS = [
   { title: 'NAME & CHANNEL', subtitle: 'What are you launching?' },
@@ -103,7 +104,7 @@ export default function CampaignCreateScreen() {
       return;
     }
 
-    router.back();
+    goBackOrFallback(router, '/agent/campaign-console');
   };
 
   const handleLaunch = async () => {
@@ -144,7 +145,7 @@ export default function CampaignCreateScreen() {
         });
       }
 
-      router.back();
+      router.replace('/agent/campaign-console');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Failed to create campaign');
     } finally {
@@ -212,7 +213,9 @@ export default function CampaignCreateScreen() {
                 accessibilityLabel={item.label}
                 disabled={isLoading}
               >
-                <Text style={[styles.optionText, channel === item.value && styles.optionTextSelected]}>
+                <Text
+                  style={[styles.optionText, channel === item.value && styles.optionTextSelected]}
+                >
                   {item.label}
                 </Text>
               </TouchableOpacity>
@@ -238,7 +241,9 @@ export default function CampaignCreateScreen() {
                 />
               </>
             )}
-            <Text style={[styles.label, channel === 'email' ? styles.fieldSpacer : null]}>MESSAGE BODY</Text>
+            <Text style={[styles.label, channel === 'email' ? styles.fieldSpacer : null]}>
+              MESSAGE BODY
+            </Text>
             <TextInput
               style={[styles.input, styles.inputMultiline]}
               value={variantABody}
@@ -420,7 +425,9 @@ export default function CampaignCreateScreen() {
           onPress={handleNext}
           disabled={!canAdvance() || isLoading}
           accessibilityRole="button"
-          accessibilityLabel={step < STEPS.length - 1 ? 'Go to next campaign step' : 'Launch campaign'}
+          accessibilityLabel={
+            step < STEPS.length - 1 ? 'Go to next campaign step' : 'Launch campaign'
+          }
           accessibilityState={{ disabled: !canAdvance() || isLoading, busy: isLoading }}
         >
           {isLoading ? (

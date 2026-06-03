@@ -38,7 +38,9 @@ describe('generate-signature contracts', () => {
   describe('normalizeClaudeJsonText', () => {
     it('strips code fences when present', () => {
       const fenced = '```json\n{"layout":"horizontal","blocks":[],"styles":{}}\n```';
-      expect(normalizeClaudeJsonText(fenced)).toBe('{"layout":"horizontal","blocks":[],"styles":{}}');
+      expect(normalizeClaudeJsonText(fenced)).toBe(
+        '{"layout":"horizontal","blocks":[],"styles":{}}'
+      );
     });
   });
 

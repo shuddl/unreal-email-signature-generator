@@ -88,7 +88,10 @@ describe('IntegrationStore — OAuth', () => {
   describe('completeOAuthFlow', () => {
     it('calls the oauth-callback edge function with the correct payload', async () => {
       mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
-      mockInvoke.mockResolvedValue({ data: { success: true, integrationId: 'int-hs-1' }, error: null });
+      mockInvoke.mockResolvedValue({
+        data: { success: true, integrationId: 'int-hs-1' },
+        error: null,
+      });
 
       // loadIntegrations is called after a successful OAuth — mock its chain.
       mockFrom.mockReturnValue({
@@ -106,7 +109,10 @@ describe('IntegrationStore — OAuth', () => {
 
     it('reloads integrations after a successful OAuth exchange', async () => {
       mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
-      mockInvoke.mockResolvedValue({ data: { success: true, integrationId: 'int-hs-1' }, error: null });
+      mockInvoke.mockResolvedValue({
+        data: { success: true, integrationId: 'int-hs-1' },
+        error: null,
+      });
 
       mockFrom.mockReturnValue({
         select: jest.fn().mockReturnValue({
@@ -194,9 +200,11 @@ describe('IntegrationStore — OAuth', () => {
       const before = useIntegrationStore.getState().integrations[0].lastSyncAt;
       expect(before).toBeNull();
 
-      await useIntegrationStore.getState().syncEvents('int-hs-1', [
-        { type: 'click' as const, signatureId: 'sig-2', timestamp: '2026-03-04T11:00:00Z' },
-      ]);
+      await useIntegrationStore
+        .getState()
+        .syncEvents('int-hs-1', [
+          { type: 'click' as const, signatureId: 'sig-2', timestamp: '2026-03-04T11:00:00Z' },
+        ]);
 
       const after = useIntegrationStore.getState().integrations[0].lastSyncAt;
       expect(after).not.toBeNull();
@@ -207,9 +215,11 @@ describe('IntegrationStore — OAuth', () => {
       seedIntegration();
       mockInvoke.mockResolvedValue({ data: null, error: { message: 'Timeout' } });
 
-      await useIntegrationStore.getState().syncEvents('int-hs-1', [
-        { type: 'open' as const, signatureId: 'sig-3', timestamp: '2026-03-04T12:00:00Z' },
-      ]);
+      await useIntegrationStore
+        .getState()
+        .syncEvents('int-hs-1', [
+          { type: 'open' as const, signatureId: 'sig-3', timestamp: '2026-03-04T12:00:00Z' },
+        ]);
 
       expect(useIntegrationStore.getState().error).toBe('Timeout');
     });
@@ -218,9 +228,11 @@ describe('IntegrationStore — OAuth', () => {
       seedIntegration();
       mockInvoke.mockResolvedValue({ data: { success: false, synced: 0 }, error: null });
 
-      await useIntegrationStore.getState().syncEvents('int-hs-1', [
-        { type: 'open' as const, signatureId: 'sig-4', timestamp: '2026-03-04T13:00:00Z' },
-      ]);
+      await useIntegrationStore
+        .getState()
+        .syncEvents('int-hs-1', [
+          { type: 'open' as const, signatureId: 'sig-4', timestamp: '2026-03-04T13:00:00Z' },
+        ]);
 
       // lastSyncAt unchanged — still null.
       expect(useIntegrationStore.getState().integrations[0].lastSyncAt).toBeNull();

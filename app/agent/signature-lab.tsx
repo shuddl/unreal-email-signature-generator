@@ -4,14 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useSignatureVariantsStore } from '../../lib/stores/signature-variants';
 import { useLinkTrackingStore } from '../../lib/stores/link-tracking';
-import {
-  Text,
-  ScreenHeader,
-  Card,
-  Stat,
-  Button,
-  Divider,
-} from '../../components/ui';
+import { Text, ScreenHeader, Card, Stat, Button, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -70,7 +63,12 @@ function VariantCard({
       {/* Tracking URL */}
       {trackingLink && (
         <View style={styles.trackingRow}>
-          <Text variant="mono" color={colors.fgSecondary} numberOfLines={1} style={styles.trackingUrl}>
+          <Text
+            variant="mono"
+            color={colors.fgSecondary}
+            numberOfLines={1}
+            style={styles.trackingUrl}
+          >
             {trackingLink}
           </Text>
         </View>
@@ -93,11 +91,7 @@ function VariantCard({
           />
         </View>
         <View style={styles.actionBtn}>
-          <Button
-            label="DELETE"
-            mode="destructive"
-            onPress={() => onDelete(item.id, item.name)}
-          />
+          <Button label="DELETE" mode="destructive" onPress={() => onDelete(item.id, item.name)} />
         </View>
       </View>
     </Card>
@@ -120,10 +114,16 @@ function RouteStatePanel({
   return (
     <View style={styles.routeState}>
       <View style={styles.routeStateBadge}>
-        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
       </View>
-      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
-      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
       <View style={styles.routeStateActionWrap}>
         <Button label={actionLabel} mode="primary" onPress={onAction} />
       </View>
@@ -155,7 +155,10 @@ export default function SignatureLabScreen() {
 
   const handleCopyLink = useCallback((slug: string | null) => {
     const link = buildTrackingLink(slug);
-    if (!link) { setNotice('No tracking link'); return; }
+    if (!link) {
+      setNotice('No tracking link');
+      return;
+    }
     Clipboard.setString(link);
     setNotice('COPIED');
     setTimeout(() => setNotice(null), 2000);
@@ -187,7 +190,7 @@ export default function SignatureLabScreen() {
   if (isLoading && variants.length === 0) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="LAB" showBack={true} />
+        <ScreenHeader title="LAB" showBack={true} fallbackHref="/agent" />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
         </View>
@@ -198,7 +201,7 @@ export default function SignatureLabScreen() {
   if (error && variants.length === 0) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="LAB" showBack={true} />
+        <ScreenHeader title="LAB" showBack={true} fallbackHref="/agent" />
         <RouteStatePanel
           eyebrow="Load issue"
           title="Signature Lab failed to load"
@@ -214,7 +217,7 @@ export default function SignatureLabScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="LAB" showBack={true} />
+      <ScreenHeader title="LAB" showBack={true} fallbackHref="/agent" />
       <FlatList
         data={variants}
         keyExtractor={(item) => item.id}
@@ -247,7 +250,9 @@ export default function SignatureLabScreen() {
       {/* Notice toast */}
       {notice && (
         <View style={styles.toast}>
-          <Text variant="caption" color={colors.bg}>{notice}</Text>
+          <Text variant="caption" color={colors.bg}>
+            {notice}
+          </Text>
         </View>
       )}
     </SafeAreaView>

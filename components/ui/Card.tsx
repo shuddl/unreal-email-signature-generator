@@ -8,8 +8,21 @@ interface Props extends ViewProps {
   onLongPress?: () => void;
 }
 
-export function Card({ padding = spacing.md, highlighted, style, children, onPress, onLongPress, ...props }: Props) {
-  const cardStyle = [styles.card, highlighted && styles.highlighted, { padding }, style] as ViewStyle[];
+export function Card({
+  padding = spacing.md,
+  highlighted,
+  style,
+  children,
+  onPress,
+  onLongPress,
+  ...props
+}: Props) {
+  const cardStyle = [
+    styles.card,
+    highlighted && styles.highlighted,
+    { padding },
+    style,
+  ] as ViewStyle[];
 
   if (onPress || onLongPress) {
     return (
