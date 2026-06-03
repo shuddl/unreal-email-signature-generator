@@ -178,6 +178,25 @@ async function upsertTrackedLinks(
   return error ?? null;
 }
 
+/**
+ * Removes tracked link rows for a signature whose short codes are no longer
+ * present (links the user deleted). Best-effort cleanup. An empty set removes
+ * all tracked links for the signature.
+ */
+async function deleteStaleTrackedLinks(
+  signatureId: string,
+  currentShortCodes: string[]
+): Promise<SupabaseErrorLike | null> {
+  const base = supabase.from('tracked_links').delete().eq('signature_id', signatureId);
+  const query =
+    currentShortCodes.length > 0
+      ? base.not('short_code', 'in', `(${currentShortCodes.join(',')})`)
+      : base;
+
+  const { error } = await query;
+  return error ?? null;
+}
+
 // ─── Store ──────────────────────────────────────────────────────────────────
 
 export const useSignatureStore = create<SignatureStore>((set, get) => ({
@@ -438,6 +457,12 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
       set({ error: trackedLinksError.message });
       return false;
     }
+
+    // Best-effort: remove tracked links whose URLs are no longer present.
+    await deleteStaleTrackedLinks(
+      id,
+      trackedLinks.map((link) => link.shortCode)
+    );
 
     applyLocalUpdate();
 

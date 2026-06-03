@@ -27,6 +27,17 @@ jest.mock('../../lib/stores/plan', () => ({
   },
 }));
 
+// A worker URL must be configured so signatures are tracked by default, which
+// the launch-critical journey requires (and the install guard enforces).
+jest.mock('../../lib/constants/config', () => ({
+  Config: {
+    supabase: { url: 'https://test.supabase.co', anonKey: 'test-anon' },
+    cloudflare: { workerUrl: 'https://t.test.workers.dev' },
+    revenueCat: { apiKey: 'test' },
+    cdn: { iconsBase: 'https://cdn.test/icons' },
+  },
+}));
+
 jest.mock('../../lib/supabase', () => {
   const mockSignatureRows: Record<string, unknown>[] = [];
   const mockAnalyticsEvents: Record<string, unknown>[] = [];
@@ -240,6 +251,11 @@ describe('critical path e2e harness: onboarding → signature → install → an
     const signatureId = await useSignatureStore.getState().createSignature('Critical Path Sig');
     expect(signatureId).toBeTruthy();
     expect(useSignatureStore.getState().signatures).toHaveLength(1);
+
+    // Tracking is on by default: the installed signature carries the open pixel.
+    const createdSig = useSignatureStore.getState().signatures.find((s) => s.id === signatureId);
+    expect(createdSig?.config.tracking?.enablePixel).toBe(true);
+    expect(createdSig?.html).toContain(`https://t.test.workers.dev/o/${signatureId}`);
 
     await useInstallStore.getState().copySignatureHTML(signatureId);
     expect(Clipboard.setStringAsync).toHaveBeenCalled();

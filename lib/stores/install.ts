@@ -35,6 +35,19 @@ export const useInstallStore = create<InstallStore>((set) => ({
       return;
     }
 
+    // Tracking is on by default: refuse to install a signature that should be
+    // tracked but has none configured (e.g. the worker URL was missing when it
+    // was saved). The user must configure the worker URL and re-save, or
+    // explicitly opt out of tracking for this signature.
+    if (sig.config && !sig.config.trackingOptOut && !sig.config.tracking) {
+      set({
+        isCopying: false,
+        copyError:
+          'Tracking is not configured for this signature. Set the Cloudflare worker URL and re-save it, or turn off tracking before installing.',
+      });
+      return;
+    }
+
     try {
       await Clipboard.setStringAsync(sig.html);
       set({ isCopying: false });

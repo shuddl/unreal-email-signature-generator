@@ -56,6 +56,68 @@ describe('Install store', () => {
       expect(useInstallStore.getState().copyError).toBeNull();
     });
 
+    it('blocks install when a non-opted-out signature has no tracking configured', async () => {
+      (useSignatureStore.getState as jest.Mock).mockReturnValue({
+        signatures: [
+          {
+            id: 'sig-1',
+            html: '<div>untracked</div>',
+            config: { layout: 'vertical', blocks: [], styles: {} },
+          },
+        ],
+      });
+
+      await useInstallStore.getState().copySignatureHTML('sig-1');
+
+      expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
+      expect(useInstallStore.getState().copyError).toMatch(/tracking/i);
+      expect(useInstallStore.getState().isCopying).toBe(false);
+    });
+
+    it('allows install when the signature carries tracking config', async () => {
+      (useSignatureStore.getState as jest.Mock).mockReturnValue({
+        signatures: [
+          {
+            id: 'sig-1',
+            html: '<div>tracked</div>',
+            config: {
+              layout: 'vertical',
+              blocks: [],
+              styles: {},
+              tracking: {
+                signatureId: 'sig-1',
+                workerBaseUrl: 'https://t.emailsiggy.com',
+                enablePixel: true,
+                enableLinkWrapping: true,
+              },
+            },
+          },
+        ],
+      });
+
+      await useInstallStore.getState().copySignatureHTML('sig-1');
+
+      expect(Clipboard.setStringAsync).toHaveBeenCalledWith('<div>tracked</div>');
+      expect(useInstallStore.getState().copyError).toBeNull();
+    });
+
+    it('allows install when tracking is explicitly opted out', async () => {
+      (useSignatureStore.getState as jest.Mock).mockReturnValue({
+        signatures: [
+          {
+            id: 'sig-1',
+            html: '<div>opted out</div>',
+            config: { layout: 'vertical', blocks: [], styles: {}, trackingOptOut: true },
+          },
+        ],
+      });
+
+      await useInstallStore.getState().copySignatureHTML('sig-1');
+
+      expect(Clipboard.setStringAsync).toHaveBeenCalledWith('<div>opted out</div>');
+      expect(useInstallStore.getState().copyError).toBeNull();
+    });
+
     it('should set error when signature not found', async () => {
       (useSignatureStore.getState as jest.Mock).mockReturnValue({
         signatures: [],
