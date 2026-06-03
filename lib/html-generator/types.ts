@@ -56,6 +56,11 @@ export interface SignatureConfig {
   blocks: SignatureBlock[];
   styles: GlobalStyles;
   tracking?: TrackingConfig;
+  /**
+   * When true, the user has explicitly opted out of tracking. ensureSignatureTracking
+   * will strip any tracking config and never re-inject the default pixel/link wrapping.
+   */
+  trackingOptOut?: boolean;
 }
 
 // ─── Output Types ───────────────────────────────────────────────────────────

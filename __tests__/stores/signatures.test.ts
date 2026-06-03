@@ -166,6 +166,17 @@ jest.mock('../../lib/stores/plan', () => ({
   },
 }));
 
+// ─── Mock Config (known worker URL for deterministic tracking) ──────────────
+
+jest.mock('../../lib/constants/config', () => ({
+  Config: {
+    supabase: { url: 'https://test.supabase.co', anonKey: 'test-anon' },
+    cloudflare: { workerUrl: 'https://t.test.workers.dev' },
+    revenueCat: { apiKey: 'test' },
+    cdn: { iconsBase: 'https://cdn.test/icons' },
+  },
+}));
+
 // ─── Import after mocks ────────────────────────────────────────────────────
 
 import { useSignatureStore } from '../../lib/stores/signatures';
@@ -269,6 +280,34 @@ describe('signature store', () => {
       expect(state.signatures[0].id).toBe(id);
       expect(state.signatures[0].name).toBe('Draft');
       expect(state.error).toBeNull();
+    });
+
+    it('enables tracking by default on create (open pixel + link wrapping)', async () => {
+      const id = await useSignatureStore.getState().createSignature('Tracked');
+
+      const sig = useSignatureStore.getState().signatures.find((s) => s.id === id);
+      expect(sig!.config.tracking).toEqual({
+        signatureId: id,
+        workerBaseUrl: 'https://t.test.workers.dev',
+        enablePixel: true,
+        enableLinkWrapping: true,
+      });
+    });
+
+    it('upserts tracked_links on create when the signature has tracked links', async () => {
+      const { generateSignatureHTML } = require('../../lib/html-generator');
+      (generateSignatureHTML as jest.Mock).mockReturnValueOnce({
+        html: '<div>with links</div>',
+        trackedLinks: [
+          { shortCode: 'aaaa1111', destinationUrl: 'https://example.com', label: 'Ex' },
+        ],
+      });
+
+      await useSignatureStore.getState().createSignature('With Links');
+
+      const { supabase } = require('../../lib/supabase');
+      const fromCalls = (supabase.from as jest.Mock).mock.calls.map((c: any[]) => c[0]);
+      expect(fromCalls).toContain('tracked_links');
     });
 
     it('falls back to a local draft when remote insert fails', async () => {
