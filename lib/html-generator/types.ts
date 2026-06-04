@@ -154,7 +154,12 @@ export interface CtaButtonBlockConfig {
 }
 
 export interface BannerBlockConfig {
+  /** The image src used in installed HTML — the worker `/b/:id` serve URL. */
   imageUrl: string;
+  /** The banner this block was assigned from (drives worker resolution). */
+  bannerId?: string;
+  /** The original static asset URL, retained for in-app preview only. */
+  sourceImageUrl?: string;
   linkUrl?: string;
   altText?: string;
   width?: number;

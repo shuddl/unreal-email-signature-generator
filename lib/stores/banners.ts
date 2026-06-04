@@ -11,6 +11,8 @@ import type {
   BannerCopyStyle,
 } from '../types/banner';
 import type { SignatureBlock } from '../html-generator/types';
+import { getBannerServeUrl } from '../html-generator/banner-url';
+import { Config } from '../constants/config';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -278,13 +280,21 @@ export const useBannerStore = create<BannerStore>((set, get) => ({
       const sig = sigStore.signatures.find((s) => s.id === signatureId);
       if (sig) {
         const blocks = sig.config.blocks.filter((b) => b.type !== 'banner');
+        // Route the installed banner through the worker /b/:id so every render
+        // logs an impression and resolves A/B + scheduled-campaign overrides
+        // without a signature reinstall. The static asset URL is kept for
+        // preview only. Falls back to the static asset if no worker is set.
+        const workerUrl = Config.cloudflare.workerUrl;
+        const serveUrl = workerUrl ? getBannerServeUrl(workerUrl, bannerId) : banner.imageUrl;
         const bannerBlock: SignatureBlock = {
           id: `banner-${bannerId}`,
           type: 'banner',
           enabled: true,
           order: blocks.length,
           config: {
-            imageUrl: banner.imageUrl,
+            bannerId,
+            imageUrl: serveUrl,
+            sourceImageUrl: banner.imageUrl,
             linkUrl: banner.linkUrl ?? undefined,
             altText: banner.altText ?? undefined,
           },
