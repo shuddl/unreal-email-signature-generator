@@ -126,7 +126,18 @@ export interface SocialBlockConfig {
 }
 
 export interface LogoBlockConfig {
+  /** The static logo image (also the MSO/Outlook fallback when animated). */
   imageUrl: string;
+  /** Animated GIF URL. When set (and animationMode !== 'static'), capable
+   *  clients get the GIF and Outlook gets the static fallback. */
+  animatedImageUrl?: string;
+  /** Explicit MSO/Outlook static image. Defaults to imageUrl. */
+  staticFallbackUrl?: string;
+  /** DB id of the AnimatedAsset this logo was generated from. */
+  assetId?: string;
+  /** 'animated' (default when animatedImageUrl set) or 'static' to force the
+   *  static image even when an animated asset exists. */
+  animationMode?: 'animated' | 'static';
   linkUrl?: string;
   width?: number;
   height?: number;
