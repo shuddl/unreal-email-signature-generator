@@ -5,6 +5,12 @@ import { render } from '@testing-library/react-native';
 import { BlockInspector } from '../../lib/components/editor/BlockInspector';
 import { colors as designColors } from '../../lib/constants/design';
 
+// LogoForm (rendered via BlockInspector) imports the animated-logo store, which
+// imports the Supabase client. Stub it so the client isn't constructed at import.
+jest.mock('../../lib/supabase', () => ({
+  supabase: { functions: { invoke: jest.fn() } },
+}));
+
 const mockStore = {
   isInspectorOpen: true,
   closeInspector: jest.fn(),
