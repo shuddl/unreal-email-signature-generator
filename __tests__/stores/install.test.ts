@@ -118,6 +118,33 @@ describe('Install store', () => {
       expect(useInstallStore.getState().copyError).toBeNull();
     });
 
+    it('blocks install when the HTML contains email-unsafe markup', async () => {
+      (useSignatureStore.getState as jest.Mock).mockReturnValue({
+        signatures: [
+          {
+            id: 'sig-1',
+            html: '<table></table><script>steal()</script>',
+            config: {
+              layout: 'vertical',
+              blocks: [],
+              styles: {},
+              tracking: {
+                signatureId: 'sig-1',
+                workerBaseUrl: 'https://t.emailsiggy.com',
+                enablePixel: true,
+                enableLinkWrapping: true,
+              },
+            },
+          },
+        ],
+      });
+
+      await useInstallStore.getState().copySignatureHTML('sig-1');
+
+      expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
+      expect(useInstallStore.getState().copyError).toMatch(/email-unsafe|script/i);
+    });
+
     it('should set error when signature not found', async () => {
       (useSignatureStore.getState as jest.Mock).mockReturnValue({
         signatures: [],

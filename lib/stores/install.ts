@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import * as Clipboard from 'expo-clipboard';
 import { useSignatureStore } from './signatures';
 import { supabase } from '../supabase';
+import { preflightEmailSafety } from '../html-generator/preflight';
 
 interface InstallStore {
   isCopying: boolean;
@@ -44,6 +45,17 @@ export const useInstallStore = create<InstallStore>((set) => ({
         isCopying: false,
         copyError:
           'Tracking is not configured for this signature. Set the Cloudflare worker URL and re-save it, or turn off tracking before installing.',
+      });
+      return;
+    }
+
+    // Email-safety preflight: refuse to install markup that email clients block
+    // or strip (scripts, iframes, forms, JS handlers, unsafe URLs).
+    const preflight = preflightEmailSafety(sig.html);
+    if (!preflight.ok) {
+      set({
+        isCopying: false,
+        copyError: `This signature contains email-unsafe markup and cannot be installed: ${preflight.violations[0]}`,
       });
       return;
     }
