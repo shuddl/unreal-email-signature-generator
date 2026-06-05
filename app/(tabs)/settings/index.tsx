@@ -1,10 +1,11 @@
 import { useState, useCallback, useEffect } from 'react';
-import { View, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { supabase } from '../../../lib/supabase';
 import { useAuthStore } from '../../../lib/stores/auth';
+import { useAccountStore } from '../../../lib/stores/account';
 import { ScreenHeader, Text, Button, Divider, StatusBanner, Card } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
 
@@ -214,9 +215,35 @@ export default function SettingsScreen() {
     void loadPreferences();
   }, [loadPreferences]);
 
+  const {
+    deleteAccount,
+    isDeleting: isDeletingAccount,
+    error: deleteAccountError,
+  } = useAccountStore();
+
   async function handleSignOut() {
     await supabase.auth.signOut();
   }
+
+  const handleDeleteAccount = useCallback(() => {
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your account and all of your signatures, banners, and analytics. This cannot be undone. Cancel any active subscription in the App Store first.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            const ok = await deleteAccount();
+            if (ok) {
+              router.replace('/(auth)/login');
+            }
+          },
+        },
+      ]
+    );
+  }, [deleteAccount, router]);
 
   const savePreferences = useCallback(
     async (nextPreferences: NotificationPreferences) => {
@@ -424,6 +451,33 @@ export default function SettingsScreen() {
             </Text>
             <View style={styles.signOutWrapper}>
               <Button mode="destructive" label="SIGN OUT" onPress={handleSignOut} fullWidth />
+            </View>
+          </Card>
+        </View>
+
+        <View style={styles.sectionWrap}>
+          <Text variant="caption" color={colors.coral}>
+            DELETE ACCOUNT
+          </Text>
+          <Card padding={spacing.lg} style={styles.accountCard}>
+            <Text variant="body" color={colors.fgSecondary} style={styles.accountBody}>
+              Permanently delete your account and all of your signatures, banners, and analytics.
+              This cannot be undone. Cancel any active subscription in the App Store first.
+            </Text>
+            {deleteAccountError ? (
+              <Text variant="caption" color={colors.coral} style={styles.accountBody}>
+                {deleteAccountError}
+              </Text>
+            ) : null}
+            <View style={styles.signOutWrapper}>
+              <Button
+                mode="destructive"
+                label={isDeletingAccount ? 'DELETING…' : 'DELETE ACCOUNT'}
+                onPress={handleDeleteAccount}
+                disabled={isDeletingAccount}
+                testID="settings-delete-account"
+                fullWidth
+              />
             </View>
           </Card>
         </View>
