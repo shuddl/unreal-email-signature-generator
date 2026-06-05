@@ -1,4 +1,8 @@
-# Edge Function Parity Matrix (2026-03-12)
+# Edge Function Parity Matrix (2026-06-05)
+
+> 2026-06-05 update: `animate-logo` and `delete-account` are now implemented
+> (code + contract tests). Both are pending first-deploy validation (their
+> Gemini/imagescript and service-role admin paths run only in Deno).
 
 ## Scope
 - Code truth: `supabase/functions/**/index.ts`
@@ -14,9 +18,11 @@
 | `agent-daily-brief` | Unreferenced (no app/cron callsite) | Service-role env | None |
 | `agent-orchestrator` | Unreferenced (no app/cron callsite) | Service-role env | None |
 | `analytics-summary` | App (`lib/stores/analytics.ts`) | User auth + service-role query | `analytics-summary-dedup.test.ts` |
+| `animate-logo` | App (`lib/stores/animated-logo.ts`) | User auth + R2 upload (Gemini) | `animate-logo-contracts.test.ts` |
 | `check-calendar-events` | App (`lib/stores/integrations.ts`) | User auth + service-role query | `check-calendar-events.test.ts` |
 | `compute-daily-agg` | Unreferenced (no app/cron callsite) | Service-role env | None |
 | `create-dynamic-block` | App (`lib/stores/dynamic-blocks.ts`) | User auth | `create-dynamic-block.test.ts` |
+| `delete-account` | App (`lib/stores/account.ts`) | User auth + service-role admin delete | `delete-account-contracts.test.ts` |
 | `enrich` | App (`lib/stores/enrichment.ts`) | User auth + service-role query | `enrich.test.ts` |
 | `enrich-contact` | App (`lib/stores/integrations.ts`) | User auth | `enrich-contact.test.ts` |
 | `evaluate-automations` | App (`lib/stores/automations.ts`) | User auth + service-role query | `evaluate-automations.test.ts` |
@@ -33,10 +39,10 @@
 | `weekly-digest` | Cron (`/functions/v1/weekly-digest`) | User auth for ad hoc calls + exact service-role or cron-secret bearer for batch | `weekly-digest.test.ts` |
 
 ### Inventory Totals
-- Implemented functions: `20`
-- Active runtime functions (app + cron): `17`
+- Implemented functions: `22`
+- Active runtime functions (app + cron): `19`
 - Implemented but currently unreferenced: `3` (`agent-daily-brief`, `agent-orchestrator`, `compute-daily-agg`)
-- Edge functions with direct edge tests: `17/20`
+- Edge functions with direct edge tests: `19/22`
 
 ## 2) README API Contract Parity (`README.md` 5.3)
 
@@ -49,7 +55,7 @@
 | `POST /functions/v1/enrich-profile` | No exact endpoint; nearest behavior in `enrich` | Partial / renamed |
 | `POST /functions/v1/enrich-company` | No exact endpoint; partial overlap with `enrich-contact` | Partial / renamed |
 | `GET /functions/v1/check-enrichment` | No implementation | Missing |
-| `POST /functions/v1/animate-logo` | No implementation | Missing |
+| `POST /functions/v1/animate-logo` | `animate-logo` | Exact |
 | `GET /functions/v1/analytics/summary` | `analytics-summary` | Exact |
 | `GET /functions/v1/analytics/timeseries` | No implementation | Missing |
 | `GET /functions/v1/analytics/breakdown` | No implementation | Missing |
@@ -70,9 +76,9 @@
 | `POST /functions/v1/send-test-email` | `send-test-email` | Exact |
 
 ### Contract Summary
-- Exact parity with README route names: `3/26`
+- Exact parity with README route names: `4/26`
 - Partial parity via renamed or split behavior: `8/26`
-- Missing against README claims: `15/26`
+- Missing against README claims: `14/26`
 
 ## 3) Function Secret and Env Requirements (Observed)
 
