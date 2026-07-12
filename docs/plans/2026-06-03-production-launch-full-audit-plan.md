@@ -361,8 +361,11 @@ Tasks:
 
 - Define required variables by environment: development, preview, production.
 - Move production build to EAS `environment: "production"`.
+- Keep `eas.json` profiles bound to named EAS environments instead of inline
+  shell-substituted public client values.
 - Configure EAS variables with correct visibility: public client values as plain/sensitive, server secrets only in Supabase/Cloudflare/EAS job secret contexts.
 - Verify Supabase secrets for every edge function.
+- Include `COMPUTE_DAILY_AGG_SECRET` for scheduled analytics aggregate recomputation.
 - Verify Cloudflare Worker secrets: `SUPABASE_SERVICE_KEY`, `UPLOAD_SECRET`.
 - Verify Resend production domain and from address.
 - Verify RevenueCat public iOS key and entitlement names.

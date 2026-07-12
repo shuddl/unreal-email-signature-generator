@@ -4,6 +4,7 @@
   },
   "build": {
     "development": {
+      "environment": "development",
       "developmentClient": true,
       "distribution": "internal",
       "ios": {
@@ -11,15 +12,11 @@
       }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal"
     },
     "production": {
-      "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "${EXPO_PUBLIC_SUPABASE_URL}",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "${EXPO_PUBLIC_SUPABASE_ANON_KEY}",
-        "EXPO_PUBLIC_REVENUECAT_API_KEY": "${EXPO_PUBLIC_REVENUECAT_API_KEY}",
-        "EXPO_PUBLIC_CLOUDFLARE_WORKER_URL": "${EXPO_PUBLIC_CLOUDFLARE_WORKER_URL}"
-      }
+      "environment": "production"
     }
   },
   "submit": {

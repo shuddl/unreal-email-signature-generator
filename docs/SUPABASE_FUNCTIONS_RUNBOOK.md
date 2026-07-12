@@ -39,6 +39,7 @@ Reference parity inventory: `docs/EDGE_FUNCTION_PARITY_MATRIX.md`.
 | `SUPABASE_ANON_KEY` | User-auth functions | Yes |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service/admin queries; `delete-account` (admin user delete) | Yes for functions that perform elevated DB ops |
 | `CRON_SECRET` | `weekly-digest`, `execute-campaigns` | Required for least-privilege scheduled invocation |
+| `COMPUTE_DAILY_AGG_SECRET` | `compute-daily-agg` | Required for scheduled aggregate recomputation; app-auth calls do not need it |
 | `ANTHROPIC_API_KEY` | `generate-signature`, `generate-analytics-insights`, `generate-banner-copy`, `agent-orchestrator` | Required for AI-assisted behavior |
 | `GEMINI_API_KEY` | `generate-banner`, `animate-logo` | Required for banner + animated-logo generation |
 | `RESEND_API_KEY` | `send-test-email`, `weekly-digest` | Required for outbound email; `weekly-digest` still creates in-app notifications when absent |
@@ -65,6 +66,8 @@ supabase secrets set \
   ANTHROPIC_API_KEY=<anthropic_key> \
   GEMINI_API_KEY=<gemini_key> \
   RESEND_API_KEY=<resend_key> \
+  CRON_SECRET=<cron_secret> \
+  COMPUTE_DAILY_AGG_SECRET=<analytics_cron_secret> \
   WORKER_BASE_URL=https://<worker_domain>.workers.dev \
   UPLOAD_SECRET=<shared_upload_secret> \
   HUBSPOT_CLIENT_ID=<hubspot_client_id> \
