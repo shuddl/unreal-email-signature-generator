@@ -358,7 +358,11 @@ export default function EditDynamicBlockScreen() {
         {error ? (
           <View style={styles.snackbar}>
             <Text style={styles.snackbarText}>{error}</Text>
-            <TouchableOpacity onPress={() => setError(null)}>
+            <TouchableOpacity
+              onPress={() => setError(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss error"
+            >
               <Text style={styles.snackbarDismiss}>Dismiss</Text>
             </TouchableOpacity>
           </View>
@@ -367,7 +371,11 @@ export default function EditDynamicBlockScreen() {
         {success ? (
           <View style={[styles.snackbar, styles.snackbarSuccess]}>
             <Text style={styles.snackbarText}>Saved successfully</Text>
-            <TouchableOpacity onPress={() => setSuccess(false)}>
+            <TouchableOpacity
+              onPress={() => setSuccess(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss success message"
+            >
               <Text style={styles.snackbarDismiss}>Dismiss</Text>
             </TouchableOpacity>
           </View>

@@ -15,8 +15,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "typecheck:workers": "npm --prefix workers run typecheck",
+    "typecheck:all": "npm run typecheck && npm run typecheck:workers",
     "test": "jest",
     "test:ci": "mkdir -p reports && jest --ci --runInBand --json --outputFile=reports/jest-results.json",
+    "verify": "npm run typecheck:all && npm run lint && npm test",
     "check:duplicate-artifacts": "bash scripts/check-no-duplicate-suffix.sh",
     "security:secrets": "node scripts/secret-scan.mjs"
   },
@@ -97,5 +100,6 @@
     "react-test-renderer": "19.1.0",
     "typescript": "~5.9.2"
   },
-  "private": true
+  "private": true,
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

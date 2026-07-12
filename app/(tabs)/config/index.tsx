@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card, Divider, ScreenHeader, Text } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
+import { Features } from '../../../lib/constants/features';
 
 type RouteItem = {
   title: string;
@@ -19,6 +20,8 @@ function RouteRow({
   return (
     <>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title}. ${subtitle}`}
         onPress={onPress}
         style={({ pressed }) => [styles.routeRow, pressed && styles.routeRowPressed]}
       >
@@ -52,6 +55,8 @@ function RouteGroup({
   routes: RouteItem[];
   onNavigate: (href: RouteItem['href']) => void;
 }) {
+  if (routes.length === 0) return null;
+
   return (
     <View style={styles.group}>
       <Text variant="caption" color={colors.coral}>
@@ -84,6 +89,47 @@ export default function ConfigScreen() {
     router.push(href);
   };
 
+  const workspaceRoutes: RouteItem[] = [
+    {
+      title: 'SETTINGS',
+      subtitle: 'Notifications, digests, and account-level preferences',
+      href: '/settings',
+    },
+    {
+      title: 'NOTIFICATIONS',
+      subtitle: 'Review alerts, digests, and recent delivery updates',
+      href: '/notifications',
+    },
+  ];
+
+  const sharedRoutes: RouteItem[] = [
+    {
+      title: 'ORGANIZATION',
+      subtitle: 'Team members, roles, brand kit, and deployment controls',
+      href: '/org',
+    },
+    {
+      title: 'INTEGRATIONS',
+      subtitle: 'CRM, Slack, and workflow connections',
+      href: '/integrations',
+    },
+  ];
+
+  const accountRoutes: RouteItem[] = [
+    {
+      title: 'PROFILE',
+      subtitle: 'Name, company, and signature identity details',
+      href: '/profile',
+    },
+    Features.paywall
+      ? {
+          title: 'UPGRADE',
+          subtitle: 'Plans, premium templates, and monetization controls',
+          href: '/paywall',
+        }
+      : null,
+  ].filter(Boolean) as RouteItem[];
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -107,18 +153,7 @@ export default function ConfigScreen() {
           eyebrow="WORKSPACE"
           title="Daily controls"
           body="Tune alerts, delivery preferences, and the operational surfaces you open most."
-          routes={[
-            {
-              title: 'SETTINGS',
-              subtitle: 'Notifications, digests, and account-level preferences',
-              href: '/settings',
-            },
-            {
-              title: 'NOTIFICATIONS',
-              subtitle: 'Review alerts, digests, and recent delivery updates',
-              href: '/notifications',
-            },
-          ]}
+          routes={workspaceRoutes}
           onNavigate={navigate}
         />
 
@@ -126,18 +161,7 @@ export default function ConfigScreen() {
           eyebrow="TEAM + BRAND"
           title="Shared systems"
           body="Manage organization-wide controls, brand enforcement, and external workspace integrations."
-          routes={[
-            {
-              title: 'ORGANIZATION',
-              subtitle: 'Team members, roles, brand kit, and deployment controls',
-              href: '/org',
-            },
-            {
-              title: 'INTEGRATIONS',
-              subtitle: 'CRM, Slack, and workflow connections',
-              href: '/integrations',
-            },
-          ]}
+          routes={sharedRoutes}
           onNavigate={navigate}
         />
 
@@ -145,18 +169,7 @@ export default function ConfigScreen() {
           eyebrow="ACCOUNT"
           title="Identity + plan"
           body="Update your profile data, then adjust access and billing when you are ready to scale."
-          routes={[
-            {
-              title: 'PROFILE',
-              subtitle: 'Name, company, and signature identity details',
-              href: '/profile',
-            },
-            {
-              title: 'UPGRADE',
-              subtitle: 'Plans, premium templates, and monetization controls',
-              href: '/paywall',
-            },
-          ]}
+          routes={accountRoutes}
           onNavigate={navigate}
         />
       </ScrollView>

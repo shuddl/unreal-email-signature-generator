@@ -319,31 +319,56 @@ export default function SignaturesScreen() {
             </View>
           ) : (
             <>
-              <Pressable onPress={handleSheetEdit} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetEdit}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Open editor"
+              >
                 <Text variant="title" color={colors.fg}>
                   Open editor
                 </Text>
               </Pressable>
               <Divider />
-              <Pressable onPress={handleSheetCopyHTML} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetCopyHTML}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Copy HTML"
+              >
                 <Text variant="title" color={colors.fg}>
                   Copy HTML
                 </Text>
               </Pressable>
               <Divider />
-              <Pressable onPress={handleSheetVersionHistory} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetVersionHistory}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Version history"
+              >
                 <Text variant="title" color={colors.fg}>
                   Version history
                 </Text>
               </Pressable>
               <Divider />
-              <Pressable onPress={handleSheetInstall} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetInstall}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Install"
+              >
                 <Text variant="title" color={colors.fg}>
                   Install
                 </Text>
               </Pressable>
               <Divider />
-              <Pressable onPress={handleSheetDelete} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetDelete}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Remove signature"
+              >
                 <Text variant="title" color={colors.coral}>
                   Remove
                 </Text>

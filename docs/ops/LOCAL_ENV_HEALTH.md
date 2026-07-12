@@ -5,6 +5,43 @@ This runbook keeps local build and validation workflows stable when disk pressur
 - `ENOSPC: no space left on device`
 - `npx expo config --type public` failures during App Store prep
 
+## Phase 0 Launch Audit Checkpoint (2026-07-12)
+
+Toolchain observed locally:
+
+- Node.js `v20.11.1`
+- npm `10.2.4`
+- Ruby `2.6.10p210`
+- CocoaPods `1.16.2`
+- Xcode `26.6` (`17F113`)
+
+Frontend visibility:
+
+- Expo web started from the healthy checkout and served successfully on `http://localhost:8083`.
+- Expo noted that `--non-interactive` is not supported and recommends `CI=1` for non-interactive startup.
+
+Required Phase 0 gates:
+
+- `npm run check:duplicate-artifacts`: passed.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed with one existing hook dependency warning in `app/setup/review.tsx`.
+- `npm run format:check`: passed.
+- `npm run test:ci`: passed, `220` suites / `1977` tests / `32` snapshots.
+- `npm run security:secrets`: passed.
+- `cd workers && npm run typecheck`: passed.
+- `npx expo-doctor`: passed `18/18` checks and warned that local Node.js is below the supported range.
+
+Native reproducibility gate:
+
+- `cd ios && pod install --no-repo-update --verbose`: passed. CocoaPods reported `98` dependencies from the Podfile and `105` total pods installed.
+- `xcodebuild -workspace ios/EmailSiggy.xcworkspace -scheme EmailSiggy -configuration Debug -destination 'platform=iOS Simulator,id=73F8E192-47D1-49D4-9C1B-EDE3D8370980' -derivedDataPath ios/build/XcodeDerivedData build`: passed with `BUILD SUCCEEDED`.
+
+Native warnings to track separately:
+
+- `pod install` prints React Native's deprecation notice for direct pod installs and recommends Expo's `npx expo run:ios` path.
+- Xcode emitted `DVTDeviceOperation` warnings for an empty build number while resolving simulator runtimes.
+- Third-party pods emitted script-phase, deployment-target, duplicate-library, and documentation/nullability warnings; none failed the simulator build.
+
 ## Quick Triage
 
 Run baseline checks:
@@ -61,4 +98,3 @@ If safe cache cleanup is insufficient:
 
 - Preferred free space target: `>= 15 GB`
 - Minimum practical target for immediate Expo validation: command success on `npx expo config --type public`
-

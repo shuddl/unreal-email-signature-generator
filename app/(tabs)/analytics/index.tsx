@@ -144,7 +144,13 @@ function AIInsightsSection() {
         <Text variant="caption" color={colors.fgSecondary} style={insightStyles.sectionLabel}>
           AI INSIGHTS
         </Text>
-        <Pressable onPress={handleGenerate} style={insightStyles.generateBtn}>
+        <Pressable
+          onPress={handleGenerate}
+          style={insightStyles.generateBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Generate AI insights"
+          accessibilityState={{ busy: isLoading }}
+        >
           <Text variant="caption" color={colors.coral}>
             {isLoading ? 'THINKING…' : 'GENERATE'}
           </Text>
@@ -223,6 +229,9 @@ function InsightCard({ insight, onPress }: { insight: InsightRecord; onPress: ()
         insight.isRead && insightStyles.cardRead,
       ]}
       testID={`insight-card-${insight.id}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${typeLabel} insight: ${insight.title}`}
+      accessibilityState={{ selected: insight.isRead }}
     >
       <View style={insightStyles.cardHeader}>
         <Text variant="caption" style={[insightStyles.typeLabel, { color: accentColor }]}>
@@ -502,7 +511,12 @@ export default function AnalyticsScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
-          <Pressable onPress={() => setSignatureFilter(null)}>
+          <Pressable
+            onPress={() => setSignatureFilter(null)}
+            accessibilityRole="tab"
+            accessibilityLabel="Filter to all signatures"
+            accessibilityState={{ selected: selectedSignatureId === null }}
+          >
             <Text
               variant="body"
               color={selectedSignatureId === null ? colors.fg : colors.fgSecondary}
@@ -515,7 +529,12 @@ export default function AnalyticsScreen() {
               <Text variant="body" color={colors.coral}>
                 {' · '}
               </Text>
-              <Pressable onPress={() => setSignatureFilter(sig.id)}>
+              <Pressable
+                onPress={() => setSignatureFilter(sig.id)}
+                accessibilityRole="tab"
+                accessibilityLabel={`Filter to ${sig.name}`}
+                accessibilityState={{ selected: selectedSignatureId === sig.id }}
+              >
                 <Text
                   variant="body"
                   color={selectedSignatureId === sig.id ? colors.fg : colors.fgSecondary}
@@ -536,7 +555,12 @@ export default function AnalyticsScreen() {
                   {' · '}
                 </Text>
               )}
-              <Pressable onPress={() => setDateRange(dr.value)}>
+              <Pressable
+                onPress={() => setDateRange(dr.value)}
+                accessibilityRole="tab"
+                accessibilityLabel={`Date range ${dr.label}`}
+                accessibilityState={{ selected: dateRange === dr.value }}
+              >
                 <Text
                   variant="body"
                   color={dateRange === dr.value ? colors.coral : colors.fgSecondary}

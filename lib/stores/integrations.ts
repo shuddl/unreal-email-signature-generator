@@ -11,34 +11,8 @@ import type {
 } from '../types/integration';
 import type { Json } from '../types/database';
 
-// ─── OAuth Config ────────────────────────────────────────────────────────────
-
-const OAUTH_REDIRECT_URI = 'emailsiggy://oauth-callback';
-
-const HUBSPOT_AUTH_URL =
-  'https://app.hubspot.com/oauth/authorize' +
-  '?client_id={{HUBSPOT_CLIENT_ID}}' +
-  '&scope=crm.objects.contacts.write%20crm.objects.contacts.read' +
-  `&redirect_uri=${encodeURIComponent(OAUTH_REDIRECT_URI)}` +
-  '&state=hubspot';
-
-const SALESFORCE_AUTH_URL =
-  'https://login.salesforce.com/services/oauth2/authorize' +
-  '?response_type=code' +
-  '&client_id={{SALESFORCE_CLIENT_ID}}' +
-  `&redirect_uri=${encodeURIComponent(OAUTH_REDIRECT_URI)}` +
-  '&scope=api' +
-  '&state=salesforce';
-
-const GOOGLE_CALENDAR_AUTH_URL =
-  'https://accounts.google.com/o/oauth2/v2/auth' +
-  '?client_id={{GOOGLE_CLIENT_ID}}' +
-  '&response_type=code' +
-  '&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcalendar.readonly' +
-  `&redirect_uri=${encodeURIComponent(OAUTH_REDIRECT_URI)}` +
-  '&access_type=offline' +
-  '&prompt=consent' +
-  '&state=google_calendar';
+import { buildAuthorizeUrl, type OAuthProvider } from '../integrations/oauth-urls';
+export { isProviderConfigured } from '../integrations/oauth-urls';
 
 // ─── Row Types ──────────────────────────────────────────────────────────────
 
@@ -99,15 +73,12 @@ interface IntegrationStore {
 
   // ── OAuth actions ────────────────────────────────────────────────────────
   /** Returns the authorization URL to open in the browser for the given provider. */
-  startOAuthFlow: (provider: 'hubspot' | 'salesforce' | 'google_calendar') => string;
+  startOAuthFlow: (provider: OAuthProvider) => string;
   /**
    * Exchanges the OAuth authorization code for tokens by calling the
    * oauth-callback edge function, then reloads integrations.
    */
-  completeOAuthFlow: (
-    provider: 'hubspot' | 'salesforce' | 'google_calendar',
-    code: string
-  ) => Promise<void>;
+  completeOAuthFlow: (provider: OAuthProvider, code: string) => Promise<void>;
   /**
    * Pushes CRM engagement events to the CRM via the sync-crm-events edge function.
    * One round-trip per call — batch events before calling when possible.
@@ -275,18 +246,13 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
 
   // ── OAuth Actions ──────────────────────────────────────────────────────────
 
-  startOAuthFlow: (provider: 'hubspot' | 'salesforce' | 'google_calendar'): string => {
-    // Assumption: client IDs are baked into the template strings above.
-    // In production these would come from a remote config fetch or build-time env.
-    if (provider === 'hubspot') return HUBSPOT_AUTH_URL;
-    if (provider === 'google_calendar') return GOOGLE_CALENDAR_AUTH_URL;
-    return SALESFORCE_AUTH_URL;
+  startOAuthFlow: (provider: OAuthProvider): string => {
+    // Throws OAuthConfigError if the client ID is missing — callers should
+    // check isProviderConfigured() first to render a not-configured state.
+    return buildAuthorizeUrl({ provider });
   },
 
-  completeOAuthFlow: async (
-    provider: 'hubspot' | 'salesforce' | 'google_calendar',
-    code: string
-  ) => {
+  completeOAuthFlow: async (provider: OAuthProvider, code: string) => {
     set({ error: null });
 
     const {

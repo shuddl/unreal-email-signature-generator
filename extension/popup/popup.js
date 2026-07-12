@@ -20,9 +20,9 @@
 
 /* global chrome */
 
-// TODO: Replace with values from your iOS app environment (same as background.js)
-const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+// Loaded by popup.html via <script src="../config.js"> before this file.
+const { SUPABASE_URL, SUPABASE_ANON_KEY } = self.EMAIL_SIGGY_CONFIG;
+const CONFIG_IS_PLACEHOLDER = self.EMAIL_SIGGY_CONFIG.isPlaceholder;
 
 // ---------------------------------------------------------------------------
 // DOM references
@@ -217,6 +217,14 @@ async function insertSignature(sig) {
 
 loginBtn.addEventListener('click', async () => {
   clearLoginError();
+
+  if (CONFIG_IS_PLACEHOLDER) {
+    showLoginError(
+      'Extension not configured — edit extension/config.js with your Supabase URL and anon key, then reload the extension.'
+    );
+    return;
+  }
+
   const email = emailInput.value.trim();
   const password = passwordInput.value;
 

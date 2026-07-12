@@ -1,3 +1,7 @@
+// Campaigns are gated behind a feature flag for v1; the test exercises the
+// gated screen so we enable the flag at module load (before requires).
+process.env.EXPO_PUBLIC_FEATURE_CAMPAIGNS = 'true';
+
 import React from 'react';
 import { ActivityIndicator } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
@@ -15,6 +19,7 @@ jest.mock('../../lib/stores/campaigns', () => ({
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
+  Redirect: () => null,
 }));
 
 jest.mock('react-native-safe-area-context', () => {

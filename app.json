@@ -17,7 +17,15 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.emailsiggy.app",
       "usesAppleSignIn": true,
-      "buildNumber": "1"
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDisplayName": "Email Siggy",
+        "LSApplicationQueriesSchemes": ["mailto", "https", "http"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -37,7 +45,8 @@
       "expo-secure-store",
       "expo-apple-authentication",
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./scripts/with-privacy-manifest.js"
     ],
     "experiments": {
       "typedRoutes": true

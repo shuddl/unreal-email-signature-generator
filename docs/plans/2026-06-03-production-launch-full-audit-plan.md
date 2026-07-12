@@ -545,7 +545,11 @@ Files:
 
 - `app/(tabs)/analytics/index.tsx`
 - `lib/stores/analytics.ts`
+- `lib/types/analytics.ts`
+- `docs/contracts/analytics-reconciliation.md`
 - `supabase/functions/analytics-summary/**`
+- `supabase/functions/compute-daily-agg/**`
+- `supabase/migrations/20260317000001_create_daily_signature_stats.sql`
 - `workers/src/routes/pixel.ts`
 - `workers/src/routes/click.ts`
 - `workers/src/routes/banner.ts`
@@ -557,8 +561,10 @@ Tasks:
 - Add timeseries endpoint/store/UI.
 - Add breakdown by signature, link, banner, campaign, email client, device, geo.
 - Add export endpoint with plan gating.
-- Reconcile raw events to dashboard totals.
-- Add deduplication semantics for opens/clicks.
+- Use `daily_signature_stats` as the dashboard read model; invoke `compute-daily-agg` before
+  dashboard reads and fall back to raw event rows only on aggregate-read failure.
+- Keep deduplication semantics for opens/clicks aligned with
+  `docs/contracts/analytics-reconciliation.md`.
 - Add privacy-aware recipient hashing and retention policy.
 
 Acceptance:
@@ -1062,4 +1068,3 @@ Start with Phase 0 only:
 3. Fix native iOS pod/build reproducibility.
 4. Run the full verification suite.
 5. Only then implement Phase 1 tracking, banner worker routing, and animated signatures.
-

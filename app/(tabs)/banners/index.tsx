@@ -124,12 +124,19 @@ function AICopySheet({ banner, onStatus, onClose }: CopySheetProps) {
         onPress={onClose}
         activeOpacity={1}
         testID="sheet-backdrop"
+        accessibilityRole="button"
+        accessibilityLabel="Close sheet"
       />
       <View style={styles.sheet}>
         {/* Header */}
         <View style={styles.sheetHeader}>
           <Text variant="title">AI Banner Copy</Text>
-          <Pressable onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Pressable
+            onPress={onClose}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel"
+          >
             <Text variant="caption" color={colors.fgSecondary}>
               Cancel
             </Text>
@@ -181,6 +188,9 @@ function AICopySheet({ banner, onStatus, onClose }: CopySheetProps) {
                 onPress={() => setSelectedStyle(s.value)}
                 style={[styles.styleChip, selectedStyle === s.value && styles.styleChipSelected]}
                 testID={`style-chip-${s.value}`}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: selectedStyle === s.value }}
+                accessibilityLabel={`${s.label} copy style`}
               >
                 <Text
                   variant="caption"
@@ -220,6 +230,9 @@ function AICopySheet({ banner, onStatus, onClose }: CopySheetProps) {
                   key={idx}
                   onPress={() => setSelectedVariantIdx(idx)}
                   testID={`variant-card-${idx}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: selectedVariantIdx === idx }}
+                  accessibilityLabel={`Variant ${idx + 1}: ${v.headline}`}
                 >
                   <Card
                     highlighted={selectedVariantIdx === idx}

@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../lib/stores/auth';
 import { useAccountStore } from '../../../lib/stores/account';
 import { ScreenHeader, Text, Button, Divider, StatusBanner, Card } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
+import { Features } from '../../../lib/constants/features';
 
 const appVersion = Constants.expoConfig?.version ?? '—';
 
@@ -141,6 +142,8 @@ function SurfaceRow({
     <>
       {onPress ? (
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${title}. ${subtitle ?? 'Open surface'}`}
           onPress={onPress}
           style={({ pressed }) => [pressed ? styles.surfaceRowPressed : null]}
         >
@@ -412,18 +415,22 @@ export default function SettingsScreen() {
             WORKSPACE SURFACES
           </Text>
           <Card padding={0} style={styles.sectionCard}>
-            <SurfaceRow
-              title="ORGANIZATION"
-              subtitle="Team management, member roles, and brand kit controls"
-              onPress={() => router.push('/org')}
-              isLast={false}
-            />
-            <SurfaceRow
-              title="INTEGRATIONS"
-              subtitle="Connect CRM, Slack, and automation workflows"
-              onPress={() => router.push('/integrations')}
-              isLast={false}
-            />
+            {Features.organizations ? (
+              <SurfaceRow
+                title="ORGANIZATION"
+                subtitle="Team management, member roles, and brand kit controls"
+                onPress={() => router.push('/org')}
+                isLast={false}
+              />
+            ) : null}
+            {Features.crmIntegrations || Features.calendarIntegration ? (
+              <SurfaceRow
+                title="INTEGRATIONS"
+                subtitle="Connect CRM, Slack, and automation workflows"
+                onPress={() => router.push('/integrations')}
+                isLast={false}
+              />
+            ) : null}
             <SurfaceRow
               title="PROFILE"
               subtitle="Edit your name, company, and contact details"

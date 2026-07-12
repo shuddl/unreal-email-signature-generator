@@ -293,7 +293,12 @@ export default function BannerDetailScreen() {
 
         {/* Snackbar substitute — inline feedback */}
         {snackbar && (
-          <Pressable onPress={() => setSnackbar(null)} style={styles.snackbar}>
+          <Pressable
+            onPress={() => setSnackbar(null)}
+            style={styles.snackbar}
+            accessibilityRole="button"
+            accessibilityLabel={`${snackbar}. Tap to dismiss`}
+          >
             <Text variant="caption" color={colors.bg}>
               {snackbar.toUpperCase()}
             </Text>

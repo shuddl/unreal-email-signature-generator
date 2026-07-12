@@ -1,5 +1,14 @@
-import { useIntegrationStore } from '../../lib/stores/integrations';
-import { supabase } from '../../lib/supabase';
+// Real client IDs are required because the OAuth URL builder now refuses
+// to construct a URL with an empty client_id. lib/constants/config.ts
+// captures process.env at module load, so the values must be set before
+// require() runs the chain.
+process.env.EXPO_PUBLIC_HUBSPOT_CLIENT_ID = 'test-hubspot-client-id';
+process.env.EXPO_PUBLIC_SALESFORCE_CLIENT_ID = 'test-salesforce-client-id';
+process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = 'test-google-client-id';
+
+const { useIntegrationStore } =
+  require('../../lib/stores/integrations') as typeof import('../../lib/stores/integrations');
+const { supabase } = require('../../lib/supabase') as typeof import('../../lib/supabase');
 import type { CrmConfig, OAuthTokens } from '../../lib/types/integration';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
@@ -299,7 +308,11 @@ describe('IntegrationStore — Calendar', () => {
       expect(url).toContain('accounts.google.com/o/oauth2/v2/auth');
       expect(url).toContain('calendar.readonly');
       expect(url).toContain(encodeURIComponent('emailsiggy://oauth-callback'));
-      expect(url).toContain('state=google_calendar');
+      // CSRF state is now a random token, not a literal provider name —
+      // assert presence and minimum length instead of an exact value.
+      const state = new URL(url).searchParams.get('state');
+      expect(state).toBeTruthy();
+      expect((state ?? '').length).toBeGreaterThanOrEqual(16);
       expect(url).toContain('access_type=offline');
     });
   });

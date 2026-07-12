@@ -11,9 +11,17 @@ interface Props {
 }
 
 export function ListItem({ title, subtitle, onPress, rightText, showArrow = true }: Props) {
+  // Compose a VoiceOver-friendly label from the title and subtitle so
+  // every list row announces itself without needing per-call config.
+  const a11yLabel = subtitle ? `${title}. ${subtitle}` : title;
   return (
     <>
-      <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={a11yLabel}
+      >
         <View style={styles.content}>
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}

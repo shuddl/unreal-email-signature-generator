@@ -44,6 +44,7 @@ jest.mock('../../lib/supabase', () => {
   let authSession: { access_token: string } | null = { access_token: 'session-token' };
   let authUser: { id: string } | null = { id: 'user_123' };
   const invokeErrorByFunction: Record<string, { message: string } | null> = {};
+  const tableErrorByName: Record<string, { message: string } | null> = {};
 
   const buildSummary = (events: Record<string, unknown>[]) => {
     const opens = events.filter((e) => e.event_type === 'open');
@@ -66,9 +67,106 @@ jest.mock('../../lib/supabase', () => {
     };
   };
 
+  const buildDailyRows = (events: Record<string, unknown>[], signatureId?: string | null) => {
+    if (events.length === 0) return [];
+
+    const summary = buildSummary(events);
+    const day = new Date().toISOString().slice(0, 10);
+    return [
+      {
+        day,
+        signature_id: signatureId ?? String(events[0].signature_id),
+        user_id: 'user_123',
+        org_id: null,
+        opens: summary.totals.opens,
+        unique_opens: summary.totals.uniqueOpens,
+        clicks: summary.totals.clicks,
+        unique_clicks: summary.totals.uniqueClicks,
+        banner_impressions: 0,
+        dynamic_impressions: 0,
+        top_links: summary.topLinks,
+        device_breakdown: summary.deviceBreakdown,
+        email_client_breakdown: summary.emailClientBreakdown,
+        geo_breakdown: summary.geoBreakdown,
+        banner_performance: [],
+        raw_event_count: events.length,
+        recomputed_at: new Date().toISOString(),
+      },
+    ];
+  };
+
+  const createAnalyticsBuilder = (
+    table: string,
+    resolveRows: (signatureId: string | null) => Record<string, unknown>[]
+  ) => {
+    type MockAnalyticsQueryResult = {
+      data: Record<string, unknown>[] | null;
+      error: { message: string } | null;
+    };
+    type MockAnalyticsBuilder = {
+      select: jest.Mock<MockAnalyticsBuilder, []>;
+      gte: jest.Mock<MockAnalyticsBuilder, [string, string]>;
+      lte: jest.Mock<MockAnalyticsBuilder, [string, string]>;
+      lt: jest.Mock<MockAnalyticsBuilder, [string, string]>;
+      order: jest.Mock<MockAnalyticsBuilder, [string, { ascending: boolean }]>;
+      limit: jest.Mock<MockAnalyticsBuilder, [number]>;
+      eq: jest.Mock<MockAnalyticsBuilder, [string, string]>;
+      then: Promise<MockAnalyticsQueryResult>['then'];
+      catch: Promise<MockAnalyticsQueryResult>['catch'];
+    };
+
+    let signatureId: string | null = null;
+    const builder = {} as MockAnalyticsBuilder;
+    builder.select = jest.fn(() => builder);
+    builder.gte = jest.fn((_column: string, _value: string) => builder);
+    builder.lte = jest.fn((_column: string, _value: string) => builder);
+    builder.lt = jest.fn((_column: string, _value: string) => builder);
+    builder.order = jest.fn((_column: string, _options: { ascending: boolean }) => builder);
+    builder.limit = jest.fn((_limit: number) => builder);
+    builder.eq = jest.fn((column: string, value: string) => {
+      if (column === 'signature_id') signatureId = value;
+      return builder;
+    });
+    builder.then = (onFulfilled, onRejected) => {
+      const tableError = tableErrorByName[table] ?? null;
+      return Promise.resolve({
+        data: tableError ? null : resolveRows(signatureId),
+        error: tableError,
+      }).then(onFulfilled, onRejected);
+    };
+    builder.catch = (onRejected) =>
+      Promise.resolve({
+        data: resolveRows(signatureId),
+        error: tableErrorByName[table] ?? null,
+      }).catch(onRejected);
+
+    return builder;
+  };
+
   return {
     supabase: {
       from: jest.fn((table: string) => {
+        if (table === 'daily_signature_stats') {
+          return createAnalyticsBuilder(table, (signatureId) => {
+            const events = signatureId
+              ? mockAnalyticsEvents.filter((e) => e.signature_id === signatureId)
+              : mockAnalyticsEvents;
+            return buildDailyRows(events, signatureId);
+          });
+        }
+
+        if (
+          table === 'analytics_events' ||
+          table === 'signature_analytics_events' ||
+          table === 'signature_events'
+        ) {
+          return createAnalyticsBuilder(table, (signatureId) =>
+            signatureId
+              ? mockAnalyticsEvents.filter((e) => e.signature_id === signatureId)
+              : [...mockAnalyticsEvents]
+          );
+        }
+
         if (table === 'signature_versions') {
           return {
             insert: jest.fn().mockResolvedValue({ error: null }),
@@ -144,7 +242,7 @@ jest.mock('../../lib/supabase', () => {
         })),
       },
       functions: {
-        invoke: jest.fn().mockImplementation((name: string, payload?: { body?: unknown }) => {
+        invoke: jest.fn().mockImplementation((name: string, _payload?: { body?: unknown }) => {
           const invokeError = invokeErrorByFunction[name];
           if (invokeError) {
             return Promise.resolve({ data: null, error: invokeError });
@@ -154,13 +252,11 @@ jest.mock('../../lib/supabase', () => {
             return Promise.resolve({ data: { success: true }, error: null });
           }
 
-          if (name === 'analytics-summary') {
-            const requestBody = (payload?.body ?? {}) as { signatureId?: string | null };
-            const signatureId = requestBody.signatureId;
-            const events = signatureId
-              ? mockAnalyticsEvents.filter((e) => e.signature_id === signatureId)
-              : mockAnalyticsEvents;
-            return Promise.resolve({ data: buildSummary(events), error: null });
+          if (name === 'compute-daily-agg') {
+            return Promise.resolve({
+              data: { ok: true, aggregate_rows_upserted: mockAnalyticsEvents.length },
+              error: null,
+            });
           }
 
           return Promise.resolve({ data: {}, error: null });
@@ -182,6 +278,14 @@ jest.mock('../../lib/supabase', () => {
           invokeErrorByFunction[name] = null;
         });
       },
+      setTableError: (name: string, message: string | null) => {
+        tableErrorByName[name] = message ? { message } : null;
+      },
+      clearTableErrors: () => {
+        Object.keys(tableErrorByName).forEach((name) => {
+          tableErrorByName[name] = null;
+        });
+      },
     },
   };
 });
@@ -198,6 +302,7 @@ describe('critical path e2e harness: onboarding → signature → install → an
     __mock.mockSignatureRows.length = 0;
     __mock.setSession({ access_token: 'session-token' });
     __mock.clearInvokeErrors();
+    __mock.clearTableErrors();
 
     useSignatureStore.setState({
       signatures: [],
@@ -297,7 +402,10 @@ describe('critical path e2e harness: onboarding → signature → install → an
     expect(summary).not.toBeNull();
     expect(summary!.totals.opens).toBe(1);
     expect(summary!.totals.clicks).toBe(1);
-    expect(summary!.dailySeries[0]).toMatchObject({ opens: 1, clicks: 1 });
+    expect(summary!.dailySeries.find((day) => day.opens === 1 && day.clicks === 1)).toMatchObject({
+      opens: 1,
+      clicks: 1,
+    });
   });
 
   it('reports auth failure deterministically for install and analytics', async () => {
@@ -327,7 +435,11 @@ describe('critical path e2e harness: onboarding → signature → install → an
 
     const { __mock } = require('../../lib/supabase');
     __mock.setInvokeError('send-test-email', 'Gateway timeout');
-    __mock.setInvokeError('analytics-summary', 'Analytics backend unavailable');
+    __mock.setInvokeError('compute-daily-agg', 'Analytics backend unavailable');
+    __mock.setTableError('daily_signature_stats', 'Analytics backend unavailable');
+    __mock.setTableError('analytics_events', 'Raw analytics unavailable');
+    __mock.setTableError('signature_analytics_events', 'Raw analytics unavailable');
+    __mock.setTableError('signature_events', 'Raw analytics unavailable');
 
     await useInstallStore.getState().sendTestEmail(signatureId);
     const installState = useInstallStore.getState();
@@ -338,7 +450,8 @@ describe('critical path e2e harness: onboarding → signature → install → an
     await useAnalyticsStore.getState().loadSummary();
 
     const analyticsState = useAnalyticsStore.getState();
-    expect(analyticsState.error).toBe('Analytics backend unavailable');
+    expect(analyticsState.error).toContain('Analytics backend unavailable');
+    expect(analyticsState.error).toContain('Raw analytics unavailable');
     expect(analyticsState.isLoading).toBe(false);
     expect(analyticsState.summary).toBeNull();
   });

@@ -1,8 +1,13 @@
-# Edge Function Parity Matrix (2026-06-05)
+# Edge Function Parity Matrix (2026-07-12)
 
 > 2026-06-05 update: `animate-logo` and `delete-account` are now implemented
 > (code + contract tests). Both are pending first-deploy validation (their
 > Gemini/imagescript and service-role admin paths run only in Deno).
+>
+> 2026-07-12 update: dashboard reconciliation now flows through
+> `compute-daily-agg` -> `daily_signature_stats`, with raw-event fallback in
+> `lib/stores/analytics.ts`. `analytics-summary` remains as a legacy direct
+> endpoint but is no longer the dashboard total source.
 
 ## Scope
 - Code truth: `supabase/functions/**/index.ts`
@@ -17,10 +22,10 @@
 | --- | --- | --- | --- |
 | `agent-daily-brief` | Unreferenced (no app/cron callsite) | Service-role env | None |
 | `agent-orchestrator` | Unreferenced (no app/cron callsite) | Service-role env | None |
-| `analytics-summary` | App (`lib/stores/analytics.ts`) | User auth + service-role query | `analytics-summary-dedup.test.ts` |
+| `analytics-summary` | Legacy direct endpoint (no current app callsite) | User auth + service-role query | `analytics-summary-dedup.test.ts`, `analytics-summary-contracts.test.ts` |
 | `animate-logo` | App (`lib/stores/animated-logo.ts`) | User auth + R2 upload (Gemini) | `animate-logo-contracts.test.ts` |
 | `check-calendar-events` | App (`lib/stores/integrations.ts`) | User auth + service-role query | `check-calendar-events.test.ts` |
-| `compute-daily-agg` | Unreferenced (no app/cron callsite) | Service-role env | None |
+| `compute-daily-agg` | App (`lib/stores/analytics.ts`), cron-ready | User-auth scoped app call or `COMPUTE_DAILY_AGG_SECRET` cron call + service-role write | `compute-daily-agg-contract.test.ts` |
 | `create-dynamic-block` | App (`lib/stores/dynamic-blocks.ts`) | User auth | `create-dynamic-block.test.ts` |
 | `delete-account` | App (`lib/stores/account.ts`) | User auth + service-role admin delete | `delete-account-contracts.test.ts` |
 | `enrich` | App (`lib/stores/enrichment.ts`) | User auth + service-role query | `enrich.test.ts` |
@@ -41,8 +46,8 @@
 ### Inventory Totals
 - Implemented functions: `22`
 - Active runtime functions (app + cron): `19`
-- Implemented but currently unreferenced: `3` (`agent-daily-brief`, `agent-orchestrator`, `compute-daily-agg`)
-- Edge functions with direct edge tests: `19/22`
+- Implemented but currently unreferenced: `3` (`agent-daily-brief`, `agent-orchestrator`, `analytics-summary`)
+- Edge functions with direct edge tests: `20/22`
 
 ## 2) README API Contract Parity (`README.md` 5.3)
 
@@ -56,7 +61,7 @@
 | `POST /functions/v1/enrich-company` | No exact endpoint; partial overlap with `enrich-contact` | Partial / renamed |
 | `GET /functions/v1/check-enrichment` | No implementation | Missing |
 | `POST /functions/v1/animate-logo` | `animate-logo` | Exact |
-| `GET /functions/v1/analytics/summary` | `analytics-summary` | Exact |
+| `GET /functions/v1/analytics/summary` | `analytics-summary` legacy endpoint; dashboard totals now use `compute-daily-agg` + `daily_signature_stats` | Exact / legacy |
 | `GET /functions/v1/analytics/timeseries` | No implementation | Missing |
 | `GET /functions/v1/analytics/breakdown` | No implementation | Missing |
 | `GET /functions/v1/analytics/team` | No implementation | Missing |
@@ -82,7 +87,7 @@
 
 ## 3) Function Secret and Env Requirements (Observed)
 
-`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET`, `RESEND_API_KEY`, `SALESFORCE_CLIENT_ID`, `SALESFORCE_CLIENT_SECRET`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`, `UPLOAD_SECRET`, `WORKER_BASE_URL`
+`ANTHROPIC_API_KEY`, `COMPUTE_DAILY_AGG_SECRET`, `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET`, `RESEND_API_KEY`, `SALESFORCE_CLIENT_ID`, `SALESFORCE_CLIENT_SECRET`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`, `UPLOAD_SECRET`, `WORKER_BASE_URL`
 
 ## 4) DRA-159 Contract Standardization Status (2026-03-12)
 
@@ -94,7 +99,7 @@
   - `workers/src/routes/qr.ts`
   - `workers/src/routes/signature-link.ts`
 - Active edge functions now use auth-safe JSON envelopes with stable codes and explicit request validation on entry:
-  - `create-dynamic-block`, `enrich`, `evaluate-automations`, `execute-campaigns`, `generate-analytics-insights`, `generate-banner`, `generate-banner-copy`, `generate-signature`, `oauth-callback`, `resolve-ab-winner`, `sync-crm-events`, `test-integration`, `weekly-digest`.
+  - `compute-daily-agg`, `create-dynamic-block`, `enrich`, `evaluate-automations`, `execute-campaigns`, `generate-analytics-insights`, `generate-banner`, `generate-banner-copy`, `generate-signature`, `oauth-callback`, `resolve-ab-winner`, `sync-crm-events`, `test-integration`, `weekly-digest`.
 - Verification evidence for this pass is green:
   - `npm run typecheck` (app)
   - `npm run typecheck` (worker)
@@ -109,7 +114,7 @@
    - Option A: implement endpoint aliases for README route names.
    - Option B: keep current function names and update all docs/contracts to match code.
 2. DRA-144: reconcile README 5.3 endpoint table to canonical names and mark deferred endpoints explicitly.
-3. DRA-142: active runtime edge-function surface now has direct contract coverage (`17/17` active functions).
-   - Remaining untested functions are currently unreferenced: `agent-daily-brief`, `agent-orchestrator`, `compute-daily-agg`.
-4. DRA-159 follow-up: either normalize unreferenced functions (`agent-orchestrator`, `agent-daily-brief`, `compute-daily-agg`) to the same envelope or formally deprecate/remove them.
+3. DRA-142: active runtime edge-function surface now has direct contract coverage (`19/19` active functions).
+   - Remaining untested functions are currently unreferenced: `agent-daily-brief`, `agent-orchestrator`.
+4. DRA-159 follow-up: either normalize unreferenced functions (`agent-orchestrator`, `agent-daily-brief`) to the same envelope or formally deprecate/remove them.
 5. DRA-146 security hardening can treat active runtime auth/error envelope standardization as complete, then focus on remaining secret/rotation and operational controls.
