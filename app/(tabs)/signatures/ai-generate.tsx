@@ -4,13 +4,7 @@
 // If modal presentation is preferred in future, add presentation: 'modal' to the route config.
 
 import { useState, useCallback } from 'react';
-import {
-  View,
-  ScrollView,
-  TextInput,
-  StyleSheet,
-  ActivityIndicator,
-} from 'react-native';
+import { View, ScrollView, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAiSignatureGeneratorStore } from '../../../lib/stores/ai-signature-generator';
@@ -72,7 +66,7 @@ export default function AiGenerateScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title="AI GENERATE" showBack />
+      <ScreenHeader title="AI GENERATE" showBack fallbackHref="/(tabs)/signatures" />
 
       <ScrollView
         style={styles.scroll}
@@ -266,7 +260,12 @@ function BlockSummary({ block }: { block: { type: string; config: Record<string,
   if (blockType === 'identity') {
     summary = typeof config.fullName === 'string' ? config.fullName : '';
   } else if (blockType === 'contact') {
-    summary = typeof config.email === 'string' ? config.email : typeof config.phone === 'string' ? config.phone : '';
+    summary =
+      typeof config.email === 'string'
+        ? config.email
+        : typeof config.phone === 'string'
+          ? config.phone
+          : '';
   } else if (blockType === 'cta_button') {
     summary = typeof config.text === 'string' ? config.text : '';
   } else if (blockType === 'social') {
@@ -281,7 +280,8 @@ function BlockSummary({ block }: { block: { type: string; config: Record<string,
 
   return (
     <Text variant="caption" color={colors.fgSecondary} style={blockSummaryStyle}>
-      {' — '}{summary}
+      {' — '}
+      {summary}
     </Text>
   );
 }

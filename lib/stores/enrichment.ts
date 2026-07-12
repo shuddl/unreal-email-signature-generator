@@ -102,7 +102,8 @@ export const useEnrichmentStore = create<EnrichmentStore>((set) => ({
           error: 'Unexpected response format',
           result: buildFallbackEnrichmentResult(
             email,
-            typeof (data as { company?: { website?: string } } | null)?.company?.website === 'string'
+            typeof (data as { company?: { website?: string } } | null)?.company?.website ===
+              'string'
               ? (data as { company: { website: string } }).company.website
               : undefined
           ),

@@ -89,7 +89,7 @@ describe('AutomationStore', () => {
       expect(useAutomationStore.getState().rules).toHaveLength(1);
     });
 
-    it('throws on create failure', async () => {
+    it('sets error and resolves null on create failure', async () => {
       mockFrom.mockReturnValue({
         insert: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnValue({
@@ -102,7 +102,8 @@ describe('AutomationStore', () => {
 
       await expect(
         useAutomationStore.getState().createRule({ ruleType: 'stale_alert' })
-      ).rejects.toThrow('Insert failed');
+      ).resolves.toBeNull();
+      expect(useAutomationStore.getState().error).toBe('Insert failed');
     });
 
     it('stamps the authenticated user id on insert so automation_rules RLS permits the row', async () => {

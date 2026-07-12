@@ -100,7 +100,9 @@ describe('ProfileScreen', () => {
   it('renders profile fields after loading succeeds', async () => {
     const screen = render(<ProfileScreen />);
 
-    await waitFor(() => expect(screen.getAllByDisplayValue('Email Siggy').length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByDisplayValue('Email Siggy').length).toBeGreaterThan(0)
+    );
     expect(screen.getByDisplayValue('founder@emailsiggy.app')).toBeTruthy();
     expect(screen.getByText('SAVE CHANGES')).toBeTruthy();
   });

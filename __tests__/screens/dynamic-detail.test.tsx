@@ -3,6 +3,8 @@ import { render, fireEvent } from '@testing-library/react-native';
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn();
 const mockLoadSignatures = jest.fn();
 
 jest.mock('../../lib/supabase', () => ({
@@ -50,7 +52,12 @@ jest.mock('../../lib/stores/signatures', () => {
 });
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, push: mockPush }),
+  useRouter: () => ({
+    back: mockBack,
+    push: mockPush,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+  }),
   useLocalSearchParams: () => ({ id: 'db-1' }),
 }));
 
@@ -71,6 +78,7 @@ const DynamicDetailScreen = require('../../app/dynamic/[id]').default;
 describe('Dynamic Block Detail Screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCanGoBack.mockReturnValue(false);
     const { useSignatureStore } = require('../../lib/stores/signatures');
     useSignatureStore.setState({
       signatures: [{ id: 'sig-1', name: 'Work Sig' }],
@@ -115,7 +123,8 @@ describe('Dynamic Block Detail Screen', () => {
 
     fireEvent.press(getByText('BACK TO BLOCKS'));
 
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/dynamic');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('shows an actionable empty assign state when no signatures exist', () => {
@@ -145,5 +154,14 @@ describe('Dynamic Block Detail Screen', () => {
     fireEvent.press(getByText('OPEN SIGNATURE SETUP'));
 
     expect(mockPush).toHaveBeenCalledWith('/setup');
+  });
+
+  it('falls back to the dynamic block list from the header when history is unavailable', () => {
+    const { getByText } = render(<DynamicDetailScreen />);
+
+    fireEvent.press(getByText('< BACK'));
+
+    expect(mockReplace).toHaveBeenCalledWith('/dynamic');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

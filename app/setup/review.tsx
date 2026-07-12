@@ -98,8 +98,8 @@ export default function EnrichmentReviewScreen() {
           await loadSignatures();
           const refreshedState = useSignatureStore.getState();
           if (
-            refreshedState.error?.startsWith('plan_limit_exceeded')
-            && refreshedState.signatures[0]
+            refreshedState.error?.startsWith('plan_limit_exceeded') &&
+            refreshedState.signatures[0]
           ) {
             router.replace(`/editor/${refreshedState.signatures[0].id}`);
             return;
@@ -169,9 +169,7 @@ export default function EnrichmentReviewScreen() {
         </Text>
         <Divider />
 
-        {company.name ? (
-          <ListItem title="NAME" rightText={company.name} showArrow={false} />
-        ) : null}
+        {company.name ? <ListItem title="NAME" rightText={company.name} showArrow={false} /> : null}
         {company.website ? (
           <ListItem title="WEBSITE" rightText={company.website} showArrow={false} />
         ) : null}

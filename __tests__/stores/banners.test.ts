@@ -37,6 +37,15 @@ jest.mock('../../lib/stores/signatures', () => ({
   },
 }));
 
+jest.mock('../../lib/constants/config', () => ({
+  Config: {
+    supabase: { url: 'https://test.supabase.co', anonKey: 'test-anon' },
+    cloudflare: { workerUrl: 'https://t.test.workers.dev' },
+    revenueCat: { apiKey: 'test' },
+    cdn: { iconsBase: 'https://cdn.test/icons' },
+  },
+}));
+
 jest.mock('../../lib/supabase', () => ({
   supabase: {
     auth: {
@@ -224,7 +233,12 @@ describe('banner store', () => {
       // Should have the original identity block plus the new banner block
       const bannerBlock = updatedConfig.blocks.find((b: any) => b.type === 'banner');
       expect(bannerBlock).toBeDefined();
-      expect(bannerBlock.config.imageUrl).toBe('https://example.com/banner.png');
+      // The installed image must hit the worker /b/:id route, not the static asset.
+      expect(bannerBlock.config.imageUrl).toBe('https://t.test.workers.dev/b/banner_1');
+      expect(bannerBlock.config.imageUrl).not.toContain('example.com/banner.png');
+      expect(bannerBlock.config.bannerId).toBe('banner_1');
+      // The static asset URL is retained for preview only.
+      expect(bannerBlock.config.sourceImageUrl).toBe('https://example.com/banner.png');
       expect(bannerBlock.enabled).toBe(true);
     });
   });

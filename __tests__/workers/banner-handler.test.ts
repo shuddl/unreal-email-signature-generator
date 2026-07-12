@@ -4,6 +4,7 @@
  * lookup failure, cache-control header, and A/B variant resolution.
  */
 import { handleBanner } from '../../workers/src/routes/banner';
+import { logEvent } from '../../workers/src/utils/log-event';
 
 // Mock dependencies
 jest.mock('../../workers/src/utils/parse-user-agent', () => ({
@@ -13,7 +14,7 @@ jest.mock('../../workers/src/utils/extract-geo', () => ({
   extractGeo: () => ({ country: 'US', city: 'Test' }),
 }));
 jest.mock('../../workers/src/utils/log-event', () => ({
-  logEvent: () => Promise.resolve(),
+  logEvent: jest.fn(() => Promise.resolve()),
 }));
 
 const mockEnv = {
@@ -39,6 +40,7 @@ let fetchResponses: { ok: boolean; status: number; data: any }[] = [];
 beforeEach(() => {
   fetchCallIndex = 0;
   fetchResponses = [];
+  (logEvent as jest.Mock).mockClear();
   global.fetch = jest.fn().mockImplementation(() => {
     const resp = fetchResponses[fetchCallIndex] ?? { ok: true, status: 200, data: [] };
     fetchCallIndex++;
@@ -188,5 +190,106 @@ describe('handleBanner', () => {
     const res = await handleBanner(makeRequest(), 'bx', mockEnv as any);
     expect(res.status).toBe(302);
     expect(res.headers.get('Location')).toBe('https://cdn.test/original.png');
+  });
+
+  it('increments banner impressions via the increment_banner_impressions RPC', async () => {
+    mockLookup([
+      {
+        id: 'b5',
+        image_url: 'https://cdn.test/banner.png',
+        is_active: true,
+        signature_id: null,
+        ab_variant: null,
+        ab_test_id: null,
+      },
+    ]);
+
+    await handleBanner(makeRequest(), 'b5', mockEnv as any);
+
+    const calls = (global.fetch as jest.Mock).mock.calls;
+    const rpcCall = calls.find(([url]) =>
+      String(url).includes('/rest/v1/rpc/increment_banner_impressions')
+    );
+    expect(rpcCall).toBeDefined();
+    expect(rpcCall![1].method).toBe('POST');
+    expect(JSON.parse(rpcCall![1].body)).toEqual({ banner_id: 'b5' });
+  });
+
+  it('logs a banner_impression analytics event', async () => {
+    mockLookup([
+      {
+        id: 'b5',
+        image_url: 'https://cdn.test/banner.png',
+        is_active: true,
+        signature_id: 'sig-9',
+        ab_variant: null,
+        ab_test_id: null,
+      },
+    ]);
+
+    await handleBanner(makeRequest(), 'b5', mockEnv as any);
+
+    expect(logEvent).toHaveBeenCalledWith(
+      mockEnv,
+      expect.objectContaining({ eventType: 'banner_impression', bannerId: 'b5' })
+    );
+  });
+
+  it('applies a scheduled campaign banner override without reinstall', async () => {
+    fetchResponses = [
+      // 1. original banner lookup
+      {
+        ok: true,
+        status: 200,
+        data: [
+          {
+            id: 'b6',
+            image_url: 'https://cdn.test/original.png',
+            is_active: true,
+            signature_id: 'sig-1',
+            ab_variant: null,
+            ab_test_id: null,
+          },
+        ],
+      },
+      // 2. campaigns: an active one_time banner campaign pointing at b7
+      {
+        ok: true,
+        status: 200,
+        data: [
+          {
+            id: 'camp-1',
+            content_type: 'banner',
+            content_config: { bannerId: 'b7' },
+            schedule_type: 'one_time',
+            schedule_rules: {
+              startDate: '2000-01-01T00:00:00Z',
+              endDate: '2999-12-31T00:00:00Z',
+            },
+            status: 'active',
+          },
+        ],
+      },
+      // 3. scheduled banner b7 lookup
+      {
+        ok: true,
+        status: 200,
+        data: [
+          {
+            id: 'b7',
+            image_url: 'https://cdn.test/scheduled.png',
+            is_active: true,
+            signature_id: 'sig-1',
+            ab_variant: null,
+            ab_test_id: null,
+          },
+        ],
+      },
+    ];
+
+    const res = await handleBanner(makeRequest(), 'b6', mockEnv as any);
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toBe('https://cdn.test/scheduled.png');
   });
 });

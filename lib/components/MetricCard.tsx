@@ -47,10 +47,7 @@ export const MetricCard: FC<MetricCardProps> = ({
           ]}
         >
           <Text
-            style={[
-              styles.deltaText,
-              { color: deltaPositive ? colors.success : colors.coral },
-            ]}
+            style={[styles.deltaText, { color: deltaPositive ? colors.success : colors.coral }]}
           >
             {deltaPositive ? '+' : ''}
             {delta}

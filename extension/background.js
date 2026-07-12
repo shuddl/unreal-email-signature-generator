@@ -12,13 +12,20 @@
  *   - Token refresh is handled by re-login (silent refresh not implemented here)
  */
 
-/* global chrome */
+/* global chrome, importScripts */
 
-// TODO: Replace these placeholders with values from your iOS app's .env
-// SUPABASE_URL: found in supabase/config.toml or EXPO_PUBLIC_SUPABASE_URL
-// SUPABASE_ANON_KEY: found in supabase/config.toml or EXPO_PUBLIC_SUPABASE_ANON_KEY
-const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+// Load the shared config (single source of truth — see extension/config.js).
+// MV3 service workers support importScripts at top-level.
+importScripts('config.js');
+
+const { SUPABASE_URL, SUPABASE_ANON_KEY } = self.EMAIL_SIGGY_CONFIG;
+
+if (self.EMAIL_SIGGY_CONFIG.isPlaceholder) {
+  console.error(
+    '[Email Siggy] extension/config.js still contains placeholder values. ' +
+      'Edit it to point at your Supabase project before reloading the extension.'
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Message router

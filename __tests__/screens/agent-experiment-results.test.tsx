@@ -5,6 +5,8 @@ import { colors as designColors } from '../../lib/constants/design';
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn();
 const mockPromoteWinner = jest.fn().mockResolvedValue(undefined);
 const mockVariantState = {
   variants: [
@@ -45,7 +47,12 @@ const mockVariantState = {
 };
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, push: mockPush }),
+  useRouter: () => ({
+    back: mockBack,
+    push: mockPush,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+  }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -87,6 +94,7 @@ const ExperimentResultsScreen = require('../../app/agent/experiment-results').de
 describe('ExperimentResultsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCanGoBack.mockReturnValue(false);
     mockVariantState.variants = [
       {
         id: 'v-control',
@@ -155,5 +163,15 @@ describe('ExperimentResultsScreen', () => {
     fireEvent.press(screen.getByText('Open Signature Lab'));
 
     expect(mockPush).toHaveBeenCalledWith('/agent/signature-lab');
+  });
+
+  it('falls back to Signature Lab when the header back action has no history', async () => {
+    const screen = render(<ExperimentResultsScreen />);
+
+    await waitFor(() => expect(screen.getByText('Experiments')).toBeTruthy());
+    fireEvent.press(screen.getByLabelText('Go back'));
+
+    expect(mockReplace).toHaveBeenCalledWith('/agent/signature-lab');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

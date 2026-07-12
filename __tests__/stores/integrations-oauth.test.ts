@@ -1,5 +1,14 @@
-import { useIntegrationStore } from '../../lib/stores/integrations';
-import { supabase } from '../../lib/supabase';
+// Real client IDs are required because the OAuth URL builder now refuses
+// to construct a URL with an empty client_id. lib/constants/config.ts
+// captures process.env at module load, so the values must be set before
+// require() runs the chain.
+process.env.EXPO_PUBLIC_HUBSPOT_CLIENT_ID = 'test-hubspot-client-id';
+process.env.EXPO_PUBLIC_SALESFORCE_CLIENT_ID = 'test-salesforce-client-id';
+process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = 'test-google-client-id';
+
+const { useIntegrationStore } =
+  require('../../lib/stores/integrations') as typeof import('../../lib/stores/integrations');
+const { supabase } = require('../../lib/supabase') as typeof import('../../lib/supabase');
 import type { CrmConfig, OAuthTokens } from '../../lib/types/integration';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
@@ -88,7 +97,10 @@ describe('IntegrationStore — OAuth', () => {
   describe('completeOAuthFlow', () => {
     it('calls the oauth-callback edge function with the correct payload', async () => {
       mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
-      mockInvoke.mockResolvedValue({ data: { success: true, integrationId: 'int-hs-1' }, error: null });
+      mockInvoke.mockResolvedValue({
+        data: { success: true, integrationId: 'int-hs-1' },
+        error: null,
+      });
 
       // loadIntegrations is called after a successful OAuth — mock its chain.
       mockFrom.mockReturnValue({
@@ -106,7 +118,10 @@ describe('IntegrationStore — OAuth', () => {
 
     it('reloads integrations after a successful OAuth exchange', async () => {
       mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
-      mockInvoke.mockResolvedValue({ data: { success: true, integrationId: 'int-hs-1' }, error: null });
+      mockInvoke.mockResolvedValue({
+        data: { success: true, integrationId: 'int-hs-1' },
+        error: null,
+      });
 
       mockFrom.mockReturnValue({
         select: jest.fn().mockReturnValue({
@@ -194,9 +209,11 @@ describe('IntegrationStore — OAuth', () => {
       const before = useIntegrationStore.getState().integrations[0].lastSyncAt;
       expect(before).toBeNull();
 
-      await useIntegrationStore.getState().syncEvents('int-hs-1', [
-        { type: 'click' as const, signatureId: 'sig-2', timestamp: '2026-03-04T11:00:00Z' },
-      ]);
+      await useIntegrationStore
+        .getState()
+        .syncEvents('int-hs-1', [
+          { type: 'click' as const, signatureId: 'sig-2', timestamp: '2026-03-04T11:00:00Z' },
+        ]);
 
       const after = useIntegrationStore.getState().integrations[0].lastSyncAt;
       expect(after).not.toBeNull();
@@ -207,9 +224,11 @@ describe('IntegrationStore — OAuth', () => {
       seedIntegration();
       mockInvoke.mockResolvedValue({ data: null, error: { message: 'Timeout' } });
 
-      await useIntegrationStore.getState().syncEvents('int-hs-1', [
-        { type: 'open' as const, signatureId: 'sig-3', timestamp: '2026-03-04T12:00:00Z' },
-      ]);
+      await useIntegrationStore
+        .getState()
+        .syncEvents('int-hs-1', [
+          { type: 'open' as const, signatureId: 'sig-3', timestamp: '2026-03-04T12:00:00Z' },
+        ]);
 
       expect(useIntegrationStore.getState().error).toBe('Timeout');
     });
@@ -218,9 +237,11 @@ describe('IntegrationStore — OAuth', () => {
       seedIntegration();
       mockInvoke.mockResolvedValue({ data: { success: false, synced: 0 }, error: null });
 
-      await useIntegrationStore.getState().syncEvents('int-hs-1', [
-        { type: 'open' as const, signatureId: 'sig-4', timestamp: '2026-03-04T13:00:00Z' },
-      ]);
+      await useIntegrationStore
+        .getState()
+        .syncEvents('int-hs-1', [
+          { type: 'open' as const, signatureId: 'sig-4', timestamp: '2026-03-04T13:00:00Z' },
+        ]);
 
       // lastSyncAt unchanged — still null.
       expect(useIntegrationStore.getState().integrations[0].lastSyncAt).toBeNull();
@@ -287,7 +308,11 @@ describe('IntegrationStore — Calendar', () => {
       expect(url).toContain('accounts.google.com/o/oauth2/v2/auth');
       expect(url).toContain('calendar.readonly');
       expect(url).toContain(encodeURIComponent('emailsiggy://oauth-callback'));
-      expect(url).toContain('state=google_calendar');
+      // CSRF state is now a random token, not a literal provider name —
+      // assert presence and minimum length instead of an exact value.
+      const state = new URL(url).searchParams.get('state');
+      expect(state).toBeTruthy();
+      expect((state ?? '').length).toBeGreaterThanOrEqual(16);
       expect(url).toContain('access_type=offline');
     });
   });

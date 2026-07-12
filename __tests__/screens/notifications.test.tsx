@@ -138,7 +138,12 @@ describe('NotificationsScreen', () => {
   it('renders a retryable route-level error state when notifications fail to load', () => {
     const { useNotificationStore } = require('../../lib/stores/notifications');
     const loadNotifications = jest.fn();
-    useNotificationStore.setState({ notifications: [], isLoading: false, error: 'Load failed', loadNotifications });
+    useNotificationStore.setState({
+      notifications: [],
+      isLoading: false,
+      error: 'Load failed',
+      loadNotifications,
+    });
 
     const { getByText } = render(<NotificationsScreen />);
     expect(getByText('Notifications failed to load')).toBeTruthy();

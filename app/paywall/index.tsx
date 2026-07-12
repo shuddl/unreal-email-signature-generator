@@ -12,6 +12,7 @@ import {
 } from '../../lib/services/revenuecat';
 import { ScreenHeader, Text, Button, Divider, Card, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 // ─── Plan tier definition ─────────────────────────────────────────────────────
 
@@ -103,7 +104,9 @@ export default function PaywallScreen() {
   const { plan: currentPlan, setPlan, syncWithRevenueCat } = usePlanStore();
 
   const [plans, setPlans] = useState<PlanTier[]>(BASE_PLANS);
-  const [selectedPlanId, setSelectedPlanId] = useState<PlanTier['id']>(currentPlan as PlanTier['id']);
+  const [selectedPlanId, setSelectedPlanId] = useState<PlanTier['id']>(
+    currentPlan as PlanTier['id']
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [purchasesAvailable, setPurchasesAvailable] = useState<boolean | null>(null);
   const [statusBanner, setStatusBanner] = useState<{
@@ -152,12 +155,14 @@ export default function PaywallScreen() {
     }
 
     loadOfferings();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [syncWithRevenueCat]);
 
   const handleSubscribe = useCallback(async () => {
     if (selectedPlanId === currentPlan) {
-      router.back();
+      goBackOrFallback(router, '/settings');
       return;
     }
 
@@ -175,7 +180,7 @@ export default function PaywallScreen() {
     try {
       if (selectedPlanId === 'free') {
         setPlan('free');
-        router.back();
+        goBackOrFallback(router, '/settings');
         return;
       }
 
@@ -209,14 +214,16 @@ export default function PaywallScreen() {
       else if ('pro' in entitlements) newPlan = 'pro';
 
       setPlan(newPlan);
-      router.back();
+      goBackOrFallback(router, '/settings');
     } catch (err: any) {
       if (!err?.userCancelled) {
         setStatusBanner({
           variant: 'error',
           eyebrow: 'Purchase issue',
           title: 'Subscription failed',
-          body: err?.message ?? 'We couldn&apos;t process the subscription. Try again after the current purchase flow settles.',
+          body:
+            err?.message ??
+            'We couldn&apos;t process the subscription. Try again after the current purchase flow settles.',
         });
       }
     } finally {
@@ -259,11 +266,7 @@ export default function PaywallScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        bounces={false}
-      >
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} bounces={false}>
         <ScreenHeader title="UPGRADE" showBack fallbackHref="/settings" size="compact" />
         <Divider />
 
@@ -291,14 +294,17 @@ export default function PaywallScreen() {
                 <Card highlighted={isSelected} style={styles.card}>
                   {/* Plan name + price row */}
                   <View style={styles.planHeader}>
-                    <Text variant="headline" color={colors.fg}>{tier.name}</Text>
+                    <Text variant="headline" color={colors.fg}>
+                      {tier.name}
+                    </Text>
                     <View style={styles.priceRow}>
                       <Text variant="title" color={isSelected ? colors.coral : colors.fg}>
                         {tier.price}
                       </Text>
                       {tier.period ? (
                         <Text variant="caption" color={colors.fgSecondary}>
-                          {' '}{tier.period}
+                          {' '}
+                          {tier.period}
                         </Text>
                       ) : null}
                     </View>
@@ -314,7 +320,8 @@ export default function PaywallScreen() {
                   <View style={styles.features}>
                     {tier.features.map((feature, i) => (
                       <Text key={i} variant="body" color={colors.fgSecondary}>
-                        {'— '}{feature}
+                        {'— '}
+                        {feature}
                       </Text>
                     ))}
                   </View>

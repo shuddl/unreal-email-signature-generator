@@ -103,7 +103,8 @@ export function EditorCanvas({ config }: EditorCanvasProps) {
           originWhitelist={['*']}
           onShouldStartLoadWithRequest={(request) => {
             // Allow initial HTML load, block mailto:/tel:/etc navigation
-            if (request.url === 'about:blank' || request.url.startsWith('https://localhost')) return true;
+            if (request.url === 'about:blank' || request.url.startsWith('https://localhost'))
+              return true;
             return false;
           }}
         />

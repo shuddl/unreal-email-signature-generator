@@ -1,16 +1,18 @@
 import { useEffect } from 'react';
-import { View, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity, Text } from 'react-native';
+import {
+  View,
+  ScrollView,
+  StyleSheet,
+  ActivityIndicator,
+  TouchableOpacity,
+  Text,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAgentProfileStore } from '../../lib/stores/agent-profile';
 import { useAgentTasksStore } from '../../lib/stores/agent-tasks';
 import type { AgentTask } from '../../lib/stores/agent-tasks';
-import {
-  ScreenHeader,
-  Stat,
-  Divider,
-  ListItem,
-} from '../../components/ui';
+import { ScreenHeader, Stat, Divider, ListItem } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 function RouteStatePanel({
@@ -33,7 +35,11 @@ function RouteStatePanel({
       </View>
       <Text style={styles.routeStateTitle}>{title}</Text>
       <Text style={styles.routeStateBody}>{body}</Text>
-      <TouchableOpacity style={styles.routeStateAction} onPress={onAction} accessibilityLabel={actionLabel}>
+      <TouchableOpacity
+        style={styles.routeStateAction}
+        onPress={onAction}
+        accessibilityLabel={actionLabel}
+      >
         <Text style={styles.routeStateActionText}>{actionLabel}</Text>
       </TouchableOpacity>
     </View>
@@ -59,14 +65,27 @@ function getTopVariantName(tasks: AgentTask[]): string {
   const sorted = [...variants].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
-  return String(sorted[0]?.payload?.variantName ?? '—').toUpperCase().slice(0, 12);
+  return String(sorted[0]?.payload?.variantName ?? '—')
+    .toUpperCase()
+    .slice(0, 12);
 }
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function AgentDashboardScreen() {
-  const { profile, isLoading: profileLoading, error: profileError, loadProfile } = useAgentProfileStore();
-  const { tasks, pendingCount, isLoading: tasksLoading, error: tasksError, loadTasks } = useAgentTasksStore();
+  const {
+    profile,
+    isLoading: profileLoading,
+    error: profileError,
+    loadProfile,
+  } = useAgentProfileStore();
+  const {
+    tasks,
+    pendingCount,
+    isLoading: tasksLoading,
+    error: tasksError,
+    loadTasks,
+  } = useAgentTasksStore();
 
   useEffect(() => {
     loadProfile();
@@ -97,7 +116,7 @@ export default function AgentDashboardScreen() {
   if ((profileError || tasksError) && !profile && tasks.length === 0) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="AGENT" showBack={true} />
+        <ScreenHeader title="AGENT" showBack={true} fallbackHref="/agent" />
         <RouteStatePanel
           eyebrow="Load issue"
           title="Agent dashboard failed to load"
@@ -114,11 +133,8 @@ export default function AgentDashboardScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="AGENT" showBack={true} />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScreenHeader title="AGENT" showBack={true} fallbackHref="/agent" />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* ── Stats row ─────────────────────────────────────────────────── */}
         <View style={styles.statsRow}>
           <View style={styles.statWrap}>
@@ -145,11 +161,7 @@ export default function AgentDashboardScreen() {
           showArrow
         />
         <Divider />
-        <ListItem
-          title="DAILY BRIEF"
-          onPress={() => router.push('/agent/brief')}
-          showArrow
-        />
+        <ListItem title="DAILY BRIEF" onPress={() => router.push('/agent/brief')} showArrow />
         <Divider />
         <ListItem
           title="SIGNATURE LAB"
@@ -157,11 +169,7 @@ export default function AgentDashboardScreen() {
           showArrow
         />
         <Divider />
-        <ListItem
-          title="PROFILE"
-          onPress={() => router.push('/agent/profile')}
-          showArrow
-        />
+        <ListItem title="PROFILE" onPress={() => router.push('/agent/profile')} showArrow />
       </ScrollView>
     </SafeAreaView>
   );

@@ -63,7 +63,9 @@ export function StylePanel() {
                     style={[panelStyles.segmentBtn, isActive && panelStyles.segmentBtnActive]}
                     onPress={() => setLayout(opt.value)}
                   >
-                    <Text style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}>
+                    <Text
+                      style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}
+                    >
                       {opt.label}
                     </Text>
                   </Pressable>
@@ -111,7 +113,9 @@ export function StylePanel() {
                     style={[panelStyles.segmentBtn, isActive && panelStyles.segmentBtnActive]}
                     onPress={() => updateStyles({ fontFamily: font.value })}
                   >
-                    <Text style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}>
+                    <Text
+                      style={[panelStyles.segmentText, isActive && panelStyles.segmentTextActive]}
+                    >
                       {font.label}
                     </Text>
                   </Pressable>

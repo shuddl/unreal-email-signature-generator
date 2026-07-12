@@ -239,11 +239,7 @@ export default function VersionHistoryScreen() {
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           renderItem={({ item }) => (
-            <VersionListItem
-              version={item}
-              restoringId={restoringId}
-              onRestore={handleRestore}
-            />
+            <VersionListItem version={item} restoringId={restoringId} onRestore={handleRestore} />
           )}
         />
       )}

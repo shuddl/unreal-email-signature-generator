@@ -76,10 +76,7 @@ describe('test-integration contracts', () => {
   describe('buildIntegrationStatusPatch', () => {
     it('builds active patch for successful tests', () => {
       expect(
-        buildIntegrationStatusPatch(
-          { success: true, message: 'ok' },
-          '2026-03-12T12:00:00.000Z'
-        )
+        buildIntegrationStatusPatch({ success: true, message: 'ok' }, '2026-03-12T12:00:00.000Z')
       ).toEqual({
         status: 'active',
         error_message: null,
@@ -88,9 +85,7 @@ describe('test-integration contracts', () => {
     });
 
     it('builds error patch for failed tests', () => {
-      expect(
-        buildIntegrationStatusPatch({ success: false, message: 'bad key' })
-      ).toEqual({
+      expect(buildIntegrationStatusPatch({ success: false, message: 'bad key' })).toEqual({
         status: 'error',
         error_message: 'bad key',
       });

@@ -81,10 +81,7 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
     set({ error: null });
 
     const updates: AgentTaskUpdate = { status: 'approved', updated_at: new Date().toISOString() };
-    const { error } = await supabase
-      .from('agent_tasks')
-      .update(updates)
-      .eq('id', id);
+    const { error } = await supabase.from('agent_tasks').update(updates).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -111,10 +108,7 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
     set({ error: null });
 
     const updates: AgentTaskUpdate = { status: 'rejected', updated_at: new Date().toISOString() };
-    const { error } = await supabase
-      .from('agent_tasks')
-      .update(updates)
-      .eq('id', id);
+    const { error } = await supabase.from('agent_tasks').update(updates).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -153,11 +147,7 @@ export const useAgentTasksStore = create<AgentTasksStore>((set, get) => ({
 
     const insertRow: AgentTaskInsert = row;
 
-    const { data, error } = await supabase
-      .from('agent_tasks')
-      .insert(insertRow)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('agent_tasks').insert(insertRow).select().single();
 
     if (error) {
       set({ error: error.message });

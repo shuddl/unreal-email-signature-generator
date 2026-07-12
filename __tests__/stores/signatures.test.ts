@@ -5,13 +5,20 @@
 
 let mockRows: any[] = [];
 let mockShouldError = false;
-let mockQueryError: { message: string; code?: string; details?: string; hint?: string } | null = null;
+let mockQueryError: { message: string; code?: string; details?: string; hint?: string } | null =
+  null;
 let mockAuthUser: { id: string } | null = { id: 'user_123' };
 let mockAuthError: { message: string } | null = null;
 let mockInsertSelectShouldError = false;
-let mockInsertSelectError: { message: string; code?: string; details?: string; hint?: string } | null = null;
+let mockInsertSelectError: {
+  message: string;
+  code?: string;
+  details?: string;
+  hint?: string;
+} | null = null;
 let mockFunctionData: unknown = null;
 let mockFunctionError: { message: string } | null = null;
+let mockTrackedLinksDeleteNotCalls: { col: string; op: string; val: string }[] = [];
 
 jest.mock('../../lib/supabase', () => {
   // This factory runs once at module load. We return a mock `supabase` object
@@ -48,6 +55,15 @@ jest.mock('../../lib/supabase', () => {
         if (table === 'tracked_links') {
           return {
             upsert: jest.fn().mockResolvedValue({ error: null }),
+            delete: jest.fn().mockReturnValue({
+              eq: jest.fn().mockReturnValue({
+                not: jest.fn().mockImplementation((col: string, op: string, val: string) => {
+                  mockTrackedLinksDeleteNotCalls.push({ col, op, val });
+                  return Promise.resolve({ error: null });
+                }),
+                then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
+              }),
+            }),
           };
         }
         return {
@@ -160,6 +176,17 @@ jest.mock('../../lib/stores/plan', () => ({
   },
 }));
 
+// ─── Mock Config (known worker URL for deterministic tracking) ──────────────
+
+jest.mock('../../lib/constants/config', () => ({
+  Config: {
+    supabase: { url: 'https://test.supabase.co', anonKey: 'test-anon' },
+    cloudflare: { workerUrl: 'https://t.test.workers.dev' },
+    revenueCat: { apiKey: 'test' },
+    cdn: { iconsBase: 'https://cdn.test/icons' },
+  },
+}));
+
 // ─── Import after mocks ────────────────────────────────────────────────────
 
 import { useSignatureStore } from '../../lib/stores/signatures';
@@ -177,6 +204,7 @@ beforeEach(() => {
   mockInsertSelectError = null;
   mockFunctionData = null;
   mockFunctionError = null;
+  mockTrackedLinksDeleteNotCalls = [];
 
   useSignatureStore.setState({
     signatures: [],
@@ -263,6 +291,34 @@ describe('signature store', () => {
       expect(state.signatures[0].id).toBe(id);
       expect(state.signatures[0].name).toBe('Draft');
       expect(state.error).toBeNull();
+    });
+
+    it('enables tracking by default on create (open pixel + link wrapping)', async () => {
+      const id = await useSignatureStore.getState().createSignature('Tracked');
+
+      const sig = useSignatureStore.getState().signatures.find((s) => s.id === id);
+      expect(sig!.config.tracking).toEqual({
+        signatureId: id,
+        workerBaseUrl: 'https://t.test.workers.dev',
+        enablePixel: true,
+        enableLinkWrapping: true,
+      });
+    });
+
+    it('upserts tracked_links on create when the signature has tracked links', async () => {
+      const { generateSignatureHTML } = require('../../lib/html-generator');
+      (generateSignatureHTML as jest.Mock).mockReturnValueOnce({
+        html: '<div>with links</div>',
+        trackedLinks: [
+          { shortCode: 'aaaa1111', destinationUrl: 'https://example.com', label: 'Ex' },
+        ],
+      });
+
+      await useSignatureStore.getState().createSignature('With Links');
+
+      const { supabase } = require('../../lib/supabase');
+      const fromCalls = (supabase.from as jest.Mock).mock.calls.map((c: any[]) => c[0]);
+      expect(fromCalls).toContain('tracked_links');
     });
 
     it('falls back to a local draft when remote insert fails', async () => {
@@ -374,9 +430,9 @@ describe('signature store', () => {
       expect(supabase.auth.getUser).toHaveBeenCalledTimes(1);
       expect(state.error).toBe('Not authenticated');
       expect(state.signatures).toEqual([]);
-      expect((supabase.from as jest.Mock).mock.calls.map((call: [string]) => call[0])).not.toContain(
-        'signatures'
-      );
+      expect(
+        (supabase.from as jest.Mock).mock.calls.map((call: [string]) => call[0])
+      ).not.toContain('signatures');
     });
 
     it('sets error on failure', async () => {
@@ -591,6 +647,75 @@ describe('signature store', () => {
       const { supabase } = require('../../lib/supabase');
       const fromCalls = (supabase.from as jest.Mock).mock.calls.map((c: any[]) => c[0]);
       expect(fromCalls).toContain('tracked_links');
+    });
+
+    it('deletes stale tracked_links no longer present after update', async () => {
+      const { generateSignatureHTML } = require('../../lib/html-generator');
+      (generateSignatureHTML as jest.Mock)
+        .mockReturnValueOnce({ html: '<div>create</div>', trackedLinks: [] })
+        .mockReturnValueOnce({
+          html: '<div>updated</div>',
+          trackedLinks: [
+            { shortCode: 'keep0001', destinationUrl: 'https://keep.com', label: 'Keep' },
+          ],
+        });
+
+      const id = await useSignatureStore.getState().createSignature('Cleanup');
+
+      const newConfig = {
+        layout: 'vertical' as const,
+        blocks: [],
+        styles: {
+          primaryColor: '#000000',
+          secondaryColor: '#64748B',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          fontSize: 14,
+          lineHeight: 1.4,
+          linkColor: '#2563EB',
+          maxWidth: 600,
+        },
+      };
+
+      await useSignatureStore.getState().updateSignature(id, newConfig);
+
+      // Cleanup must ask the DB to delete tracked_links whose short_code is NOT
+      // in the current set (so keep0001 is excluded from deletion).
+      expect(mockTrackedLinksDeleteNotCalls.length).toBeGreaterThan(0);
+      const lastCall = mockTrackedLinksDeleteNotCalls[mockTrackedLinksDeleteNotCalls.length - 1];
+      expect(lastCall.col).toBe('short_code');
+      expect(lastCall.op).toBe('in');
+      expect(lastCall.val).toContain('keep0001');
+    });
+
+    it('injects default tracking into an untracked config (covers AI/enrichment/template/rollback)', async () => {
+      // AI save, enrichment review, template apply, and version rollback all
+      // persist by passing their config straight to updateSignature. Proving the
+      // funnel injects tracking proves every one of those paths is tracked.
+      const id = await useSignatureStore.getState().createSignature('Funnel');
+
+      const untracked = {
+        layout: 'horizontal' as const,
+        blocks: [],
+        styles: {
+          primaryColor: '#000000',
+          secondaryColor: '#64748B',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          fontSize: 14,
+          lineHeight: 1.4,
+          linkColor: '#2563EB',
+          maxWidth: 600,
+        },
+      };
+
+      await useSignatureStore.getState().updateSignature(id, untracked);
+
+      const sig = useSignatureStore.getState().signatures.find((s) => s.id === id);
+      expect(sig!.config.tracking).toEqual({
+        signatureId: id,
+        workerBaseUrl: 'https://t.test.workers.dev',
+        enablePixel: true,
+        enableLinkWrapping: true,
+      });
     });
 
     it('falls back to local state when remote update fails', async () => {

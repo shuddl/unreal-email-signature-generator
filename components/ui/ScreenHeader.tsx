@@ -11,18 +11,17 @@ interface Props {
   size?: 'default' | 'compact';
 }
 
-export function ScreenHeader({
-  title,
-  showBack,
-  fallbackHref,
-  action,
-  size = 'default',
-}: Props) {
+export function ScreenHeader({ title, showBack, fallbackHref, action, size = 'default' }: Props) {
   const router = useRouter();
   return (
     <View style={styles.container}>
       {showBack && (
-        <Pressable onPress={() => goBackOrFallback(router, fallbackHref)} style={styles.back}>
+        <Pressable
+          onPress={() => goBackOrFallback(router, fallbackHref)}
+          style={styles.back}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
           <Text style={styles.backText}>{'< BACK'}</Text>
         </Pressable>
       )}
@@ -30,11 +29,16 @@ export function ScreenHeader({
         style={[styles.title, size === 'compact' ? styles.titleCompact : undefined]}
         numberOfLines={size === 'compact' ? 1 : 2}
         adjustsFontSizeToFit={false}
+        accessibilityRole="header"
       >
         {title}
       </Text>
       {action && (
-        <Pressable onPress={action.onPress}>
+        <Pressable
+          onPress={action.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+        >
           <Text style={styles.action}>{action.label.toUpperCase()}</Text>
         </Pressable>
       )}

@@ -91,23 +91,19 @@ export const useCampaignStore = create<CampaignStore>((set) => ({
     set({ error: null });
 
     const row: CampaignInsert = {
-        name: input.name,
-        description: input.description ?? null,
-        content_type: input.contentType,
-        content_config: input.contentConfig as unknown as Json,
-        default_content_config: (input.defaultContentConfig ?? null) as Json | null,
-        schedule_type: input.scheduleType,
-        schedule_rules: input.scheduleRules as unknown as Json,
-        target_scope: input.targetScope ?? 'self',
-        status: 'scheduled',
-        timezone: input.timezone ?? 'America/New_York',
-      };
+      name: input.name,
+      description: input.description ?? null,
+      content_type: input.contentType,
+      content_config: input.contentConfig as unknown as Json,
+      default_content_config: (input.defaultContentConfig ?? null) as Json | null,
+      schedule_type: input.scheduleType,
+      schedule_rules: input.scheduleRules as unknown as Json,
+      target_scope: input.targetScope ?? 'self',
+      status: 'scheduled',
+      timezone: input.timezone ?? 'America/New_York',
+    };
 
-    const { data, error } = await supabase
-      .from('campaigns')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('campaigns').insert(row).select().single();
 
     if (error || !data) {
       const msg = error?.message ?? 'Failed to create campaign';

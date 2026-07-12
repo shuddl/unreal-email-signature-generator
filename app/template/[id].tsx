@@ -9,6 +9,7 @@ import { UpgradePrompt } from '../../lib/components/UpgradePrompt';
 import { classifyRouteError, emitRouteEvent } from '../../lib/analytics/route-events';
 import { Text, Card, Button, Divider, ScreenHeader, StatusBanner } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 export default function TemplatePreviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,7 +61,11 @@ export default function TemplatePreviewScreen() {
     emitRouteEvent({ name: 'template_use_submit', route: '/template/[id]', entityId: template.id });
     try {
       const newId = await applyTemplate(template.id);
-      emitRouteEvent({ name: 'template_use_success', route: '/template/[id]', entityId: template.id });
+      emitRouteEvent({
+        name: 'template_use_success',
+        route: '/template/[id]',
+        entityId: template.id,
+      });
       router.replace(`/editor/${newId}`);
     } catch (err) {
       setApplying(false);
@@ -77,14 +82,18 @@ export default function TemplatePreviewScreen() {
 
   const handleBrowseFree = () => {
     setUpgradeVisible(false);
-    router.back();
+    goBackOrFallback(router, '/templates');
   };
 
   // Loading / not found states
   if (!template) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScreenHeader title={templatesLoading ? 'LOADING...' : 'TEMPLATE'} showBack />
+        <ScreenHeader
+          title={templatesLoading ? 'LOADING...' : 'TEMPLATE'}
+          showBack
+          fallbackHref="/templates"
+        />
         <View style={styles.centered}>
           {templatesLoading ? (
             <ActivityIndicator size="large" color={colors.fg} />
@@ -96,7 +105,7 @@ export default function TemplatePreviewScreen() {
               body="Go back to the gallery and choose another layout or refresh the template list."
               actionLabel="BACK TO GALLERY"
               onAction={() => {
-                router.back();
+                goBackOrFallback(router, '/templates');
               }}
             />
           )}
@@ -109,7 +118,7 @@ export default function TemplatePreviewScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScreenHeader title={template.name.toUpperCase()} showBack />
+      <ScreenHeader title={template.name.toUpperCase()} showBack fallbackHref="/templates" />
 
       <ScrollView
         style={styles.scroll}

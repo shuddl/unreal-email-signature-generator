@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSignatureStore } from '../../lib/stores/signatures';
@@ -12,6 +12,7 @@ import { StylePanel } from '../../lib/components/editor/StylePanel';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Divider } from '../../components/ui/Divider';
 import { Text } from '../../components/ui/Text';
+import { Button, Card } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 export default function EditorScreen() {
@@ -28,10 +29,13 @@ export default function EditorScreen() {
   const initDraft = useEditorStore((s) => s.initDraft);
   const saveDraft = useEditorStore((s) => s.saveDraft);
   const discardDraft = useEditorStore((s) => s.discardDraft);
+  const openBlockPicker = useEditorStore((s) => s.openBlockPicker);
   const openStylePanel = useEditorStore((s) => s.openStylePanel);
 
   const [name, setName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  const signature = signatures.find((entry) => entry.id === id);
 
   // Initialize draft from signature on mount
   useEffect(() => {
@@ -65,26 +69,49 @@ export default function EditorScreen() {
   }, [id, name, saveDraft, updateSignature, renameSignature, signatures]);
 
   const handleAddBlock = useCallback(() => {
-    // Opens block picker — delegated to BlockPicker component which listens to store state
-    // Assumption: there is no openBlockPicker action; BlockPicker manages its own visibility
-    // via a different mechanism (tapping "ADD BLOCK" could open via openStylePanel or similar).
-    // We re-use openStylePanel as the primary panel toggle for now.
-    openStylePanel();
-  }, [openStylePanel]);
+    openBlockPicker();
+  }, [openBlockPicker]);
 
-  const handlePreview = useCallback(() => {
+  const handleInstall = useCallback(async () => {
     if (!id) return;
-    router.push(`/editor/${id}/preview`);
-  }, [id, router]);
+    await handleSave();
+    router.push(`/signature/${id}/install`);
+  }, [handleSave, id, router]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScreenHeader
         title="EDITOR"
         showBack={true}
+        fallbackHref="/(tabs)/signatures"
         action={{ label: isSaving ? 'SAVING' : isDirty ? 'SAVE*' : 'SAVE', onPress: handleSave }}
       />
       <Divider />
+
+      <View style={styles.summaryWrap}>
+        <Card padding={spacing.lg}>
+          <Text variant="caption" color={colors.coral}>
+            ACTIVE DRAFT
+          </Text>
+          <Text variant="headline" color={colors.fg} style={styles.summaryTitle}>
+            {(name || signature?.name || 'UNTITLED SIGNATURE').toUpperCase()}
+          </Text>
+          <Text variant="body" color={colors.fgSecondary} style={styles.summaryBody}>
+            {isDirty
+              ? 'You have unsaved changes. Save before install so the latest draft is what ships into email clients.'
+              : 'Your preview is synced. Continue refining blocks, then install when you are ready.'}
+          </Text>
+        </Card>
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <Text variant="caption" color={colors.coral}>
+          LIVE PREVIEW
+        </Text>
+        <Text variant="caption" color={colors.fgSecondary}>
+          {(draft?.layout ?? 'stacked').toUpperCase()}
+        </Text>
+      </View>
 
       {/* Canvas preview area */}
       <View style={styles.canvas}>
@@ -93,6 +120,15 @@ export default function EditorScreen() {
 
       <Divider />
 
+      <View style={styles.sectionHeader}>
+        <Text variant="caption" color={colors.coral}>
+          BLOCK STACK
+        </Text>
+        <Text variant="caption" color={colors.fgSecondary}>
+          {(draft?.blocks.length ?? 0).toString()} BLOCKS
+        </Text>
+      </View>
+
       {/* Block list — keeps draggable FlatList from existing component */}
       <View style={styles.blockList}>
         <BlockList blocks={draft?.blocks ?? []} selectedBlockId={selectedBlockId} />
@@ -100,29 +136,16 @@ export default function EditorScreen() {
 
       <Divider />
 
-      {/* Bottom toolbar */}
-      <View style={styles.toolbar}>
-        <Pressable onPress={handleAddBlock} style={styles.toolbarItem}>
-          <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
-            ADD BLOCK
-          </Text>
-        </Pressable>
-        <Text variant="caption" color={colors.border} style={styles.toolbarSep}>
-          |
-        </Text>
-        <Pressable onPress={handlePreview} style={styles.toolbarItem}>
-          <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
-            PREVIEW
-          </Text>
-        </Pressable>
-        <Text variant="caption" color={colors.border} style={styles.toolbarSep}>
-          |
-        </Text>
-        <Pressable onPress={() => openStylePanel()} style={styles.toolbarItem}>
-          <Text variant="caption" color={colors.fg} style={styles.toolbarText}>
-            SETTINGS
-          </Text>
-        </Pressable>
+      <View style={styles.actionRail}>
+        <Button label="INSTALL SIGNATURE" onPress={() => void handleInstall()} mode="primary" />
+        <View style={styles.secondaryActions}>
+          <View style={styles.secondaryAction}>
+            <Button label="ADD BLOCK" onPress={handleAddBlock} mode="ghost" />
+          </View>
+          <View style={styles.secondaryAction}>
+            <Button label="STYLE PANEL" onPress={openStylePanel} mode="secondary" />
+          </View>
+        </View>
       </View>
 
       {/* Overlays — kept from original implementation */}
@@ -138,30 +161,42 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
+  summaryWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  summaryTitle: {
+    marginTop: spacing.sm,
+  },
+  summaryBody: {
+    marginTop: spacing.sm,
+    maxWidth: 320,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
   canvas: {
     flex: 2,
   },
   blockList: {
     flex: 3,
   },
-  toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.md,
+  actionRail: {
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.bg,
-    borderTopWidth: 0.5,
-    borderTopColor: colors.border,
   },
-  toolbarItem: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+  secondaryActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
-  toolbarText: {
-    letterSpacing: 1.5,
-  },
-  toolbarSep: {
-    opacity: 0.3,
+  secondaryAction: {
+    flex: 1,
   },
 });

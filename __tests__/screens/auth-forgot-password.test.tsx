@@ -74,9 +74,7 @@ describe('ForgotPasswordScreen', () => {
     expect(mockResetPasswordForEmail).not.toHaveBeenCalled();
     expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
     expect(
-      screen.getByText(
-        'Use the same email you signed up with, then request a new reset link.'
-      )
+      screen.getByText('Use the same email you signed up with, then request a new reset link.')
     ).toBeTruthy();
     expect(mockEmitOnboardingEvent).toHaveBeenCalledWith({
       name: 'auth_forgot_password_failure',
@@ -110,7 +108,9 @@ describe('ForgotPasswordScreen', () => {
       expect(screen.getByText('Check your inbox')).toBeTruthy();
     });
     expect(
-      screen.getByText('We sent a reset link to ada@example.com. Open it there, then come back and sign in.')
+      screen.getByText(
+        'We sent a reset link to ada@example.com. Open it there, then come back and sign in.'
+      )
     ).toBeTruthy();
 
     expect(mockEmitOnboardingEvent).toHaveBeenCalledWith({

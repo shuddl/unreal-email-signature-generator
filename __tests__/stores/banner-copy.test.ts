@@ -4,9 +4,21 @@
 let mockBanners: any[] = [];
 let mockShouldError = false;
 let mockCopyVariants: any[] = [
-  { headline: 'Double Your Pipeline Today', subtext: 'Join 5,000 founders who closed more deals', cta: 'Start Free Trial' },
-  { headline: 'Your Calendar, Fully Booked', subtext: 'Trusted by top SaaS teams to drive signups', cta: 'Get Started Now' },
-  { headline: 'What If Your Signature Sold?', subtext: 'Discover how email signatures become pipelines', cta: 'See How It Works' },
+  {
+    headline: 'Double Your Pipeline Today',
+    subtext: 'Join 5,000 founders who closed more deals',
+    cta: 'Start Free Trial',
+  },
+  {
+    headline: 'Your Calendar, Fully Booked',
+    subtext: 'Trusted by top SaaS teams to drive signups',
+    cta: 'Get Started Now',
+  },
+  {
+    headline: 'What If Your Signature Sold?',
+    subtext: 'Discover how email signatures become pipelines',
+    cta: 'See How It Works',
+  },
 ];
 
 jest.mock('../../lib/supabase', () => ({
@@ -149,18 +161,14 @@ describe('banner store — AI copy', () => {
       const banner = useBannerStore.getState().banners.find((b) => b.id === 'banner_1');
       expect(banner).toBeDefined();
       expect(banner!.copyVariants).toHaveLength(3);
-      expect(banner!.copyVariants![1].subtext).toBe(
-        'Trusted by top SaaS teams to drive signups'
-      );
+      expect(banner!.copyVariants![1].subtext).toBe('Trusted by top SaaS teams to drive signups');
     });
 
     it('throws and sets error on edge function failure', async () => {
       mockShouldError = true;
 
       await expect(
-        useBannerStore
-          .getState()
-          .generateCopy('banner_1', 'Goal', 'Audience', 'social_proof')
+        useBannerStore.getState().generateCopy('banner_1', 'Goal', 'Audience', 'social_proof')
       ).rejects.toThrow('Generation failed');
 
       expect(useBannerStore.getState().isCopyGenerating).toBe(false);

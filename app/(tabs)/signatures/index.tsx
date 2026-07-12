@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  FlatList,
-  StyleSheet,
-  Pressable,
-  ActivityIndicator,
-} from 'react-native';
+import { View, FlatList, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -152,7 +146,7 @@ export default function SignaturesScreen() {
   }, [selectedId, isDeleting, deleteSignature, closeSheet]);
 
   const selectedSignature = selectedId
-    ? signatures.find((signature) => signature.id === selectedId) ?? null
+    ? (signatures.find((signature) => signature.id === selectedId) ?? null)
     : null;
 
   const renderItem = useCallback(
@@ -265,12 +259,7 @@ export default function SignaturesScreen() {
 
       {/* Bottom action buttons */}
       <View style={styles.bottomBar}>
-        <Button
-          label="Start blank"
-          onPress={handleCreate}
-          mode="ghost"
-          fullWidth={false}
-        />
+        <Button label="Start blank" onPress={handleCreate} mode="ghost" fullWidth={false} />
         <Button
           label="Generate with AI"
           onPress={() => router.push('/signatures/ai-generate')}
@@ -330,31 +319,56 @@ export default function SignaturesScreen() {
             </View>
           ) : (
             <>
-              <Pressable onPress={handleSheetEdit} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetEdit}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Open editor"
+              >
                 <Text variant="title" color={colors.fg}>
                   Open editor
                 </Text>
               </Pressable>
               <Divider />
-              <Pressable onPress={handleSheetCopyHTML} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetCopyHTML}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Copy HTML"
+              >
                 <Text variant="title" color={colors.fg}>
                   Copy HTML
                 </Text>
               </Pressable>
               <Divider />
-              <Pressable onPress={handleSheetVersionHistory} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetVersionHistory}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Version history"
+              >
                 <Text variant="title" color={colors.fg}>
                   Version history
                 </Text>
               </Pressable>
               <Divider />
-              <Pressable onPress={handleSheetInstall} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetInstall}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Install"
+              >
                 <Text variant="title" color={colors.fg}>
                   Install
                 </Text>
               </Pressable>
               <Divider />
-              <Pressable onPress={handleSheetDelete} style={styles.sheetAction}>
+              <Pressable
+                onPress={handleSheetDelete}
+                style={styles.sheetAction}
+                accessibilityRole="button"
+                accessibilityLabel="Remove signature"
+              >
                 <Text variant="title" color={colors.coral}>
                   Remove
                 </Text>

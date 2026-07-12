@@ -123,7 +123,8 @@ export default function SetupScreen() {
                 BUILD YOUR SIGNATURE
               </Text>
               <Text variant="body" color={colors.fgSecondary}>
-                Enter your work email and we&apos;ll auto-populate your signature with your company&apos;s info.
+                Enter your work email and we&apos;ll auto-populate your signature with your
+                company&apos;s info.
               </Text>
             </View>
 
@@ -144,7 +145,7 @@ export default function SetupScreen() {
                   variant="error"
                   eyebrow="Lookup issue"
                   title="Company lookup failed"
-                  body="We couldn&apos;t pull company details from that address. Open the manual editor to keep moving, or retry with a different work email."
+                  body="We couldn't pull company details from that address. Open the manual editor to keep moving, or retry with a different work email."
                 />
               ) : null}
 
@@ -152,7 +153,7 @@ export default function SetupScreen() {
                 <StatusBanner
                   variant="error"
                   eyebrow="Manual setup issue"
-                  title="We couldn&apos;t open the editor"
+                  title="We couldn't open the editor"
                   body="Retry manual setup or use your work email so we can preload the signature for you."
                 />
               ) : null}

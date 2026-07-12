@@ -284,7 +284,7 @@ describe('IntegrationStore', () => {
       mockInvoke.mockRejectedValue(new Error('Network error'));
 
       await expect(
-        useIntegrationStore.getState().autoEnrichContact('contact@example.com'),
+        useIntegrationStore.getState().autoEnrichContact('contact@example.com')
       ).resolves.toBeUndefined();
     });
   });

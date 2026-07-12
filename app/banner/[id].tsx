@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, ScrollView, StyleSheet, Alert, ActivityIndicator, Pressable, Image } from 'react-native';
+import {
+  View,
+  ScrollView,
+  StyleSheet,
+  Alert,
+  ActivityIndicator,
+  Pressable,
+  Image,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useBannerStore } from '../../lib/stores/banners';
@@ -11,6 +19,7 @@ import { Button } from '../../components/ui/Button';
 import { Text } from '../../components/ui/Text';
 import { Stat } from '../../components/ui/Stat';
 import { colors, spacing } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 export default function BannerDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,7 +78,7 @@ export default function BannerDetailScreen() {
         style: 'destructive',
         onPress: async () => {
           await deleteBanner(banner.id);
-          router.back();
+          goBackOrFallback(router, '/banners');
         },
       },
     ]);
@@ -108,7 +117,7 @@ export default function BannerDetailScreen() {
   if (!banner) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader title="BANNER" showBack={true} />
+        <ScreenHeader title="BANNER" showBack={true} fallbackHref="/banners" />
         <Divider />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.fg} />
@@ -122,11 +131,10 @@ export default function BannerDetailScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="BANNER" showBack={true} />
+      <ScreenHeader title="BANNER" showBack={true} fallbackHref="/banners" />
       <Divider />
 
       <ScrollView contentContainerStyle={styles.content}>
-
         {/* Banner image */}
         {banner.imageUrl ? (
           <Image
@@ -155,15 +163,14 @@ export default function BannerDetailScreen() {
             <Text variant="caption" color={colors.fgSecondary}>
               ·
             </Text>
-            <Text
-              variant="caption"
-              color={banner.isActive ? colors.coral : colors.fgSecondary}
-            >
+            <Text variant="caption" color={banner.isActive ? colors.coral : colors.fgSecondary}>
               {banner.isActive ? 'ACTIVE' : 'INACTIVE'}
             </Text>
             {banner.abVariant && (
               <>
-                <Text variant="caption" color={colors.fgSecondary}>·</Text>
+                <Text variant="caption" color={colors.fgSecondary}>
+                  ·
+                </Text>
                 <Text variant="caption" color={colors.fgSecondary}>
                   VARIANT {banner.abVariant}
                 </Text>
@@ -198,7 +205,9 @@ export default function BannerDetailScreen() {
                   <Text variant="body">{banner.impressions} imp</Text>
                   <Text variant="body">{ctr}% CTR</Text>
                 </View>
-                <Text variant="title" color={colors.fgSecondary}>VS</Text>
+                <Text variant="title" color={colors.fgSecondary}>
+                  VS
+                </Text>
                 <View style={styles.abSide}>
                   <Text variant="caption" color={colors.fgSecondary}>
                     VARIANT {abPartner.abVariant}
@@ -265,10 +274,7 @@ export default function BannerDetailScreen() {
                   <Pressable
                     key={sig.id}
                     onPress={() => handleAssign(sig.id)}
-                    style={[
-                      styles.chip,
-                      banner.signatureId === sig.id && styles.chipSelected,
-                    ]}
+                    style={[styles.chip, banner.signatureId === sig.id && styles.chipSelected]}
                     accessibilityRole="button"
                     accessibilityLabel={sig.name}
                   >
@@ -287,7 +293,12 @@ export default function BannerDetailScreen() {
 
         {/* Snackbar substitute — inline feedback */}
         {snackbar && (
-          <Pressable onPress={() => setSnackbar(null)} style={styles.snackbar}>
+          <Pressable
+            onPress={() => setSnackbar(null)}
+            style={styles.snackbar}
+            accessibilityRole="button"
+            accessibilityLabel={`${snackbar}. Tap to dismiss`}
+          >
             <Text variant="caption" color={colors.bg}>
               {snackbar.toUpperCase()}
             </Text>
@@ -303,11 +314,7 @@ export default function BannerDetailScreen() {
             onPress={handleToggle}
             mode="ghost"
           />
-          <Button
-            label="DELETE BANNER"
-            onPress={handleDelete}
-            mode="destructive"
-          />
+          <Button label="DELETE BANNER" onPress={handleDelete} mode="destructive" />
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -26,7 +26,11 @@ function createMemoryStorage(): AuthStorageAdapter {
 }
 
 function createWebStorage(): AuthStorageAdapter {
-  if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis && globalThis.localStorage) {
+  if (
+    typeof globalThis !== 'undefined' &&
+    'localStorage' in globalThis &&
+    globalThis.localStorage
+  ) {
     return {
       getItem: async (key) => globalThis.localStorage.getItem(key),
       setItem: async (key, value) => {

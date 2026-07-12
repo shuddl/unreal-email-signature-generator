@@ -4,13 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCampaignStore } from '../../lib/stores/campaigns';
 import { classifyRouteError, emitRouteEvent } from '../../lib/analytics/route-events';
-import {
-  Text,
-  ScreenHeader,
-  Card,
-  Button,
-  Divider,
-} from '../../components/ui';
+import { Text, ScreenHeader, Card, Button, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 import type { CampaignStatus } from '../../lib/types/campaign';
 
@@ -119,7 +113,7 @@ export default function CampaignDetailScreen() {
   if (!id) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="CAMPAIGN" showBack={true} />
+        <ScreenHeader title="CAMPAIGN" showBack={true} fallbackHref="/campaigns" />
         <View style={styles.centered}>
           <Text variant="body" color={colors.coral} style={styles.centerText}>
             INVALID CAMPAIGN ROUTE.
@@ -137,7 +131,7 @@ export default function CampaignDetailScreen() {
   if (!hasLoadedOnce || (isLoading && !campaign)) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="CAMPAIGN" showBack={true} />
+        <ScreenHeader title="CAMPAIGN" showBack={true} fallbackHref="/campaigns" />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
         </View>
@@ -148,7 +142,7 @@ export default function CampaignDetailScreen() {
   if (error && !campaign) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="CAMPAIGN" showBack={true} />
+        <ScreenHeader title="CAMPAIGN" showBack={true} fallbackHref="/campaigns" />
         <View style={styles.centered}>
           <Text variant="body" color={colors.coral} style={styles.centerText}>
             {error.toUpperCase()}
@@ -162,7 +156,7 @@ export default function CampaignDetailScreen() {
   if (!campaign) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="CAMPAIGN" showBack={true} />
+        <ScreenHeader title="CAMPAIGN" showBack={true} fallbackHref="/campaigns" />
         <View style={styles.centered}>
           <Text variant="body" color={colors.fgSecondary} style={styles.centerText}>
             CAMPAIGN NOT FOUND.
@@ -182,22 +176,21 @@ export default function CampaignDetailScreen() {
 
   const formatISO = (iso?: string) =>
     iso
-      ? new Date(iso).toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit',
-        }).toUpperCase()
+      ? new Date(iso)
+          .toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          })
+          .toUpperCase()
       : '—';
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="CAMPAIGN" showBack={true} />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScreenHeader title="CAMPAIGN" showBack={true} fallbackHref="/campaigns" />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* ── Title ─────────────────────────────────────────────────────── */}
         <Text variant="headline" style={styles.title}>
           {campaign.name.toUpperCase()}
@@ -213,11 +206,15 @@ export default function CampaignDetailScreen() {
           <Text variant="caption" color={colors.fgSecondary}>
             {campaign.contentType.toUpperCase()}
           </Text>
-          <Text variant="caption" color={colors.fgSecondary}>{' · '}</Text>
+          <Text variant="caption" color={colors.fgSecondary}>
+            {' · '}
+          </Text>
           <Text variant="caption" color={colors.fgSecondary}>
             {campaign.scheduleType.replace('_', ' ').toUpperCase()}
           </Text>
-          <Text variant="caption" color={colors.fgSecondary}>{' · '}</Text>
+          <Text variant="caption" color={colors.fgSecondary}>
+            {' · '}
+          </Text>
           <Text
             variant="caption"
             color={campaign.status === 'scheduled' ? colors.coral : colors.fgSecondary}
@@ -236,7 +233,9 @@ export default function CampaignDetailScreen() {
           {rules.type === 'one_time' && (
             <>
               <Text variant="body">START: {formatISO(rules.startDate)}</Text>
-              <Text variant="body" style={styles.schedLine}>END: {formatISO(rules.endDate)}</Text>
+              <Text variant="body" style={styles.schedLine}>
+                END: {formatISO(rules.endDate)}
+              </Text>
             </>
           )}
           {rules.type === 'recurring' && (
@@ -250,19 +249,27 @@ export default function CampaignDetailScreen() {
                   .join(', ')}
               </Text>
               {rules.startDate && (
-                <Text variant="body" style={styles.schedLine}>START: {formatISO(rules.startDate)}</Text>
+                <Text variant="body" style={styles.schedLine}>
+                  START: {formatISO(rules.startDate)}
+                </Text>
               )}
               {rules.endDate && (
-                <Text variant="body" style={styles.schedLine}>END: {formatISO(rules.endDate)}</Text>
+                <Text variant="body" style={styles.schedLine}>
+                  END: {formatISO(rules.endDate)}
+                </Text>
               )}
             </>
           )}
           {rules.type === 'rotating' && (
             <>
               <Text variant="body">INTERVAL: {rules.interval.toUpperCase()}</Text>
-              <Text variant="body" style={styles.schedLine}>ITEMS: {rules.items.length}</Text>
+              <Text variant="body" style={styles.schedLine}>
+                ITEMS: {rules.items.length}
+              </Text>
               {rules.startDate && (
-                <Text variant="body" style={styles.schedLine}>START: {formatISO(rules.startDate)}</Text>
+                <Text variant="body" style={styles.schedLine}>
+                  START: {formatISO(rules.startDate)}
+                </Text>
               )}
             </>
           )}

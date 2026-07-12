@@ -66,7 +66,7 @@ export default function QrScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="QR CODE" showBack={true} />
+      <ScreenHeader title="QR CODE" showBack={true} fallbackHref="/dynamic" />
       <Divider />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -124,7 +124,10 @@ export default function QrScreen() {
               accessibilityLabel={item.label}
               disabled={isLoading}
             >
-              <Text variant="caption" color={errorCorrection === item.value ? colors.bg : colors.fg}>
+              <Text
+                variant="caption"
+                color={errorCorrection === item.value ? colors.bg : colors.fg}
+              >
                 {item.label.toUpperCase()}
               </Text>
             </Pressable>
@@ -169,8 +172,12 @@ export default function QrScreen() {
 
         {error ? (
           <View style={styles.errorCard}>
-            <Text variant="title" style={styles.errorTitle}>QR block creation failed</Text>
-            <Text variant="body" color={colors.fgSecondary}>{error}</Text>
+            <Text variant="title" style={styles.errorTitle}>
+              QR block creation failed
+            </Text>
+            <Text variant="body" color={colors.fgSecondary}>
+              {error}
+            </Text>
           </View>
         ) : !data.trim() ? (
           <Text variant="body" color={colors.fgSecondary} style={styles.helperText}>

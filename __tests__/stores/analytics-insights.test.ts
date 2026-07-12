@@ -23,7 +23,8 @@ const MOCK_INSIGHTS = [
     id: 'ins_3',
     type: 'opportunity' as const,
     title: 'Mobile opens at 62%',
-    description: 'Most readers view on mobile. Ensure your signature renders well on small screens.',
+    description:
+      'Most readers view on mobile. Ensure your signature renders well on small screens.',
     priority: 5,
     suggestedAction: null,
   },
@@ -217,7 +218,15 @@ describe('analytics insights store', () => {
     it('is a no-op for an unknown id', () => {
       useAnalyticsInsightsStore.setState({
         insights: [
-          { id: 'ins_1', type: 'win', title: 'A', description: 'B', priority: 5, createdAt: new Date().toISOString(), isRead: false },
+          {
+            id: 'ins_1',
+            type: 'win',
+            title: 'A',
+            description: 'B',
+            priority: 5,
+            createdAt: new Date().toISOString(),
+            isRead: false,
+          },
         ],
       });
 

@@ -4,13 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAgentTasksStore } from '../../lib/stores/agent-tasks';
 import type { AgentTask } from '../../lib/stores/agent-tasks';
-import {
-  Text,
-  ScreenHeader,
-  Card,
-  Button,
-  Divider,
-} from '../../components/ui';
+import { Text, ScreenHeader, Card, Button, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 // ─── Task card ────────────────────────────────────────────────────────────────
@@ -26,12 +20,14 @@ function TaskCard({
 }) {
   const isPending = task.status === 'pending';
 
-  const timestamp = new Date(task.createdAt).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).toUpperCase();
+  const timestamp = new Date(task.createdAt)
+    .toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    .toUpperCase();
 
   return (
     <Card padding={spacing.md} style={styles.taskCard}>
@@ -44,18 +40,10 @@ function TaskCard({
           <Divider />
           <View style={styles.actionRow}>
             <View style={styles.actionBtn}>
-              <Button
-                label="APPROVE"
-                mode="primary"
-                onPress={() => onApprove(task.id)}
-              />
+              <Button label="APPROVE" mode="primary" onPress={() => onApprove(task.id)} />
             </View>
             <View style={styles.actionBtn}>
-              <Button
-                label="REJECT"
-                mode="destructive"
-                onPress={() => onReject(task.id)}
-              />
+              <Button label="REJECT" mode="destructive" onPress={() => onReject(task.id)} />
             </View>
           </View>
         </>
@@ -74,7 +62,9 @@ function TaskCard({
 function SectionHeader({ title }: { title: string }) {
   return (
     <View style={styles.sectionHeader}>
-      <Text variant="caption" color={colors.fgSecondary}>{title}</Text>
+      <Text variant="caption" color={colors.fgSecondary}>
+        {title}
+      </Text>
     </View>
   );
 }
@@ -95,10 +85,16 @@ function RouteStatePanel({
   return (
     <View style={styles.routeState}>
       <View style={styles.routeStateBadge}>
-        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
       </View>
-      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
-      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
       <View style={styles.routeStateActionWrap}>
         <Button label={actionLabel} mode="primary" onPress={onAction} />
       </View>
@@ -119,12 +115,16 @@ export default function AgentInboxScreen() {
   }, []);
 
   const handleApprove = useCallback(
-    (id: string) => { approveTask(id); },
+    (id: string) => {
+      approveTask(id);
+    },
     [approveTask]
   );
 
   const handleReject = useCallback(
-    (id: string) => { rejectTask(id); },
+    (id: string) => {
+      rejectTask(id);
+    },
     [rejectTask]
   );
 
@@ -149,7 +149,7 @@ export default function AgentInboxScreen() {
   if (isLoading && tasks.length === 0) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="INBOX" showBack={true} />
+        <ScreenHeader title="INBOX" showBack={true} fallbackHref="/agent" />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
         </View>
@@ -160,7 +160,7 @@ export default function AgentInboxScreen() {
   if (error && tasks.length === 0) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="INBOX" showBack={true} />
+        <ScreenHeader title="INBOX" showBack={true} fallbackHref="/agent" />
         <RouteStatePanel
           eyebrow="Load issue"
           title="Inbox failed to load"
@@ -176,7 +176,7 @@ export default function AgentInboxScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="INBOX" showBack={true} />
+      <ScreenHeader title="INBOX" showBack={true} fallbackHref="/agent" />
       <FlatList
         data={listData}
         keyExtractor={(item) => item.key}
@@ -195,13 +195,7 @@ export default function AgentInboxScreen() {
           if (item.kind === 'header') {
             return <SectionHeader title={item.title} />;
           }
-          return (
-            <TaskCard
-              task={item.task}
-              onApprove={handleApprove}
-              onReject={handleReject}
-            />
-          );
+          return <TaskCard task={item.task} onApprove={handleApprove} onReject={handleReject} />;
         }}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />

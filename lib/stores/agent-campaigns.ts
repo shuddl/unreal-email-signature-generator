@@ -151,11 +151,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
       schedule: (input.schedule ?? {}) as unknown as Json,
     };
 
-    const { data, error } = await supabase
-      .from('agent_campaigns')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('agent_campaigns').insert(row).select().single();
 
     if (error || !data) {
       const msg = error?.message ?? 'Failed to create campaign';
@@ -183,10 +179,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
     set({ error: null });
 
     const updates: AgentCampaignUpdate = { status, updated_at: new Date().toISOString() };
-    const { error } = await supabase
-      .from('agent_campaigns')
-      .update(updates)
-      .eq('id', id);
+    const { error } = await supabase.from('agent_campaigns').update(updates).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -251,11 +244,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
       weight: input.weight ?? 50,
     };
 
-    const { data, error } = await supabase
-      .from('campaign_variants')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('campaign_variants').insert(row).select().single();
 
     if (error || !data) {
       const msg = error?.message ?? 'Failed to add variant';
@@ -267,10 +256,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
     set((state) => ({
       variantsByCampaign: {
         ...state.variantsByCampaign,
-        [input.campaignId]: [
-          ...(state.variantsByCampaign[input.campaignId] ?? []),
-          variant,
-        ],
+        [input.campaignId]: [...(state.variantsByCampaign[input.campaignId] ?? []), variant],
       },
     }));
 
@@ -280,10 +266,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
   removeVariant: async (variantId: string, campaignId: string) => {
     set({ error: null });
 
-    const { error } = await supabase
-      .from('campaign_variants')
-      .delete()
-      .eq('id', variantId);
+    const { error } = await supabase.from('campaign_variants').delete().eq('id', variantId);
 
     if (error) {
       set({ error: error.message });
@@ -294,7 +277,7 @@ export const useAgentCampaignsStore = create<AgentCampaignsStore>((set, get) => 
       variantsByCampaign: {
         ...state.variantsByCampaign,
         [campaignId]: (state.variantsByCampaign[campaignId] ?? []).filter(
-          (v) => v.id !== variantId,
+          (v) => v.id !== variantId
         ),
       },
     }));

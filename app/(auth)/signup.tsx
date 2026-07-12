@@ -36,7 +36,11 @@ export default function SignupScreen() {
     const validationError = validateSignupInput({ fullName, email, password, confirmPassword });
     if (validationError) {
       setError(validationError);
-      emitOnboardingEvent({ name: 'auth_signup_failure', method: 'password', errorCode: 'validation' });
+      emitOnboardingEvent({
+        name: 'auth_signup_failure',
+        method: 'password',
+        errorCode: 'validation',
+      });
       return;
     }
 
@@ -63,7 +67,11 @@ export default function SignupScreen() {
       }
     } catch (e) {
       setError(normalizeAuthError((e as Error).message));
-      emitOnboardingEvent({ name: 'auth_signup_failure', method: 'password', errorCode: 'unknown' });
+      emitOnboardingEvent({
+        name: 'auth_signup_failure',
+        method: 'password',
+        errorCode: 'unknown',
+      });
     } finally {
       setLoading(false);
     }

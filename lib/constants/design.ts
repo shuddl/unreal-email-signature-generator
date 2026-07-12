@@ -61,10 +61,21 @@ export const motion = {
 export const type = {
   display: { fontFamily: 'Syne_800ExtraBold', fontSize: 64, lineHeight: 68, letterSpacing: -2 },
   displayPage: { fontFamily: 'Syne_800ExtraBold', fontSize: 56, lineHeight: 60, letterSpacing: -2 },
-  displayEmpty: { fontFamily: 'Syne_800ExtraBold', fontSize: 48, lineHeight: 52, letterSpacing: -1 },
+  displayEmpty: {
+    fontFamily: 'Syne_800ExtraBold',
+    fontSize: 48,
+    lineHeight: 52,
+    letterSpacing: -1,
+  },
   headline: { fontFamily: 'Syne_700Bold', fontSize: 28, lineHeight: 32, letterSpacing: -0.5 },
   title: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 16, lineHeight: 22 },
   body: { fontFamily: 'SpaceGrotesk_400Regular', fontSize: 14, lineHeight: 20 },
-  caption: { fontFamily: 'SpaceGrotesk_400Regular', fontSize: 11, lineHeight: 14, letterSpacing: 1.2, textTransform: 'uppercase' as const },
+  caption: {
+    fontFamily: 'SpaceGrotesk_400Regular',
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase' as const,
+  },
   mono: { fontFamily: 'SpaceMono_400Regular', fontSize: 13, lineHeight: 20 },
 } as const;

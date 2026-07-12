@@ -7,6 +7,7 @@ import { ORG_ROLE_LABELS, type OrgMemberRecord } from '../../lib/types/organizat
 import { emitRouteEvent } from '../../lib/analytics/route-events';
 import { ScreenHeader, Text, Button, Divider, EmptyState } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 // Derive initials from display name or email for the avatar square
 function getInitials(displayName: string | null, email: string): string {
@@ -23,14 +24,7 @@ function getInitials(displayName: string | null, email: string): string {
 
 export default function OrgScreen() {
   const router = useRouter();
-  const {
-    org,
-    members,
-    isLoading,
-    loadOrg,
-    loadMembers,
-    loadDepartments,
-  } = useOrganizationStore();
+  const { org, members, isLoading, loadOrg, loadMembers, loadDepartments } = useOrganizationStore();
 
   useEffect(() => {
     emitRouteEvent({ name: 'org_overview_view', route: '/org' });
@@ -118,7 +112,7 @@ export default function OrgScreen() {
         <EmptyState
           message={'NO\nORG\nFOUND.'}
           actionLabel="GO BACK"
-          onAction={() => router.back()}
+          onAction={() => goBackOrFallback(router, '/settings')}
         />
       </SafeAreaView>
     );

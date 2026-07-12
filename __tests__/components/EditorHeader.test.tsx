@@ -3,8 +3,16 @@ import { StyleSheet } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { EditorHeader } from '../../lib/components/editor/EditorHeader';
 
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn();
+
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn() }),
+  useRouter: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+  }),
 }));
 
 describe('EditorHeader', () => {
@@ -17,6 +25,11 @@ describe('EditorHeader', () => {
     onCopyPress: jest.fn(),
     onHistoryPress: jest.fn(),
   };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCanGoBack.mockReturnValue(false);
+  });
 
   it('renders copy button', () => {
     const { getByLabelText } = render(<EditorHeader {...defaultProps} />);
@@ -53,5 +66,14 @@ describe('EditorHeader', () => {
 
     expect(style.width).toBe(44);
     expect(style.height).toBe(44);
+  });
+
+  it('falls back to signatures when editor history is unavailable', () => {
+    const { getByLabelText } = render(<EditorHeader {...defaultProps} />);
+
+    fireEvent.press(getByLabelText('Go back'));
+
+    expect(mockReplace).toHaveBeenCalledWith('/signatures');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

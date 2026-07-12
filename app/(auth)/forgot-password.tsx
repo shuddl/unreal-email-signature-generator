@@ -58,7 +58,11 @@ export default function ForgotPasswordScreen() {
       }
     } catch (e) {
       setError(normalizeAuthError((e as Error).message));
-      emitOnboardingEvent({ name: 'auth_forgot_password_failure', method: 'password', errorCode: 'unknown' });
+      emitOnboardingEvent({
+        name: 'auth_forgot_password_failure',
+        method: 'password',
+        errorCode: 'unknown',
+      });
     } finally {
       setLoading(false);
     }

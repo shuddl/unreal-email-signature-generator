@@ -29,6 +29,7 @@ import { useSignatureVariantsStore, SignatureVariant } from '../../lib/stores/si
 import { useLinkTrackingStore } from '../../lib/stores/link-tracking';
 import { useExperimentResultsStore } from '../../lib/stores/experiment-results';
 import { colors, radius, spacing, touchTarget } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 // ─── Colors ───────────────────────────────────────────────────────────────────
 
@@ -133,7 +134,8 @@ function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCard
 
   const totalClicks = controlClicks + challengerClicks;
   const controlCtrPct = totalClicks > 0 ? ((controlClicks / totalClicks) * 100).toFixed(1) : '0.0';
-  const challengerCtrPct = totalClicks > 0 ? ((challengerClicks / totalClicks) * 100).toFixed(1) : '0.0';
+  const challengerCtrPct =
+    totalClicks > 0 ? ((challengerClicks / totalClicks) * 100).toFixed(1) : '0.0';
 
   const upliftPct = result.uplift;
   const upliftSign = upliftPct >= 0 ? '+' : '';
@@ -158,14 +160,18 @@ function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCard
       <View style={styles.comparisonRow}>
         <View style={styles.variantCol}>
           <Text style={styles.variantLabel}>Control</Text>
-          <Text style={styles.variantName} numberOfLines={1}>{experiment.control.name}</Text>
+          <Text style={styles.variantName} numberOfLines={1}>
+            {experiment.control.name}
+          </Text>
           <Text style={styles.variantStat}>{controlClicks} clicks</Text>
           <Text style={styles.variantStat}>{controlCtrPct}% share</Text>
         </View>
         <View style={styles.comparisonDivider} />
         <View style={styles.variantCol}>
           <Text style={styles.variantLabel}>Variant</Text>
-          <Text style={styles.variantName} numberOfLines={1}>{experiment.challenger.name}</Text>
+          <Text style={styles.variantName} numberOfLines={1}>
+            {experiment.challenger.name}
+          </Text>
           <Text style={styles.variantStat}>{challengerClicks} clicks</Text>
           <Text style={styles.variantStat}>{challengerCtrPct}% share</Text>
         </View>
@@ -175,7 +181,8 @@ function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCard
       <View style={styles.upliftRow}>
         <View style={[styles.upliftChip, { backgroundColor: `${upliftColor}22` }]}>
           <Text style={[styles.upliftChipText, { color: upliftColor }]}>
-            {upliftSign}{upliftPct.toFixed(1)}% uplift
+            {upliftSign}
+            {upliftPct.toFixed(1)}% uplift
           </Text>
         </View>
       </View>
@@ -207,7 +214,11 @@ function ExperimentCard({ experiment, onEvaluate, onPickWinner }: ExperimentCard
 
 export default function ExperimentResultsScreen() {
   const router = useRouter();
-  const { variants, isLoading: variantsLoading, error: variantsError } = useSignatureVariantsStore();
+  const {
+    variants,
+    isLoading: variantsLoading,
+    error: variantsError,
+  } = useSignatureVariantsStore();
   const { loadClicksForVariant } = useLinkTrackingStore();
   const { promoteWinner } = useExperimentResultsStore();
 
@@ -233,7 +244,9 @@ export default function ExperimentResultsScreen() {
       if (active.length < 2) continue;
       const control =
         active.find((v) => v.isControl) ??
-        [...active].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0];
+        [...active].sort(
+          (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        )[0];
       const challenger = active.find((v) => v.id !== control.id);
       if (!challenger) continue;
       result.push({
@@ -322,16 +335,21 @@ export default function ExperimentResultsScreen() {
             onPress: async () => {
               setPromoting(true);
               try {
-                await promoteWinner(exp.signatureId, winner.id, [exp.control.id, exp.challenger.id], {
-                  experimentType: 'signature',
-                  controlVariantId: exp.control.id,
-                  controlCtr: result.controlCtr,
-                  variantCtr: result.variantCtr,
-                  uplift: result.uplift,
-                  isSignificant: result.isSignificant,
-                  sampleSize: controlClicks + challengerClicks,
-                  evaluatedAt: new Date().toISOString(),
-                });
+                await promoteWinner(
+                  exp.signatureId,
+                  winner.id,
+                  [exp.control.id, exp.challenger.id],
+                  {
+                    experimentType: 'signature',
+                    controlVariantId: exp.control.id,
+                    controlCtr: result.controlCtr,
+                    variantCtr: result.variantCtr,
+                    uplift: result.uplift,
+                    isSignificant: result.isSignificant,
+                    sampleSize: controlClicks + challengerClicks,
+                    evaluatedAt: new Date().toISOString(),
+                  }
+                );
               } finally {
                 setPromoting(false);
               }
@@ -355,7 +373,11 @@ export default function ExperimentResultsScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+          <TouchableOpacity
+            onPress={() => goBackOrFallback(router, '/agent/signature-lab')}
+            style={styles.backBtn}
+            accessibilityLabel="Go back"
+          >
             <Text style={styles.backText}>{'<'} Back</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Experiments</Text>
@@ -377,7 +399,11 @@ export default function ExperimentResultsScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => goBackOrFallback(router, '/agent/signature-lab')}
+          style={styles.backBtn}
+          accessibilityLabel="Go back"
+        >
           <Text style={styles.backText}>{'<'} Back</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Experiments</Text>
@@ -589,7 +615,12 @@ const styles = StyleSheet.create({
   actionBtnText: { fontSize: 13, fontWeight: '600', color: C.text },
   emptyState: { paddingTop: spacing.xxl, alignItems: 'center', gap: spacing.sm },
   emptyText: { color: C.onSurface, fontWeight: '600', fontSize: 15 },
-  emptyHint: { color: C.textTertiary, textAlign: 'center', paddingHorizontal: spacing.lg, fontSize: 13 },
+  emptyHint: {
+    color: C.textTertiary,
+    textAlign: 'center',
+    paddingHorizontal: spacing.lg,
+    fontSize: 13,
+  },
   promotingOverlay: {
     position: 'absolute',
     bottom: spacing.xl,

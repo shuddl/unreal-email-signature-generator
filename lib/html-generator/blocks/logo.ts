@@ -10,10 +10,18 @@ import { inlineStyle, escapeHtml } from '../utils';
  */
 export function renderLogoBlock(block: SignatureBlock, _styles: GlobalStyles): string {
   const config = block.config as unknown as LogoBlockConfig;
-  const { imageUrl, linkUrl, width = 120, height, altText = 'Company logo' } = config;
+  const {
+    imageUrl,
+    animatedImageUrl,
+    staticFallbackUrl,
+    animationMode,
+    linkUrl,
+    width = 120,
+    height,
+    altText = 'Company logo',
+  } = config;
 
   const escapedAlt = escapeHtml(altText);
-  const escapedSrc = escapeHtml(imageUrl);
 
   const imgStyle = inlineStyle({
     display: 'block',
@@ -22,9 +30,23 @@ export function renderLogoBlock(block: SignatureBlock, _styles: GlobalStyles): s
 
   const heightAttr = height !== undefined ? ` height="${height}"` : '';
 
-  const imgTag =
-    `<img src="${escapedSrc}" alt="${escapedAlt}" width="${width}"${heightAttr}` +
+  const imgTag = (src: string) =>
+    `<img src="${escapeHtml(src)}" alt="${escapedAlt}" width="${width}"${heightAttr}` +
     ` style="${imgStyle}" />`;
+
+  // Animated logos serve a GIF to capable clients and a static image to Outlook
+  // (the Word engine only shows the first frame and is unreliable, so we hand it
+  // a dedicated still via MSO conditional comments). animationMode 'static'
+  // forces the still everywhere.
+  let imageContent: string;
+  if (animatedImageUrl && animationMode !== 'static') {
+    const staticSrc = staticFallbackUrl ?? imageUrl;
+    imageContent =
+      `<!--[if !mso]><!-->${imgTag(animatedImageUrl)}<!--<![endif]-->` +
+      `<!--[if mso]>${imgTag(staticSrc)}<![endif]-->`;
+  } else {
+    imageContent = imgTag(imageUrl);
+  }
 
   let content: string;
   if (linkUrl) {
@@ -32,9 +54,9 @@ export function renderLogoBlock(block: SignatureBlock, _styles: GlobalStyles): s
     const linkStyle = inlineStyle({
       'text-decoration': 'none',
     });
-    content = `<a href="${escapedHref}" style="${linkStyle}">${imgTag}</a>`;
+    content = `<a href="${escapedHref}" style="${linkStyle}">${imageContent}</a>`;
   } else {
-    content = imgTag;
+    content = imageContent;
   }
 
   const tableStyle = inlineStyle({ 'border-collapse': 'collapse' });

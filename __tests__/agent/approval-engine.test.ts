@@ -175,7 +175,7 @@ describe('executeApprovedTask', () => {
       expect(result.action).toBe('signature_variant_created');
     }
     expect(mockCreateVariant).toHaveBeenCalledWith(
-      expect.objectContaining({ signatureId: 'sig-1', html: '<p>New CTA</p>' }),
+      expect.objectContaining({ signatureId: 'sig-1', html: '<p>New CTA</p>' })
     );
   });
 
@@ -202,7 +202,7 @@ describe('executeApprovedTask', () => {
       expect(result.action).toBe('campaign_created');
     }
     expect(mockCreateCampaign).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Q2 Push', channel: 'email' }),
+      expect.objectContaining({ name: 'Q2 Push', channel: 'email' })
     );
   });
 

@@ -24,9 +24,7 @@ function walkRoutes(dir: string): string[] {
 }
 
 function normalizeRoute(filePath: string): string {
-  const relativePath = path
-    .relative(APP_DIR, filePath)
-    .replace(/\.(tsx|ts|jsx|js)$/, '');
+  const relativePath = path.relative(APP_DIR, filePath).replace(/\.(tsx|ts|jsx|js)$/, '');
 
   const withoutGroups = relativePath
     .split(path.sep)

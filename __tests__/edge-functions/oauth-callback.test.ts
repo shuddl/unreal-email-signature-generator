@@ -92,10 +92,9 @@ describe('oauth-callback contracts', () => {
 
   describe('buildInsertIntegrationConfig', () => {
     it('adds default syncEvents for CRM providers', () => {
-      const insertConfig = buildInsertIntegrationConfig(
-        'hubspot',
-        { oauthTokens: { accessToken: 'a' } }
-      );
+      const insertConfig = buildInsertIntegrationConfig('hubspot', {
+        oauthTokens: { accessToken: 'a' },
+      });
       expect(insertConfig).toEqual({
         oauthTokens: { accessToken: 'a' },
         syncEvents: ['open', 'click'],

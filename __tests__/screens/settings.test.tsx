@@ -88,6 +88,10 @@ describe('SettingsScreen', () => {
 
     await waitFor(() => expect(screen.getByText('SETTINGS')).toBeTruthy());
 
+    expect(screen.getByText('WORKSPACE PROFILE')).toBeTruthy();
+    expect(screen.getByText('PREFERENCES')).toBeTruthy();
+    expect(screen.getByText('WORKSPACE SURFACES')).toBeTruthy();
+
     const switches = screen.getAllByRole('switch');
     expect(switches).toHaveLength(2);
     expect(switches[0].props.accessibilityState.checked).toBe(true);
