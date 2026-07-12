@@ -102,6 +102,59 @@ describe('Release Gate', () => {
         process.env = ORIGINAL;
       }
     });
+
+    it('uses named EAS environments instead of inline production env substitution', () => {
+      const fs = require('fs') as typeof import('fs');
+      const path = require('path') as typeof import('path');
+      const eas = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'eas.json'), 'utf8')) as {
+        build: Record<string, { environment?: string; env?: Record<string, string> }>;
+      };
+
+      expect(eas.build.development.environment).toBe('development');
+      expect(eas.build.preview.environment).toBe('preview');
+      expect(eas.build.production.environment).toBe('production');
+      expect(eas.build.production.env).toBeUndefined();
+    });
+
+    it('keeps production environment docs aligned with required launch secrets', () => {
+      const fs = require('fs') as typeof import('fs');
+      const path = require('path') as typeof import('path');
+      const repoRoot = path.join(__dirname, '..');
+      const clientAndServerKeys = [
+        'EXPO_PUBLIC_SUPABASE_URL',
+        'EXPO_PUBLIC_SUPABASE_ANON_KEY',
+        'EXPO_PUBLIC_CLOUDFLARE_WORKER_URL',
+        'EXPO_PUBLIC_REVENUECAT_API_KEY',
+        'ANTHROPIC_API_KEY',
+        'GEMINI_API_KEY',
+        'RESEND_API_KEY',
+        'CRON_SECRET',
+        'COMPUTE_DAILY_AGG_SECRET',
+        'WORKER_BASE_URL',
+        'UPLOAD_SECRET',
+        'HUBSPOT_CLIENT_ID',
+        'HUBSPOT_CLIENT_SECRET',
+        'SALESFORCE_CLIENT_ID',
+        'SALESFORCE_CLIENT_SECRET',
+        'GOOGLE_CLIENT_ID',
+        'GOOGLE_CLIENT_SECRET',
+      ];
+      const supabaseFunctionKeys = clientAndServerKeys.filter(
+        (key) => !key.startsWith('EXPO_PUBLIC_')
+      );
+      const requiredByFile: Record<string, string[]> = {
+        '.env.example': clientAndServerKeys,
+        'docs/LAUNCH_CHECKLIST.md': clientAndServerKeys,
+        'docs/SUPABASE_FUNCTIONS_RUNBOOK.md': supabaseFunctionKeys,
+      };
+
+      for (const [file, required] of Object.entries(requiredByFile)) {
+        const content = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+        for (const key of required) {
+          expect(content).toContain(key);
+        }
+      }
+    });
   });
 
   describe('OAuth URL builder', () => {

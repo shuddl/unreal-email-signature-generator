@@ -61,7 +61,8 @@ the out-of-band setup listed in §3 below.
      RESEND_API_KEY=re_... \
      WORKER_BASE_URL=https://<your-worker>.workers.dev \
      UPLOAD_SECRET=$(openssl rand -hex 32) \
-     CRON_SECRET=$(openssl rand -hex 32)
+     CRON_SECRET=$(openssl rand -hex 32) \
+     COMPUTE_DAILY_AGG_SECRET=$(openssl rand -hex 32)
    ```
    `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`
    are auto-injected by Supabase.
@@ -69,7 +70,7 @@ the out-of-band setup listed in §3 below.
    ```bash
    for fn in generate-signature send-test-email generate-banner \
              generate-banner-copy create-dynamic-block analytics-summary \
-             list-signatures; do
+             compute-daily-agg list-signatures; do
      supabase functions deploy "$fn"
    done
    ```
@@ -118,6 +119,27 @@ EXPO_PUBLIC_REVENUECAT_API_KEY=appl_<rc-public-ios-key>
 The new `getConfigError()` guard at app boot will refuse to start the
 auth flow if any of these are missing or still set to placeholders, and
 will render a `ConfigErrorScreen` with remediation text instead.
+
+For EAS builds, do not rely on local `.env` files or inline `env`
+substitution in `eas.json`. The build profiles are bound to named EAS
+environments (`development`, `preview`, `production`), so create the
+client-readable values in EAS before building:
+
+```bash
+eas env:create --environment production --visibility sensitive \
+  --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref>.supabase.co
+eas env:create --environment production --visibility sensitive \
+  --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon-key>
+eas env:create --environment production --visibility sensitive \
+  --name EXPO_PUBLIC_CLOUDFLARE_WORKER_URL --value https://<your-worker>.workers.dev
+eas env:create --environment production --visibility sensitive \
+  --name EXPO_PUBLIC_REVENUECAT_API_KEY --value appl_<rc-public-ios-key>
+eas env:list --environment production
+```
+
+`EXPO_PUBLIC_*` values are bundled into the client app, so do not store
+server secrets there. Use Supabase secrets for edge functions and
+Cloudflare Worker secrets for worker-only values.
 
 If you intend to enable any flagged feature, also set:
 
