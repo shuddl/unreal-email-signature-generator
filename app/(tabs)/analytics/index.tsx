@@ -6,6 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 import { useAnalyticsStore } from '../../../lib/stores/analytics';
+import { computeMetrics } from '../../../lib/analytics/computed';
 import { useAnalyticsInsightsStore } from '../../../lib/stores/analytics-insights';
 import { useSignatureStore } from '../../../lib/stores/signatures';
 import {
@@ -476,6 +477,9 @@ export default function AnalyticsScreen() {
   const clickRate =
     totals.opens > 0 ? `${((totals.clicks / totals.opens) * 100).toFixed(1)}%` : '—';
 
+  // Derived engagement metrics (pure, unit-tested in lib/analytics/computed)
+  const computed = computeMetrics(dailySeries, totals);
+
   // Date range options
   const DATE_RANGES: { value: number; label: string }[] = [
     { value: 7, label: '7D' },
@@ -572,6 +576,33 @@ export default function AnalyticsScreen() {
           <View style={styles.statWrap}>
             <Stat value={clickRate} label="CTR" />
           </View>
+        </View>
+
+        {/* ── Computed engagement ───────────────────────────────────────── */}
+        <View style={styles.statsRow}>
+          <View style={styles.statWrap}>
+            <Stat
+              value={computed.engagementGrade}
+              label={`ENGAGEMENT ${computed.engagementScore}/100`}
+              coral={computed.engagementGrade === 'HOT'}
+            />
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statWrap}>
+            <Stat
+              value={`${computed.clickTrendPct >= 0 ? '+' : ''}${computed.clickTrendPct}%`}
+              label="CLICK TREND"
+              coral={computed.clickTrendPct > 0}
+            />
+          </View>
+          {computed.bestWeekdayLabel ? (
+            <>
+              <View style={styles.statDivider} />
+              <View style={styles.statWrap}>
+                <Stat value={computed.bestWeekdayLabel.slice(0, 3).toUpperCase()} label="BEST DAY" />
+              </View>
+            </>
+          ) : null}
         </View>
 
         {/* ── AI Insights ───────────────────────────────────────────────── */}

@@ -31,6 +31,8 @@ export const Features = {
   analytics: true,
   versions: true,
   paywall: bool(process.env.EXPO_PUBLIC_FEATURE_PAYWALL, true),
+  // Deliverability checker needs no vendor accounts — DNS-over-HTTPS only.
+  deliverability: bool(process.env.EXPO_PUBLIC_FEATURE_DELIVERABILITY, true),
 
   // Flagged off for v1 — require vendor setup, not yet E2E-verified ─────────
   crmIntegrations: bool(process.env.EXPO_PUBLIC_FEATURE_CRM, false),

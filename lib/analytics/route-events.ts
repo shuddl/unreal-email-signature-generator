@@ -23,7 +23,9 @@ export type RouteEventName =
   | 'org_invite_view'
   | 'integrations_view'
   | 'paywall_view'
-  | 'automations_view';
+  | 'automations_view'
+  | 'deliverability_view'
+  | 'deliverability_check';
 
 export interface RouteEvent {
   name: RouteEventName;
