@@ -207,3 +207,65 @@ itself. Flagged features graduate one at a time by meeting the same gates.
 - [x] Send-volume ramp planner (lib + UI + tests)
 - [x] Computed engagement metrics wired into analytics screen (+12 tests)
 - [x] This plan
+
+---
+
+## 9. E2E verification record — Org/Teams & Agent (2026-08-14)
+
+Both features were verified against **production** (not a local stack) by
+running the full flows under `role=authenticated` with real JWT claims —
+the identical execution path PostgREST uses. Three production-breaking
+bugs were found and fixed in the process.
+
+### Bugs found by the probe (all fixed + applied to prod)
+1. **Schema drift, org tables** — client/store expected
+   `org_members.email/display_name/signature_id/is_active` and
+   `organizations.slug/plan`; none existed in prod. Every org screen
+   failed on first query. Fixed: migration `20260814000002`.
+2. **No invite claim path** — RLS had no way for an invitee to see or
+   claim their pending invite, and the client had no claim code at all.
+   Fixed: `members_select_own_invite` + `members_claim_invite` policies
+   (claim = set own uid where invite email matches JWT email) +
+   `claimPendingInvites()` in the org store, called from `loadOrg()`.
+3. **Agent task type constraint drift** — client uses `variant_rollout`
+   (A/B rollout tasks); prod CHECK constraint rejected it. Fixed:
+   migration `20260814000003`.
+   Also fixed: `loadOrg()` used `.single()`, turning "no org yet" into
+   an error banner for every new user — now `.maybeSingle()`.
+
+### Assertion record (production, 2026-08-14)
+| # | Assertion | Result |
+|---|---|---|
+| 1 | Owner creates org under RLS | ✅ |
+| 2 | `sync_org_owner_membership` trigger bootstraps owner membership | ✅ 1 row, role=owner |
+| 3 | Owner updates brand kit (admin-only policy) | ✅ persisted |
+| 4 | Owner invites by email (pending row, user_id null) | ✅ |
+| 5 | Invitee sees own pending invite (new policy) | ✅ |
+| 6 | Invitee claims invite → becomes member | ✅ user_id set |
+| 7 | Member sees org after claim | ✅ |
+| 8 | Member CANNOT rename org (admin-only) | ✅ update affected 0 rows |
+| 9 | Stranger sees 0 orgs / 0 members / 0 agent rows | ✅ 0/0/0 |
+| 10 | Agent profile + tasks CRUD as owner | ✅ incl. variant_rollout after fix |
+| 11 | Task approve transition | ✅ |
+| 12 | User B sees 0 of A's agent profile/tasks/runs/memory/campaigns | ✅ 0 across all 5 tables |
+| 13 | Probe cleanup: zero residue, real user data untouched | ✅ |
+
+### End-state requirements (Definition of Done for these two features)
+**Org/Teams — MET (server-side):**
+- R1 Multi-tenant isolation: no cross-org reads/writes under any role ✅ (asserted #8, #9)
+- R2 Owner bootstrap is automatic and race-free (SECURITY DEFINER trigger) ✅ (#2)
+- R3 Invite lifecycle complete: create → visible to invitee → claimable → member ✅ (#4–7)
+- R4 One open invite per email per org (partial unique index) ✅ (constraint in place)
+- R5 Role enforcement: member ≠ admin for org mutation ✅ (#8)
+- R6 New user with no org = empty state, not error ✅ (client fix + test)
+- R7 Latency: single-query org load, claim is one UPDATE — no N+1 ✅ by construction
+
+**Agent — MET (data layer), CONDITIONAL (LLM layer):**
+- R1 Per-user isolation on all 5 agent tables ✅ (#12)
+- R2 Full task lifecycle client contract matches prod constraints ✅ (#10, #11 after fix 3)
+- R3 Screens fail loud, never blank, when the LLM edge fn errors ✅ (structural audit: error states verified)
+- R4 LLM brief/orchestrator produce real output — **BLOCKED on operator**: requires `ANTHROPIC_API_KEY` secret; edge fns return MISSING_ENV until set. HTTP invocation from this sandbox is blocked by network policy, so final confirmation needs either the operator running the app or setting the secret + checking function logs.
+
+**Flag status:** `organizations` and `agent` graduated to default ON.
+Remaining flags (crm, calendar, campaigns, automations, A/B) stay off
+pending their own E2E cycles.

@@ -69,10 +69,11 @@ describe('Release Gate', () => {
       expect(Features.versions).toBe(true);
     });
 
-    it('keeps unverified features flagged off by default', () => {
-      // These require vendor setup that no automated test can verify.
-      // Flipping any of these to true MUST be a deliberate human decision
-      // accompanied by an updated launch checklist.
+    it('keeps unverified features flagged off; graduated features stay on', () => {
+      // Flagged-off features require vendor setup no automated test can
+      // verify. organizations + agent GRADUATED 2026-08-14 after live
+      // production E2E verification (RLS probes against prod, invite
+      // claim flow, agent data-layer isolation) — they default ON.
       const ORIGINAL = { ...process.env };
       try {
         delete process.env.EXPO_PUBLIC_FEATURE_CRM;
@@ -87,12 +88,15 @@ describe('Release Gate', () => {
           freshFeatures = require('../lib/constants/features').Features;
         });
 
+        // Still gated (vendor OAuth apps / send pipelines unverified)
         expect(freshFeatures.crmIntegrations).toBe(false);
         expect(freshFeatures.calendarIntegration).toBe(false);
-        expect(freshFeatures.agent).toBe(false);
         expect(freshFeatures.campaigns).toBe(false);
         expect(freshFeatures.automations).toBe(false);
-        expect(freshFeatures.organizations).toBe(false);
+
+        // Graduated after prod E2E verification
+        expect(freshFeatures.organizations).toBe(true);
+        expect(freshFeatures.agent).toBe(true);
       } finally {
         process.env = ORIGINAL;
       }

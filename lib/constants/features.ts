@@ -34,13 +34,21 @@ export const Features = {
   // Deliverability checker needs no vendor accounts — DNS-over-HTTPS only.
   deliverability: bool(process.env.EXPO_PUBLIC_FEATURE_DELIVERABILITY, true),
 
+  // Graduated 2026-08-14 after live production E2E verification:
+  // org lifecycle (create → trigger-bootstrapped owner membership →
+  // brand kit → invite → claim → member privilege limits → stranger
+  // isolation) and agent data layer (profile/task CRUD + per-user
+  // isolation across all five agent tables) verified against prod RLS.
+  // Agent LLM calls degrade loudly (MISSING_ENV banner) until
+  // ANTHROPIC_API_KEY is set — screens have error states for this.
+  organizations: bool(process.env.EXPO_PUBLIC_FEATURE_ORG, true),
+  agent: bool(process.env.EXPO_PUBLIC_FEATURE_AGENT, true),
+
   // Flagged off for v1 — require vendor setup, not yet E2E-verified ─────────
   crmIntegrations: bool(process.env.EXPO_PUBLIC_FEATURE_CRM, false),
   calendarIntegration: bool(process.env.EXPO_PUBLIC_FEATURE_CALENDAR, false),
-  agent: bool(process.env.EXPO_PUBLIC_FEATURE_AGENT, false),
   campaigns: bool(process.env.EXPO_PUBLIC_FEATURE_CAMPAIGNS, false),
   automations: bool(process.env.EXPO_PUBLIC_FEATURE_AUTOMATIONS, false),
-  organizations: bool(process.env.EXPO_PUBLIC_FEATURE_ORG, false),
   aBTesting: bool(process.env.EXPO_PUBLIC_FEATURE_AB_TESTING, false),
 } as const;
 

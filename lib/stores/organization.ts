@@ -92,6 +92,7 @@ interface OrganizationStore {
   error: string | null;
 
   loadOrg: () => Promise<void>;
+  claimPendingInvites: () => Promise<void>;
   loadMembers: () => Promise<void>;
   loadDepartments: () => Promise<void>;
   inviteMember: (input: CreateInviteInput) => Promise<string>;
@@ -115,14 +116,38 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
 
   // ─── Actions ────────────────────────────────────────────────────────────
 
+  claimPendingInvites: async () => {
+    // Claim any pending invites (org_members rows with our email and no
+    // user_id). RLS policy members_claim_invite permits exactly this
+    // update: the invite email must match the JWT email and the new
+    // user_id must be our own uid. No-op when there is nothing to claim.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user?.email) return;
+
+    await supabase
+      .from('org_members')
+      .update({ user_id: user.id, joined_at: new Date().toISOString() })
+      .is('user_id', null)
+      .ilike('email', user.email);
+  },
+
   loadOrg: async () => {
     set({ isLoading: true, error: null });
 
+    // Claim invites first so a freshly invited user becomes a member
+    // before we query for their organization.
+    await get().claimPendingInvites();
+
+    // maybeSingle: a user with no organization is an empty state, not an
+    // error — .single() returns PGRST116 on zero rows and every new user
+    // would see an error banner.
     const { data, error } = await supabase
       .from('organizations')
       .select()
       .limit(1)
-      .single();
+      .maybeSingle();
 
     if (error) {
       set({ isLoading: false, error: error.message });
