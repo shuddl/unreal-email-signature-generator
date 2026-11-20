@@ -269,3 +269,80 @@ bugs were found and fixed in the process.
 **Flag status:** `organizations` and `agent` graduated to default ON.
 Remaining flags (crm, calendar, campaigns, automations, A/B) stay off
 pending their own E2E cycles.
+
+---
+
+## 10. Campaigns, A/B testing, automations — verification cycle (2026-11-20)
+
+**Flags: all three remain OFF.** No flow below is complete; each has
+required checks that are blocked on operator actions (§10.4).
+
+### 10.1 Environment facts found this cycle
+- The production Supabase project is **paused (INACTIVE)** and cannot be
+  restored: the organization has unpaid invoices. The live app has no
+  backend until that is settled.
+- No Supabase branch exists and Docker is unavailable, so staging is a
+  local Postgres 16 built from `supabase/migrations` plus a small platform
+  shim: `npm run e2e:staging` (`scripts/e2e/local-staging.sh`).
+- The migration history did not replay from scratch (duplicate policy;
+  a function that exists only on the hosted project). Fixed; all 35
+  migrations now apply to an empty database, which is also what a
+  Supabase branch needs.
+
+### 10.2 What has to pass, per feature
+| Layer | Campaigns | A/B testing | Automations |
+|---|---|---|---|
+| L1 Client ↔ schema contract (static) | ✅ | ✅ | ✅ |
+| L2 Data flow + tenant isolation, staging, 2 test accounts | ✅ C1–C6 | ✅ A1–A7 | ✅ M1–M5 |
+| L3 Same probe on production, scoped test data, zero residue | ⛔ project paused | ⛔ | ⛔ |
+| L4 Edge function invoked for real | ⛔ `execute-campaigns` via cron | ⛔ `resolve-ab-winner` (ownership fix must be deployed) | ⛔ `evaluate-automations` |
+| L5 Worker in the loop | ⛔ campaign banner swap at `/b/` | ⛔ 50/50 split + click logging | n/a |
+| L6 Device pass of the UI flow | ⛔ | ⛔ | ⛔ |
+| Feature-complete vs AGENTS.md | yes | yes | **no**: 5 of 7 rules have evaluators |
+
+### 10.3 Defects found and fixed (each with regression coverage)
+1. **Campaign creation always failed.** The store never set `user_id`;
+   the column has no default and RLS requires `user_id = auth.uid()`.
+   Fix in `lib/stores/campaigns.ts`. Tests: `campaigns.test.ts`,
+   `insert-ownership.test.ts` (covers every store).
+2. **A/B tenant isolation hole (edge function).** `resolve-ab-winner`
+   ran the service-role RPC on any `abTestId` without checking the caller
+   owned it. Fix: ownership lookup through the caller's client before the
+   service client exists. Test: `resolve-ab-winner-ownership.test.ts`.
+   **Not deployed** (project paused).
+3. **A/B tenant isolation hole (database).** `resolve_ab_winner`,
+   `increment_link_clicks` and `increment_banner_impressions` were
+   callable by any client through PostgREST. The August hardening revoked
+   EXECUTE from `anon`/`authenticated` but not `PUBLIC`, so it changed
+   nothing. Fix: `20261120000001_revoke_public_execute.sql`. Tests:
+   probe check A5, `function-grants.test.ts`. **Not applied to production.**
+4. **Experiment results never loaded.** The store ordered by a
+   `created_at` column that does not exist. Test:
+   `experiment-results-schema.test.ts`.
+5. **Two automation rule types could be added but never fire**
+   (`ab_auto_winner`, `weekly_team_report` have no evaluator). They are no
+   longer selectable. Test: `rule-evaluator-parity.test.ts`.
+6. **Type/schema drift.** New column-level sentinel
+   (`database-column-sync.test.ts`) found 15 phantom columns. In-scope
+   ones are fixed; a dead, drifted store (`signature-clicks.ts`) is
+   deleted. Out-of-scope drift is listed in the test's `KNOWN_DRIFT` with
+   the reason it is currently harmless (no callers).
+
+Also noted, not fixed (outside this cycle): `lib/stores/integrations.ts`
+inserts without `user_id` and uses columns the table lacks; it will fail
+the same way campaigns did. It is behind the OFF CRM flag and exempted by
+name in the sentinels so it cannot be forgotten.
+
+### 10.4 Blocked items and the exact action that unblocks each
+| # | Action (operator) | Unblocks |
+|---|---|---|
+| B1 | Supabase dashboard → organization → Billing: pay the outstanding invoice, then restore project `lhxabbyuwqdmpclboynv` | Everything in production: L3 for all three features, applying migration `20261120000001`, deploying the `resolve-ab-winner` fix, and the app itself |
+| B2 | After B1: set the database settings the cron jobs read (`app.settings.supabase_url`, `app.settings.cron_secret`) and the matching `CRON_SECRET` function secret | L4 for campaigns (`execute-campaigns` hourly run), weekly digest |
+| B3 | Cloudflare: confirm the `email-siggy` worker is deployed and set `EXPO_PUBLIC_CLOUDFLARE_WORKER_URL` in the app build | L5 for campaigns and A/B; the open/click tracking pipeline |
+| B4 | `supabase secrets set ANTHROPIC_API_KEY=…` | AI signature generation, banner copy, analytics insights, agent briefs. Not required by campaigns, A/B or automations |
+| B5 | A device run of each flow on a build with the flag forced on | L6 |
+
+### 10.5 Remaining build work that needs no operator action
+- Evaluators for `ab_auto_winner` and `weekly_team_report` (required for
+  the "7 automation rules" exit criterion in AGENTS.md Phase 10).
+- Reconcile the `KNOWN_DRIFT` tables and the integrations store.

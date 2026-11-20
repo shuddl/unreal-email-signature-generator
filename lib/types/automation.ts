@@ -86,3 +86,23 @@ export const AUTOMATION_RULES: {
     defaultConfig: {},
   },
 ];
+
+/**
+ * Rule types the evaluate-automations edge function actually evaluates.
+ * `ab_auto_winner` and `weekly_team_report` have catalogue entries but no
+ * evaluator yet — a rule of those types would be stored and never fire.
+ * Kept in lockstep with the edge function by
+ * __tests__/automations/rule-evaluator-parity.test.ts.
+ */
+export const EVALUATED_RULE_TYPES: readonly AutomationRuleType[] = [
+  'low_ctr_alert',
+  'high_performer_push',
+  'stale_alert',
+  'dead_link_alert',
+  'seasonal_suggest',
+];
+
+/** Rules a user may add: only those with a working evaluator. */
+export const SELECTABLE_AUTOMATION_RULES = AUTOMATION_RULES.filter((rule) =>
+  EVALUATED_RULE_TYPES.includes(rule.type)
+);

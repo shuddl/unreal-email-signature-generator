@@ -64,6 +64,25 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'Invalid abTestId format', code: 'INVALID_AB_TEST_ID' }, 400);
     }
 
+    // Tenant isolation: the RPC below runs with the service role and will
+    // deactivate the losing banner, so the caller must own this test. The
+    // lookup goes through the caller's own client (RLS) and is additionally
+    // pinned to user_id, because org members can read org banners without
+    // owning them. Unknown and foreign tests are indistinguishable (404).
+    const { data: ownedVariants, error: ownershipError } = await userClient
+      .from('banners')
+      .select('id')
+      .eq('ab_test_id', abTestId)
+      .eq('user_id', user.id)
+      .limit(1);
+
+    if (ownershipError) {
+      return json({ error: 'Failed to verify A/B test', code: 'AB_TEST_LOOKUP_FAILED' }, 500);
+    }
+    if (!ownedVariants || ownedVariants.length === 0) {
+      return json({ error: 'A/B test not found', code: 'AB_TEST_NOT_FOUND' }, 404);
+    }
+
     // Use service role client for the RPC call (needs to update banners)
     const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
 

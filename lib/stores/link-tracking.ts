@@ -33,7 +33,7 @@ function toClick(row: SignatureClickRow): SignatureClick {
     id: row.id,
     variantId: row.variant_id,
     trackingSlug: row.tracking_slug,
-    clickedAt: row.clicked_at ?? row.timestamp ?? new Date(0).toISOString(),
+    clickedAt: row.clicked_at,
     referrer: row.referrer,
     deviceType: row.device_type,
     ipHash: row.ip_hash,

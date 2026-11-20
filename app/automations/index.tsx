@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, FlatList, StyleSheet, Alert, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAutomationStore } from '../../lib/stores/automations';
-import { AUTOMATION_RULES, type AutomationRuleRecord } from '../../lib/types/automation';
+import {
+  AUTOMATION_RULES,
+  SELECTABLE_AUTOMATION_RULES,
+  type AutomationRuleRecord,
+} from '../../lib/types/automation';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
 import { Text, ScreenHeader, Card, Divider, Button } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
@@ -151,7 +155,7 @@ export default function AutomationsScreen() {
 
   const activeRuleTypes = rules.map((rule) => rule.ruleType);
   const availableRules = useMemo(
-    () => AUTOMATION_RULES.filter((rule) => !activeRuleTypes.includes(rule.type)),
+    () => SELECTABLE_AUTOMATION_RULES.filter((rule) => !activeRuleTypes.includes(rule.type)),
     [activeRuleTypes]
   );
   const suggestedRule = availableRules[0] ?? null;

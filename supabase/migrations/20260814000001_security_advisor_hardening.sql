@@ -35,7 +35,14 @@ ALTER FUNCTION public.check_banner_plan_limit() SET search_path = public;
 -- ── 2. Close the anon/authenticated RPC surface ────────────────
 -- Trigger functions (never called directly by clients)
 REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon, authenticated;
+-- rls_auto_enable() was created on the hosted project outside the
+-- migration history, so it is absent on a database built from this repo.
+DO $$
+BEGIN
+  IF to_regprocedure('public.rls_auto_enable()') IS NOT NULL THEN
+    REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon, authenticated;
+  END IF;
+END $$;
 REVOKE EXECUTE ON FUNCTION public.sync_org_owner_membership() FROM anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.check_signature_plan_limit() FROM anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.check_banner_plan_limit() FROM anon, authenticated;

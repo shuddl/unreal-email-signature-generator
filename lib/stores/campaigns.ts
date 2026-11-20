@@ -90,7 +90,19 @@ export const useCampaignStore = create<CampaignStore>((set) => ({
   createCampaign: async (input: CreateCampaignInput) => {
     set({ error: null });
 
+    // campaigns.user_id has no column default and the RLS policy is
+    // `user_id = auth.uid()`, so an insert without it is rejected.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      const msg = 'Not authenticated';
+      set({ error: msg });
+      throw new Error(msg);
+    }
+
     const row: CampaignInsert = {
+      user_id: user.id,
       name: input.name,
       description: input.description ?? null,
       content_type: input.contentType,

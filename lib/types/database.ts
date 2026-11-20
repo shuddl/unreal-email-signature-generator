@@ -595,17 +595,11 @@ export interface Database {
       signature_clicks: {
         Row: {
           id: string;
-          user_id: string | null;
-          signature_id: string | null;
           variant_id: string | null;
-          timestamp: string | null;
-          clicked_at: string | null;
-          target_url: string | null;
+          clicked_at: string;
           tracking_slug: string;
           referrer: string | null;
-          user_agent: string | null;
           device_type: string | null;
-          ip_address: string | null;
           ip_hash: string | null;
           utm_source: string | null;
           utm_medium: string | null;
@@ -613,34 +607,22 @@ export interface Database {
         };
         Insert: {
           id?: string;
-          user_id?: string | null;
-          signature_id?: string | null;
           variant_id?: string | null;
-          timestamp?: string | null;
           clicked_at?: string | null;
-          target_url?: string | null;
           tracking_slug: string;
           referrer?: string | null;
-          user_agent?: string | null;
           device_type?: string | null;
-          ip_address?: string | null;
           ip_hash?: string | null;
           utm_source?: string | null;
           utm_medium?: string | null;
           utm_campaign?: string | null;
         };
         Update: {
-          user_id?: string | null;
-          signature_id?: string | null;
           variant_id?: string | null;
-          timestamp?: string | null;
           clicked_at?: string | null;
-          target_url?: string | null;
           tracking_slug?: string;
           referrer?: string | null;
-          user_agent?: string | null;
           device_type?: string | null;
-          ip_address?: string | null;
           ip_hash?: string | null;
           utm_source?: string | null;
           utm_medium?: string | null;
@@ -893,7 +875,7 @@ export interface Database {
       experiment_results: {
         Row: {
           id: string;
-          user_id: string | null;
+          user_id: string;
           experiment_type: string;
           experiment_id: string;
           control_variant_id: string | null;
@@ -905,11 +887,10 @@ export interface Database {
           sample_size: number | null;
           evaluated_at: string;
           status: string;
-          created_at: string;
         };
         Insert: {
           id?: string;
-          user_id?: string | null;
+          user_id: string;
           experiment_type: string;
           experiment_id: string;
           control_variant_id?: string | null;
@@ -923,7 +904,7 @@ export interface Database {
           status?: string;
         };
         Update: {
-          user_id?: string | null;
+          user_id?: string;
           experiment_type?: string;
           experiment_id?: string;
           control_variant_id?: string | null;
@@ -1001,7 +982,6 @@ export interface Database {
           user_id: string;
           org_id: string | null;
           signature_id: string | null;
-          name: string | null;
           prompt: string;
           style_preset: string;
           image_url: string;
@@ -1025,7 +1005,6 @@ export interface Database {
         Insert: {
           id?: string;
           user_id?: string;
-          name?: string | null;
           prompt: string;
           image_url: string;
           dimensions: string;
@@ -1046,7 +1025,6 @@ export interface Database {
         };
         Update: {
           signature_id?: string | null;
-          name?: string | null;
           image_url?: string;
           link_url?: string | null;
           alt_text?: string | null;

@@ -20,6 +20,7 @@
     "test": "jest",
     "test:ci": "mkdir -p reports && jest --ci --runInBand --json --outputFile=reports/jest-results.json",
     "verify": "npm run typecheck:all && npm run lint && npm test",
+    "e2e:staging": "bash scripts/e2e/local-staging.sh",
     "check:duplicate-artifacts": "bash scripts/check-no-duplicate-suffix.sh",
     "security:secrets": "node scripts/secret-scan.mjs"
   },
