@@ -157,6 +157,8 @@ describe('BannersScreen', () => {
     fireEvent.press(getByTestId('generate-copy-btn'));
 
     expect(getByText('Add a banner goal first')).toBeTruthy();
-    expect(getByText('Describe what you want the banner to achieve before generating copy.')).toBeTruthy();
+    expect(
+      getByText('Describe what you want the banner to achieve before generating copy.')
+    ).toBeTruthy();
   });
 });

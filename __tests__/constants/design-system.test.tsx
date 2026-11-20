@@ -5,7 +5,11 @@ import { render } from '@testing-library/react-native';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { colors as designColors, spacing as designSpacing } from '../../lib/constants/design';
-import { borderRadius, colors as themeColors, spacing as themeSpacing } from '../../lib/constants/theme';
+import {
+  borderRadius,
+  colors as themeColors,
+  spacing as themeSpacing,
+} from '../../lib/constants/theme';
 
 describe('design system contract', () => {
   it('bridges shared theme surfaces back to the canonical design tokens', () => {

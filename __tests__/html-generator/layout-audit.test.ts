@@ -43,7 +43,7 @@ describe('HTML layout composer audit', () => {
       const source = read(file);
       // The layout output must include at least one <table> string.
       expect(source).toMatch(/<table[^>]*>/);
-    },
+    }
   );
 
   it.each(LAYOUT_FILES.map((f) => [basename(f), f] as const))(
@@ -54,7 +54,7 @@ describe('HTML layout composer audit', () => {
       // emits one. Accept both patterns.
       const hasMso = /<!--\[if mso\]>/.test(source) || /msoConditional/.test(source);
       expect(hasMso).toBe(true);
-    },
+    }
   );
 
   it.each(LAYOUT_FILES.map((f) => [basename(f), f] as const))(
@@ -62,7 +62,7 @@ describe('HTML layout composer audit', () => {
     (_name, file) => {
       const source = read(file);
       expect(source).toMatch(/role=["']presentation["']/);
-    },
+    }
   );
 
   it.each(LAYOUT_FILES.map((f) => [basename(f), f] as const))(
@@ -72,7 +72,7 @@ describe('HTML layout composer audit', () => {
       expect(source).toMatch(/cellpadding=["']0["']/);
       expect(source).toMatch(/cellspacing=["']0["']/);
       expect(source).toMatch(/border=["']0["']/);
-    },
+    }
   );
 
   it('every layout file is registered in layouts/index.ts', () => {

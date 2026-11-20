@@ -39,6 +39,7 @@ workers/node_modules/
 
 # Testing
 coverage/
+reports/
 
 # Build
 *.tsbuildinfo

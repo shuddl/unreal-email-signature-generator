@@ -42,7 +42,8 @@ export function getConfigError(): string | null {
   if (!key) missing.push('EXPO_PUBLIC_SUPABASE_ANON_KEY');
 
   // Catch the common case where someone copied .env.example verbatim.
-  const placeholderUrl = /your[-_]?project/i.test(url) || url === 'https://your-project-id.supabase.co';
+  const placeholderUrl =
+    /your[-_]?project/i.test(url) || url === 'https://your-project-id.supabase.co';
   const placeholderKey = key === 'your-anon-key';
 
   if (placeholderUrl && !missing.includes('EXPO_PUBLIC_SUPABASE_URL')) {

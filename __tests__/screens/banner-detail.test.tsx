@@ -1,5 +1,9 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn();
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -86,7 +90,12 @@ jest.mock('../../lib/stores/signatures', () => {
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'b1' }),
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({
+    push: jest.fn(),
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+  }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -104,6 +113,11 @@ jest.mock('react-native-safe-area-context', () => {
 import BannerDetailScreen from '../../app/banner/[id]';
 
 describe('BannerDetailScreen', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCanGoBack.mockReturnValue(false);
+  });
+
   it('renders banner prompt', () => {
     const { getByText } = render(<BannerDetailScreen />);
     expect(getByText('Summer sale 50% off')).toBeTruthy();
@@ -193,5 +207,14 @@ describe('BannerDetailScreen', () => {
     expect(getByText('A/B TEST')).toBeTruthy();
     // Button label uppercased by Button component
     expect(getByText('CHECK FOR WINNER')).toBeTruthy();
+  });
+
+  it('falls back to the banners list when the header back action has no history', () => {
+    const { getByText } = render(<BannerDetailScreen />);
+
+    fireEvent.press(getByText('< BACK'));
+
+    expect(mockReplace).toHaveBeenCalledWith('/banners');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

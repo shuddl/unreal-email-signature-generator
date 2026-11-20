@@ -4,13 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAutomationStore } from '../../lib/stores/automations';
 import { AUTOMATION_RULES, type AutomationRuleRecord } from '../../lib/types/automation';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
-import {
-  Text,
-  ScreenHeader,
-  Card,
-  Divider,
-  Button,
-} from '../../components/ui';
+import { Text, ScreenHeader, Card, Divider, Button } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 function Toggle({ value, onToggle }: { value: boolean; onToggle: () => void }) {
@@ -21,12 +15,7 @@ function Toggle({ value, onToggle }: { value: boolean; onToggle: () => void }) {
       accessibilityState={{ checked: value }}
       style={styles.toggleOuter}
     >
-      <View
-        style={[
-          styles.toggleThumb,
-          value ? styles.toggleThumbOn : styles.toggleThumbOff,
-        ]}
-      />
+      <View style={[styles.toggleThumb, value ? styles.toggleThumbOn : styles.toggleThumbOff]} />
     </Pressable>
   );
 }
@@ -47,10 +36,16 @@ function RouteStatePanel({
   return (
     <View style={styles.routeState}>
       <View style={styles.routeStateBadge}>
-        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
       </View>
-      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
-      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
       <View style={styles.routeStateActionWrap}>
         <Button label={actionLabel} onPress={onAction} mode="primary" />
       </View>
@@ -78,8 +73,12 @@ function AutomationCard({
           <Text variant="caption" color={colors.coral} style={styles.triggerLabel}>
             {item.ruleType.replace(/_/g, ' ').toUpperCase()}
           </Text>
-          <Text variant="title" style={styles.ruleName}>{label.toUpperCase()}</Text>
-          <Text variant="body" color={colors.fgSecondary}>{description}</Text>
+          <Text variant="title" style={styles.ruleName}>
+            {label.toUpperCase()}
+          </Text>
+          <Text variant="body" color={colors.fgSecondary}>
+            {description}
+          </Text>
         </View>
         <Toggle value={item.isActive} onToggle={() => onToggle(item.id, item.isActive)} />
       </View>
@@ -87,11 +86,13 @@ function AutomationCard({
       {item.lastTriggeredAt && (
         <Text variant="caption" color={colors.fgSecondary} style={styles.lastTriggered}>
           LAST RUN:{' '}
-          {new Date(item.lastTriggeredAt).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          }).toUpperCase()}
+          {new Date(item.lastTriggeredAt)
+            .toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })
+            .toUpperCase()}
         </Text>
       )}
 
@@ -166,7 +167,9 @@ export default function AutomationsScreen() {
         />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
-          <Text variant="caption" color={colors.fgSecondary}>LOADING AUTOMATIONS...</Text>
+          <Text variant="caption" color={colors.fgSecondary}>
+            LOADING AUTOMATIONS...
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -219,13 +222,19 @@ export default function AutomationsScreen() {
               <View style={styles.addRulesRow}>
                 {availableRules.map((rule, index) => (
                   <View key={rule.type} style={styles.addRuleItem}>
-                    {index > 0 && <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>}
+                    {index > 0 && (
+                      <Text variant="body" color={colors.fgSecondary}>
+                        {' · '}
+                      </Text>
+                    )}
                     <Pressable
                       onPress={() => handleAddRule(rule.type)}
                       accessibilityRole="button"
                       accessibilityLabel={`Add ${rule.label} automation`}
                     >
-                      <Text variant="body" color={colors.fg}>{rule.label.toUpperCase()}</Text>
+                      <Text variant="body" color={colors.fg}>
+                        {rule.label.toUpperCase()}
+                      </Text>
                     </Pressable>
                   </View>
                 ))}
@@ -263,7 +272,9 @@ export default function AutomationsScreen() {
 
       {error && rules.length > 0 ? (
         <View style={styles.errorBanner}>
-          <Text variant="caption" color={colors.bg}>{error.toUpperCase()}</Text>
+          <Text variant="caption" color={colors.bg}>
+            {error.toUpperCase()}
+          </Text>
         </View>
       ) : null}
     </SafeAreaView>

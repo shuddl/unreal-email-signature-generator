@@ -43,7 +43,7 @@ interface AutomationStore {
   error: string | null;
 
   loadRules: () => Promise<void>;
-  createRule: (input: CreateAutomationRuleInput) => Promise<string>;
+  createRule: (input: CreateAutomationRuleInput) => Promise<string | null>;
   toggleRule: (id: string, isActive: boolean) => Promise<void>;
   deleteRule: (id: string) => Promise<void>;
   evaluateRules: () => Promise<void>;
@@ -87,29 +87,25 @@ export const useAutomationStore = create<AutomationStore>((set) => ({
     if (authError || !user) {
       const msg = authError?.message ?? 'Not authenticated';
       set({ error: msg });
-      throw new Error(msg);
+      return null;
     }
 
     const defaultCfg = AUTOMATION_RULES.find((r) => r.type === input.ruleType)?.defaultConfig ?? {};
     const config = { ...defaultCfg, ...input.config };
 
     const row: AutomationRuleInsert = {
-        user_id: user.id,
-        rule_type: input.ruleType,
-        config: config as unknown as Json,
-        is_active: true,
-      };
+      user_id: user.id,
+      rule_type: input.ruleType,
+      config: config as unknown as Json,
+      is_active: true,
+    };
 
-    const { data, error } = await supabase
-      .from('automation_rules')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('automation_rules').insert(row).select().single();
 
     if (error || !data) {
       const msg = error?.message ?? 'Failed to create rule';
       set({ error: msg });
-      throw new Error(msg);
+      return null;
     }
 
     const record = toRecord(data);
@@ -121,10 +117,7 @@ export const useAutomationStore = create<AutomationStore>((set) => ({
     set({ error: null });
 
     const updates: AutomationRuleUpdate = { is_active: isActive };
-    const { error } = await supabase
-      .from('automation_rules')
-      .update(updates)
-      .eq('id', id);
+    const { error } = await supabase.from('automation_rules').update(updates).eq('id', id);
 
     if (error) {
       set({ error: error.message });

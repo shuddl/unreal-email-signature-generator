@@ -26,9 +26,7 @@ const COMPONENTS_DIR = path.join(__dirname, '..', '..', 'components', 'ui');
 // Files that legitimately don't need a per-element accessibility audit
 // because they're either layout shells, design-system primitives, or
 // the primitives themselves enforce labels at construction time.
-const EXEMPT = new Set<string>([
-  '_layout.tsx',
-]);
+const EXEMPT = new Set<string>(['_layout.tsx']);
 
 function shouldAudit(filename: string): boolean {
   if (!filename.endsWith('.tsx')) return false;
@@ -121,9 +119,7 @@ describe('Accessibility audit', () => {
     if (violations.length > 0) {
       console.error(
         'Accessibility violations:\n' +
-          violations
-            .map((v) => `  ${v.file}:${v.line} — ${v.reason}\n    ${v.snippet}`)
-            .join('\n'),
+          violations.map((v) => `  ${v.file}:${v.line} — ${v.reason}\n    ${v.snippet}`).join('\n')
       );
     }
     expect(violations).toEqual([]);
@@ -144,9 +140,7 @@ describe('Accessibility audit', () => {
     if (violations.length > 0) {
       console.error(
         'Component accessibility violations:\n' +
-          violations
-            .map((v) => `  ${v.file}:${v.line} — ${v.reason}\n    ${v.snippet}`)
-            .join('\n'),
+          violations.map((v) => `  ${v.file}:${v.line} — ${v.reason}\n    ${v.snippet}`).join('\n')
       );
     }
     expect(violations).toEqual([]);

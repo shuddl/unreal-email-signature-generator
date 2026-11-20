@@ -67,7 +67,7 @@ describe('Store contract audit', () => {
 
       expect(hasLoading || /\bisLoading\b/.test(source)).toBe(true);
       expect(hasError).toBe(true);
-    },
+    }
   );
 
   it.each(listStoreFiles().map((f) => [path.basename(f), f] as const))(
@@ -93,18 +93,20 @@ describe('Store contract audit', () => {
         // Trivially empty catch is bad.
         const isTriviallyEmpty = body.trim() === '' || /^\s*$/.test(body);
         if (isTriviallyEmpty) {
-          throw new Error(`${name}: empty catch block — every error must be surfaced or explicitly silenced`);
+          throw new Error(
+            `${name}: empty catch block — every error must be surfaced or explicitly silenced`
+          );
         }
         // Otherwise we just require it not be an unmarked silent swallow.
         if (!isExplicit && !/console\.(error|warn)/.test(body)) {
           // Soft-fail: log but don't block. The really bad case (empty
           // body) is caught above.
           console.warn(
-            `${name}: catch block does not explicitly surface or silence the error.\n  body: ${body.trim().slice(0, 120)}`,
+            `${name}: catch block does not explicitly surface or silence the error.\n  body: ${body.trim().slice(0, 120)}`
           );
         }
       }
-    },
+    }
   );
 
   it('every store is either v1-shipped or covered by a feature flag at the call site', () => {

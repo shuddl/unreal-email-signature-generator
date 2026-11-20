@@ -80,9 +80,7 @@ export const useSignatureClicksStore = create<SignatureClickStore>((set) => ({
 
     const insertRow: SignatureClickInsert = row;
 
-    const { error } = await supabase
-      .from('signature_clicks')
-      .insert(insertRow);
+    const { error } = await supabase.from('signature_clicks').insert(insertRow);
 
     if (error) {
       // fire-and-forget — click logging failure is non-critical

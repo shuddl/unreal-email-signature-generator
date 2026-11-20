@@ -5,14 +5,7 @@ import { useRouter } from 'expo-router';
 import { useTemplateStore } from '../../lib/stores/templates';
 import type { Template, TemplateCategory } from '../../lib/types/template';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
-import {
-  ScreenHeader,
-  Text,
-  Card,
-  Divider,
-  EmptyState,
-  Button,
-} from '../../components/ui';
+import { ScreenHeader, Text, Card, Divider, EmptyState, Button } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 type CategoryFilter = 'all' | TemplateCategory;
@@ -25,13 +18,7 @@ const FILTERS: { value: CategoryFilter; label: string }[] = [
   { value: 'bold', label: 'BOLD' },
 ];
 
-function TemplateCard({
-  template,
-  onPress,
-}: {
-  template: Template;
-  onPress: () => void;
-}) {
+function TemplateCard({ template, onPress }: { template: Template; onPress: () => void }) {
   const blockCount = template.config.blocks.filter((block) => block.enabled).length;
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
@@ -49,7 +36,8 @@ function TemplateCard({
           {template.industry ? ` · ${template.industry.toUpperCase()}` : ''}
         </Text>
         <Text variant="caption" color={colors.fgSecondary} style={styles.cardMeta}>
-          {template.config.layout.toUpperCase()} · {blockCount} {blockCount === 1 ? 'BLOCK' : 'BLOCKS'}
+          {template.config.layout.toUpperCase()} · {blockCount}{' '}
+          {blockCount === 1 ? 'BLOCK' : 'BLOCKS'}
         </Text>
       </Card>
     </Pressable>

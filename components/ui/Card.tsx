@@ -25,7 +25,12 @@ export function Card({
   accessibilityLabel,
   ...props
 }: Props) {
-  const cardStyle = [styles.card, highlighted && styles.highlighted, { padding }, style] as ViewStyle[];
+  const cardStyle = [
+    styles.card,
+    highlighted && styles.highlighted,
+    { padding },
+    style,
+  ] as ViewStyle[];
 
   if (onPress || onLongPress) {
     return (

@@ -23,11 +23,16 @@ process.env.EXPO_PUBLIC_SALESFORCE_CLIENT_ID = 'release-gate-salesforce';
 process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = 'release-gate-google';
 process.env.EXPO_PUBLIC_CLOUDFLARE_WORKER_URL = 'https://tracker.example.workers.dev';
 
-const { generateSignatureHTML } = require('../lib/html-generator/generator') as typeof import('../lib/html-generator/generator');
-const { SEED_TEMPLATES } = require('../lib/templates/seed-data') as typeof import('../lib/templates/seed-data');
-const { buildAuthorizeUrl } = require('../lib/integrations/oauth-urls') as typeof import('../lib/integrations/oauth-urls');
-const { getConfigError } = require('../lib/constants/config') as typeof import('../lib/constants/config');
-const { Features } = require('../lib/constants/features') as typeof import('../lib/constants/features');
+const { generateSignatureHTML } =
+  require('../lib/html-generator/generator') as typeof import('../lib/html-generator/generator');
+const { SEED_TEMPLATES } =
+  require('../lib/templates/seed-data') as typeof import('../lib/templates/seed-data');
+const { buildAuthorizeUrl } =
+  require('../lib/integrations/oauth-urls') as typeof import('../lib/integrations/oauth-urls');
+const { getConfigError } =
+  require('../lib/constants/config') as typeof import('../lib/constants/config');
+const { Features } =
+  require('../lib/constants/features') as typeof import('../lib/constants/features');
 import type { SignatureConfig } from '../lib/html-generator/types';
 
 const TRACKED_LINK_PATTERN = /^https:\/\/[^/\s"<>]+\/c\/[a-zA-Z0-9]{4,}/;
@@ -39,7 +44,7 @@ const PLACEHOLDER_PATTERNS = [
   /your-project-id/i,
 ];
 
-function buildSignatureFromTemplate(template: typeof SEED_TEMPLATES[number]): SignatureConfig {
+function buildSignatureFromTemplate(template: (typeof SEED_TEMPLATES)[number]): SignatureConfig {
   return {
     ...template.config,
     tracking: {
@@ -101,6 +106,59 @@ describe('Release Gate', () => {
         process.env = ORIGINAL;
       }
     });
+
+    it('uses named EAS environments instead of inline production env substitution', () => {
+      const fs = require('fs') as typeof import('fs');
+      const path = require('path') as typeof import('path');
+      const eas = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'eas.json'), 'utf8')) as {
+        build: Record<string, { environment?: string; env?: Record<string, string> }>;
+      };
+
+      expect(eas.build.development.environment).toBe('development');
+      expect(eas.build.preview.environment).toBe('preview');
+      expect(eas.build.production.environment).toBe('production');
+      expect(eas.build.production.env).toBeUndefined();
+    });
+
+    it('keeps production environment docs aligned with required launch secrets', () => {
+      const fs = require('fs') as typeof import('fs');
+      const path = require('path') as typeof import('path');
+      const repoRoot = path.join(__dirname, '..');
+      const clientAndServerKeys = [
+        'EXPO_PUBLIC_SUPABASE_URL',
+        'EXPO_PUBLIC_SUPABASE_ANON_KEY',
+        'EXPO_PUBLIC_CLOUDFLARE_WORKER_URL',
+        'EXPO_PUBLIC_REVENUECAT_API_KEY',
+        'ANTHROPIC_API_KEY',
+        'GEMINI_API_KEY',
+        'RESEND_API_KEY',
+        'CRON_SECRET',
+        'COMPUTE_DAILY_AGG_SECRET',
+        'WORKER_BASE_URL',
+        'UPLOAD_SECRET',
+        'HUBSPOT_CLIENT_ID',
+        'HUBSPOT_CLIENT_SECRET',
+        'SALESFORCE_CLIENT_ID',
+        'SALESFORCE_CLIENT_SECRET',
+        'GOOGLE_CLIENT_ID',
+        'GOOGLE_CLIENT_SECRET',
+      ];
+      const supabaseFunctionKeys = clientAndServerKeys.filter(
+        (key) => !key.startsWith('EXPO_PUBLIC_')
+      );
+      const requiredByFile: Record<string, string[]> = {
+        '.env.example': clientAndServerKeys,
+        'docs/LAUNCH_CHECKLIST.md': clientAndServerKeys,
+        'docs/SUPABASE_FUNCTIONS_RUNBOOK.md': supabaseFunctionKeys,
+      };
+
+      for (const [file, required] of Object.entries(requiredByFile)) {
+        const content = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+        for (const key of required) {
+          expect(content).toContain(key);
+        }
+      }
+    });
   });
 
   describe('OAuth URL builder', () => {
@@ -111,7 +169,7 @@ describe('Release Gate', () => {
         for (const pattern of PLACEHOLDER_PATTERNS) {
           expect(url).not.toMatch(pattern);
         }
-      },
+      }
     );
 
     it.each(['hubspot', 'salesforce', 'google_calendar'] as const)(
@@ -123,7 +181,7 @@ describe('Release Gate', () => {
         expect(clientId).toBeTruthy();
         expect(clientId).not.toMatch(/^\{\{/);
         expect(clientId).not.toMatch(/^YOUR_/);
-      },
+      }
     );
   });
 
@@ -142,7 +200,7 @@ describe('Release Gate', () => {
         for (const pattern of PLACEHOLDER_PATTERNS) {
           expect(result.html).not.toMatch(pattern);
         }
-      },
+      }
     );
 
     it('rewrites every <a href> to a worker tracked URL when tracking is enabled', () => {
@@ -202,7 +260,9 @@ describe('Release Gate', () => {
 
       // The trackedLinks side-channel must record the original URL.
       expect(result.trackedLinks.length).toBeGreaterThan(0);
-      const original = result.trackedLinks.find((l) => l.destinationUrl === 'https://example.com/book');
+      const original = result.trackedLinks.find(
+        (l) => l.destinationUrl === 'https://example.com/book'
+      );
       expect(original).toBeTruthy();
       expect(original?.shortCode).toMatch(/^[a-zA-Z0-9]{4,}$/);
     });
@@ -262,9 +322,7 @@ describe('Release Gate', () => {
             // Strip line and block comments before scanning so a docstring
             // that mentions the original bug doesn't trigger a regression.
             const raw = fs.readFileSync(full, 'utf8');
-            const stripped = raw
-              .replace(/\/\*[\s\S]*?\*\//g, '')
-              .replace(/(^|\s)\/\/.*$/gm, '$1');
+            const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
             const matches = stripped.match(/\{\{[A-Z][A-Z0-9_]*\}\}/g);
             if (matches) offenders.push(`${full}: ${matches.join(', ')}`);
           }

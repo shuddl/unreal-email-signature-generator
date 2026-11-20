@@ -208,7 +208,7 @@ function IntegrationsScreenInner() {
       try {
         const result = await WebBrowser.openAuthSessionAsync(
           authorizeUrl,
-          Config.oauth.redirectUri,
+          Config.oauth.redirectUri
         );
 
         if (result.type !== 'success' || !result.url) {
@@ -267,7 +267,7 @@ function IntegrationsScreenInner() {
         });
       }
     },
-    [startOAuthFlow, completeOAuthFlow],
+    [startOAuthFlow, completeOAuthFlow]
   );
 
   const handleSyncNow = useCallback(
@@ -287,11 +287,12 @@ function IntegrationsScreenInner() {
           variant: 'error',
           eyebrow: 'Sync issue',
           title: 'Integration sync failed',
-          body: issue instanceof Error ? issue.message : 'Retry after reconnecting the integration.',
+          body:
+            issue instanceof Error ? issue.message : 'Retry after reconnecting the integration.',
         });
       }
     },
-    [syncEvents],
+    [syncEvents]
   );
 
   const handleCalendarSetup = useCallback(
@@ -303,13 +304,13 @@ function IntegrationsScreenInner() {
           [
             { text: 'Cancel', style: 'cancel' },
             { text: 'CONNECT', onPress: () => handleOAuthConnect('google_calendar') },
-          ],
+          ]
         );
       } else {
         setCalendlyModal(true);
       }
     },
-    [handleOAuthConnect],
+    [handleOAuthConnect]
   );
 
   const handlePressConnected = useCallback(
@@ -348,10 +349,10 @@ function IntegrationsScreenInner() {
                 },
               ]),
           },
-        ],
+        ]
       );
     },
-    [testConnection, toggleIntegration, handleSyncNow, removeIntegration],
+    [testConnection, toggleIntegration, handleSyncNow, removeIntegration]
   );
 
   const handlePressAvailable = useCallback(
@@ -365,10 +366,9 @@ function IntegrationsScreenInner() {
             { text: 'Cancel', style: 'cancel' },
             {
               text: 'CONNECT',
-              onPress: () =>
-                handleOAuthConnect(meta.provider as OAuthProvider),
+              onPress: () => handleOAuthConnect(meta.provider as OAuthProvider),
             },
-          ],
+          ]
         );
       } else if (meta.provider === 'linkedin' || meta.provider === 'clearbit') {
         setEnrichmentModal({ provider: meta.provider });
@@ -385,7 +385,7 @@ function IntegrationsScreenInner() {
         });
       }
     },
-    [handleOAuthConnect, handleCalendarSetup],
+    [handleOAuthConnect, handleCalendarSetup]
   );
 
   const connectedSet = new Set(integrations.map((i) => i.provider));
@@ -397,8 +397,9 @@ function IntegrationsScreenInner() {
         if (!meta) return null;
         return { kind: 'connected' as const, record, meta };
       })
-      .filter((r): r is { kind: 'connected'; record: IntegrationRecord; meta: IntegrationMeta } =>
-        r !== null,
+      .filter(
+        (r): r is { kind: 'connected'; record: IntegrationRecord; meta: IntegrationMeta } =>
+          r !== null
       ),
     ...INTEGRATIONS.filter((m) => !connectedSet.has(m.provider)).map((meta) => ({
       kind: 'available' as const,
@@ -442,7 +443,7 @@ function IntegrationsScreenInner() {
         </View>
       );
     },
-    [handlePressConnected, handlePressAvailable],
+    [handlePressConnected, handlePressAvailable]
   );
 
   if (isLoading && integrations.length === 0) {

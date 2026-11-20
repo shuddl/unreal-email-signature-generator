@@ -95,11 +95,7 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
       weight: input.weight ?? 50,
     };
 
-    const { data, error } = await supabase
-      .from('campaign_variants')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('campaign_variants').insert(row).select().single();
 
     if (error || !data) {
       const msg = error?.message ?? 'Failed to create variant';
@@ -123,10 +119,7 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
     if (updates.weight !== undefined) row.weight = updates.weight;
     if (updates.isControl !== undefined) row.is_control = updates.isControl;
 
-    const { error } = await supabase
-      .from('campaign_variants')
-      .update(row)
-      .eq('id', id);
+    const { error } = await supabase.from('campaign_variants').update(row).eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -141,10 +134,7 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
   deleteVariant: async (id: string) => {
     set({ error: null });
 
-    const { error } = await supabase
-      .from('campaign_variants')
-      .delete()
-      .eq('id', id);
+    const { error } = await supabase.from('campaign_variants').delete().eq('id', id);
 
     if (error) {
       set({ error: error.message });
@@ -182,10 +172,7 @@ export const useCampaignVariantsStore = create<CampaignVariantsStore>((set, get)
       .map((v) => v.id);
 
     if (siblingIds.length > 0) {
-      await supabase
-        .from('campaign_variants')
-        .update({ weight: 0 })
-        .in('id', siblingIds);
+      await supabase.from('campaign_variants').update({ weight: 0 }).in('id', siblingIds);
     }
 
     // Optimistic update

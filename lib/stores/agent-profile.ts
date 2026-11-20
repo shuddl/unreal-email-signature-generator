@@ -103,10 +103,7 @@ export const useAgentProfileStore = create<AgentProfileStore>((set, get) => ({
   loadProfile: async () => {
     set({ isLoading: true, error: null });
 
-    const { data, error } = await supabase
-      .from('agent_profiles')
-      .select()
-      .maybeSingle();
+    const { data, error } = await supabase.from('agent_profiles').select().maybeSingle();
 
     if (error) {
       set({ error: error.message, isLoading: false });
@@ -139,11 +136,11 @@ export const useAgentProfileStore = create<AgentProfileStore>((set, get) => ({
       icp_definitions: (updates.icpDefinitions ?? profile?.icpDefinitions) as unknown as Json,
       primary_offer: updates.primaryOffer ?? profile?.primaryOffer,
       guardrails: updates.guardrails
-        ? {
+        ? ({
             max_sends_per_day: updates.guardrails.maxSendsPerDay,
             require_approval_for_signature: updates.guardrails.requireApprovalForSignature,
             require_approval_for_campaign: updates.guardrails.requireApprovalForCampaign,
-          } as unknown as Json
+          } as unknown as Json)
         : undefined,
     };
     const updateRow: AgentProfileUpdate = {
@@ -153,10 +150,7 @@ export const useAgentProfileStore = create<AgentProfileStore>((set, get) => ({
 
     let error: { message: string } | null = null;
     if (profile) {
-      ({ error } = await supabase
-        .from('agent_profiles')
-        .update(updateRow)
-        .eq('id', profile.id));
+      ({ error } = await supabase.from('agent_profiles').update(updateRow).eq('id', profile.id));
     } else {
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) {

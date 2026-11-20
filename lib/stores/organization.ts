@@ -203,18 +203,14 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     if (!org) throw new Error('No organization loaded');
 
     const row: MemberInsert = {
-        org_id: org.id,
-        email: input.email,
-        role: toPersistedOrgRole(input.role),
-        department_id: input.departmentId ?? null,
-        is_active: true,
-      };
+      org_id: org.id,
+      email: input.email,
+      role: toPersistedOrgRole(input.role),
+      department_id: input.departmentId ?? null,
+      is_active: true,
+    };
 
-    const { data, error } = await supabase
-      .from('org_members')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('org_members').insert(row).select().single();
 
     if (error || !data) {
       const msg = error?.message ?? 'Failed to invite member';
@@ -247,10 +243,7 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
   updateMemberRole: async (memberId: string, role: OrgRole) => {
     set({ error: null });
 
-    const { error } = await supabase
-      .from('org_members')
-      .update({ role })
-      .eq('id', memberId);
+    const { error } = await supabase.from('org_members').update({ role }).eq('id', memberId);
 
     if (error) {
       set({ error: error.message });
@@ -268,10 +261,7 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     if (!org) return;
 
     const updates: OrgUpdate = { brand_kit: brandKit as unknown as Json };
-    const { error } = await supabase
-      .from('organizations')
-      .update(updates)
-      .eq('id', org.id);
+    const { error } = await supabase.from('organizations').update(updates).eq('id', org.id);
 
     if (error) {
       set({ error: error.message });
@@ -287,11 +277,7 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
     if (!org) throw new Error('No organization loaded');
 
     const row: DeptInsert = { org_id: org.id, name };
-    const { data, error } = await supabase
-      .from('departments')
-      .insert(row)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('departments').insert(row).select().single();
 
     if (error || !data) {
       const msg = error?.message ?? 'Failed to create department';
@@ -344,9 +330,7 @@ export const useOrganizationStore = create<OrganizationStore>((set, get) => ({
         totalMembers: total,
         activeMembers: activeMembers.length,
         adoptionRate:
-          activeMembers.length > 0
-            ? Math.round((withSignature / activeMembers.length) * 100)
-            : 0,
+          activeMembers.length > 0 ? Math.round((withSignature / activeMembers.length) * 100) : 0,
         staleSignatures: 0, // Would need updated_at comparison — computed server-side
         missingSignatures: missing,
       },

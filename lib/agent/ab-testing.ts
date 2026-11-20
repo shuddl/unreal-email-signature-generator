@@ -18,7 +18,7 @@
 export function simpleHash(input: string): number {
   let hash = 5381;
   for (let i = 0; i < input.length; i++) {
-    hash = ((hash << 5) + hash) + input.charCodeAt(i);
+    hash = (hash << 5) + hash + input.charCodeAt(i);
     hash = hash & hash; // convert to 32-bit integer
   }
   return Math.abs(hash) % 100;
@@ -45,7 +45,7 @@ export interface VariantBucket {
 export function assignVariant(
   userId: string,
   experimentId: string,
-  variants: VariantBucket[],
+  variants: VariantBucket[]
 ): string {
   if (variants.length === 0) {
     throw new Error('assignVariant: variants array must not be empty');
@@ -95,28 +95,21 @@ export interface ExperimentResult {
 export function evaluateExperiment(data: ExperimentData): ExperimentResult {
   const { controlClicks, controlImpressions, variantClicks, variantImpressions } = data;
 
-  const controlCtr =
-    controlImpressions > 0 ? controlClicks / controlImpressions : 0;
-  const variantCtr =
-    variantImpressions > 0 ? variantClicks / variantImpressions : 0;
+  const controlCtr = controlImpressions > 0 ? controlClicks / controlImpressions : 0;
+  const variantCtr = variantImpressions > 0 ? variantClicks / variantImpressions : 0;
 
-  const uplift =
-    controlCtr > 0 ? ((variantCtr - controlCtr) / controlCtr) * 100 : 0;
+  const uplift = controlCtr > 0 ? ((variantCtr - controlCtr) / controlCtr) * 100 : 0;
 
   const hasSufficientSample = controlClicks > 30 && variantClicks > 30;
 
   // Two-proportion z-test
   let isSignificant = false;
-  if (
-    hasSufficientSample &&
-    controlImpressions > 0 &&
-    variantImpressions > 0
-  ) {
+  if (hasSufficientSample && controlImpressions > 0 && variantImpressions > 0) {
     const totalClicks = controlClicks + variantClicks;
     const totalImpressions = controlImpressions + variantImpressions;
     const pooledP = totalClicks / totalImpressions;
     const se = Math.sqrt(
-      pooledP * (1 - pooledP) * (1 / controlImpressions + 1 / variantImpressions),
+      pooledP * (1 - pooledP) * (1 / controlImpressions + 1 / variantImpressions)
     );
 
     if (se > 0) {
@@ -155,10 +148,7 @@ export interface RolloutDecision {
  *   2. The experiment result is statistically significant.
  *   3. The variant shows a positive uplift over control.
  */
-export function shouldRollout(
-  variant: VariantBucket,
-  result: ExperimentResult,
-): RolloutDecision {
+export function shouldRollout(variant: VariantBucket, result: ExperimentResult): RolloutDecision {
   if (variant.isControl) {
     return { shouldPromote: false, reason: 'Control arm is never promoted' };
   }

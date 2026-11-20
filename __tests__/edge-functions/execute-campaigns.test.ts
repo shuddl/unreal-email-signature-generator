@@ -75,11 +75,7 @@ describe('execute-campaigns contracts', () => {
 
     it('accepts an exact Bearer cron-secret token match when configured', () => {
       expect(
-        isAuthorizedServiceInvocation(
-          'Bearer cron-secret',
-          'service-role-secret',
-          'cron-secret'
-        )
+        isAuthorizedServiceInvocation('Bearer cron-secret', 'service-role-secret', 'cron-secret')
       ).toBe(true);
     });
 
@@ -92,12 +88,12 @@ describe('execute-campaigns contracts', () => {
     });
 
     it('rejects non-matching bearer tokens', () => {
-      expect(
-        isAuthorizedServiceInvocation('Bearer user-jwt-token', 'service-role-secret')
-      ).toBe(false);
-      expect(
-        isAuthorizedServiceInvocation('Bearer wrong-secret', 'service-role-secret')
-      ).toBe(false);
+      expect(isAuthorizedServiceInvocation('Bearer user-jwt-token', 'service-role-secret')).toBe(
+        false
+      );
+      expect(isAuthorizedServiceInvocation('Bearer wrong-secret', 'service-role-secret')).toBe(
+        false
+      );
     });
   });
 });

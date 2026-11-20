@@ -221,3 +221,71 @@ describe('renderLogoBlock', () => {
     expect(html).toMatchSnapshot();
   });
 });
+
+describe('renderLogoBlock — animated logo (MSO fallback)', () => {
+  it('serves the animated GIF to non-MSO clients and a static fallback to Outlook', () => {
+    const block = makeBlock({
+      imageUrl: 'https://cdn.example.com/logo.png',
+      animatedImageUrl: 'https://cdn.example.com/logo.gif',
+      staticFallbackUrl: 'https://cdn.example.com/logo-frame1.png',
+      altText: 'Acme',
+      width: 140,
+    });
+    const html = renderLogoBlock(block, defaultStyles);
+
+    // Animated GIF inside the non-MSO conditional
+    expect(html).toContain('<!--[if !mso]><!-->');
+    expect(html).toContain('<!--<![endif]-->');
+    expect(html).toMatch(/<!--\[if !mso\]><!-->[\s\S]*logo\.gif[\s\S]*<!--<!\[endif\]-->/);
+
+    // Static fallback inside the MSO-only conditional
+    expect(html).toContain('<!--[if mso]>');
+    expect(html).toContain('<![endif]-->');
+    expect(html).toMatch(/<!--\[if mso\]>[\s\S]*logo-frame1\.png[\s\S]*<!\[endif\]-->/);
+  });
+
+  it('defaults the MSO static fallback to imageUrl when no staticFallbackUrl is given', () => {
+    const block = makeBlock({
+      imageUrl: 'https://cdn.example.com/logo.png',
+      animatedImageUrl: 'https://cdn.example.com/logo.gif',
+    });
+    const html = renderLogoBlock(block, defaultStyles);
+
+    expect(html).toMatch(/<!--\[if mso\]>[\s\S]*logo\.png[\s\S]*<!\[endif\]-->/);
+  });
+
+  it('renders a plain image with no MSO conditionals for a non-animated logo', () => {
+    const block = makeBlock({ imageUrl: 'https://cdn.example.com/logo.png' });
+    const html = renderLogoBlock(block, defaultStyles);
+
+    expect(html).not.toContain('[if mso]');
+    expect(html).not.toContain('[if !mso]');
+    expect(html).toContain('src="https://cdn.example.com/logo.png"');
+  });
+
+  it('honors animationMode "static" by rendering only the static image', () => {
+    const block = makeBlock({
+      imageUrl: 'https://cdn.example.com/logo.png',
+      animatedImageUrl: 'https://cdn.example.com/logo.gif',
+      animationMode: 'static',
+    });
+    const html = renderLogoBlock(block, defaultStyles);
+
+    expect(html).not.toContain('logo.gif');
+    expect(html).not.toContain('[if mso]');
+    expect(html).toContain('src="https://cdn.example.com/logo.png"');
+  });
+
+  it('wraps the animated logo in the link when linkUrl is provided', () => {
+    const block = makeBlock({
+      imageUrl: 'https://cdn.example.com/logo.png',
+      animatedImageUrl: 'https://cdn.example.com/logo.gif',
+      linkUrl: 'https://example.com',
+    });
+    const html = renderLogoBlock(block, defaultStyles);
+
+    expect(html).toContain('href="https://example.com"');
+    // The link wraps the conditional block (both variants live inside the anchor)
+    expect(html).toMatch(/<a [^>]*>[\s\S]*\[if !mso\][\s\S]*\[if mso\][\s\S]*<\/a>/);
+  });
+});

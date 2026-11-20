@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, Pressable, Text } from 'react-native';
+import {
+  View,
+  FlatList,
+  StyleSheet,
+  TouchableOpacity,
+  ActivityIndicator,
+  Pressable,
+  Text,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
 import { DYNAMIC_BLOCK_TYPES } from '../../lib/types/dynamic-block';
 import type { DynamicBlockRecord } from '../../lib/types/dynamic-block';
 import { colors, radius, spacing, touchTarget, type } from '../../lib/constants/design';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 function blockLabel(type: string): string {
   return DYNAMIC_BLOCK_TYPES.find((t) => t.value === type)?.label ?? type;
@@ -71,7 +80,9 @@ export default function DynamicBlocksListScreen() {
           <View style={styles.cardInfo}>
             <Text style={styles.cardTitle}>{blockLabel(item.blockType)}</Text>
             {configSummary(item) ? (
-              <Text style={styles.cardSubtitle} numberOfLines={1}>{configSummary(item)}</Text>
+              <Text style={styles.cardSubtitle} numberOfLines={1}>
+                {configSummary(item)}
+              </Text>
             ) : null}
           </View>
           <View style={styles.ttlBadge}>
@@ -87,7 +98,11 @@ export default function DynamicBlocksListScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => goBackOrFallback(router, '/create')}
+          style={styles.backBtn}
+          accessibilityLabel="Go back"
+        >
           <Text style={styles.backText}>{'<'} Back</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Dynamic Blocks</Text>
@@ -132,7 +147,10 @@ export default function DynamicBlocksListScreen() {
             <TouchableOpacity
               testID="dynamic-list-fab-action-qr"
               style={styles.fabAction}
-              onPress={() => { setFabOpen(false); router.push('/dynamic/qr'); }}
+              onPress={() => {
+                setFabOpen(false);
+                router.push('/dynamic/qr');
+              }}
               accessibilityLabel="Create QR Code block"
             >
               <Text style={styles.fabActionText}>QR Code</Text>
@@ -140,7 +158,10 @@ export default function DynamicBlocksListScreen() {
             <TouchableOpacity
               testID="dynamic-list-fab-action-countdown"
               style={styles.fabAction}
-              onPress={() => { setFabOpen(false); router.push('/dynamic/countdown'); }}
+              onPress={() => {
+                setFabOpen(false);
+                router.push('/dynamic/countdown');
+              }}
               accessibilityLabel="Create Countdown block"
             >
               <Text style={styles.fabActionText}>Countdown</Text>

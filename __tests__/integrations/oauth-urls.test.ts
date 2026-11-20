@@ -74,7 +74,7 @@ describe('buildAuthorizeUrl', () => {
         // the literal string `{{` will appear in the URL and this fails.
         expect(url).not.toMatch(/\{\{/);
         expect(url).not.toMatch(/\}\}/);
-      },
+      }
     );
 
     it.each(['hubspot', 'salesforce', 'google_calendar'] as const)(
@@ -83,7 +83,7 @@ describe('buildAuthorizeUrl', () => {
         const { buildAuthorizeUrl } = load();
         const parsed = new URL(buildAuthorizeUrl({ provider }));
         expect(parsed.searchParams.get('redirect_uri')).toBe('emailsiggy://oauth-callback');
-      },
+      }
     );
 
     it('generates a non-empty CSRF state token by default', () => {
@@ -120,7 +120,7 @@ describe('buildAuthorizeUrl', () => {
       (provider) => {
         const { buildAuthorizeUrl, OAuthConfigError } = load();
         expect(() => buildAuthorizeUrl({ provider })).toThrow(OAuthConfigError);
-      },
+      }
     );
 
     it.each(['hubspot', 'salesforce', 'google_calendar'] as const)(
@@ -128,7 +128,7 @@ describe('buildAuthorizeUrl', () => {
       (provider) => {
         const { isProviderConfigured } = load();
         expect(isProviderConfigured(provider)).toBe(false);
-      },
+      }
     );
   });
 });

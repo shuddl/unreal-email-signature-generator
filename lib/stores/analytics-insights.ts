@@ -68,11 +68,13 @@ export const useAnalyticsInsightsStore = create<AnalyticsInsightsStore>((set) =>
     const now = new Date().toISOString();
 
     // Normalize insights from edge function response, adding client-side fields
-    const insights: InsightRecord[] = (data.insights ?? []).map((ins: Omit<InsightRecord, 'createdAt' | 'isRead'>) => ({
-      ...ins,
-      createdAt: now,
-      isRead: false,
-    }));
+    const insights: InsightRecord[] = (data.insights ?? []).map(
+      (ins: Omit<InsightRecord, 'createdAt' | 'isRead'>) => ({
+        ...ins,
+        createdAt: now,
+        isRead: false,
+      })
+    );
 
     set({
       isLoading: false,
@@ -84,9 +86,7 @@ export const useAnalyticsInsightsStore = create<AnalyticsInsightsStore>((set) =>
 
   markAsRead: (id: string) => {
     set((state) => ({
-      insights: state.insights.map((ins) =>
-        ins.id === id ? { ...ins, isRead: true } : ins
-      ),
+      insights: state.insights.map((ins) => (ins.id === id ? { ...ins, isRead: true } : ins)),
     }));
   },
 

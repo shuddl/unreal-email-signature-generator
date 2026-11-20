@@ -6,8 +6,6 @@ module.exports = function (api) {
       ['babel-preset-expo', { jsxImportSource: isTest ? undefined : 'nativewind' }],
       ...(isTest ? [] : ['nativewind/babel']),
     ],
-    plugins: [
-      ...(isTest ? [] : ['react-native-reanimated/plugin']),
-    ],
+    plugins: [...(isTest ? [] : ['react-native-reanimated/plugin'])],
   };
 };

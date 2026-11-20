@@ -11,13 +11,7 @@ interface Props {
   size?: 'default' | 'compact';
 }
 
-export function ScreenHeader({
-  title,
-  showBack,
-  fallbackHref,
-  action,
-  size = 'default',
-}: Props) {
+export function ScreenHeader({ title, showBack, fallbackHref, action, size = 'default' }: Props) {
   const router = useRouter();
   return (
     <View style={styles.container}>

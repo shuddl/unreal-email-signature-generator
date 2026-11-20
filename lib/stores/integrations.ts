@@ -29,9 +29,10 @@ interface IntegrationRow {
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function toRecord(row: IntegrationRow): IntegrationRecord {
-  const config = row.config && typeof row.config === 'object' && !Array.isArray(row.config)
-    ? (row.config as unknown as IntegrationConfig)
-    : ({} as IntegrationConfig);
+  const config =
+    row.config && typeof row.config === 'object' && !Array.isArray(row.config)
+      ? (row.config as unknown as IntegrationConfig)
+      : ({} as IntegrationConfig);
 
   return {
     id: row.id,
@@ -287,7 +288,7 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
       (i) =>
         (i.provider === 'linkedin' || i.provider === 'clearbit') &&
         i.status === 'active' &&
-        (i.config as EnrichmentConfig).autoEnrich === true,
+        (i.config as EnrichmentConfig).autoEnrich === true
     );
 
     if (!hasAutoEnrich) return;
@@ -413,9 +414,7 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
       // Update lastSyncAt in local state so the UI reflects the sync time immediately.
       set((state) => ({
         integrations: state.integrations.map((i) =>
-          i.id === integrationId
-            ? { ...i, lastSyncAt: new Date().toISOString() }
-            : i
+          i.id === integrationId ? { ...i, lastSyncAt: new Date().toISOString() } : i
         ),
       }));
     }

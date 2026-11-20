@@ -30,9 +30,8 @@ function discoverRoutes(): Set<string> {
 
       if (entry.isDirectory()) {
         // Route groups (parens) don't appear in the URL.
-        const segment = entry.name.startsWith('(') && entry.name.endsWith(')')
-          ? ''
-          : `/${entry.name}`;
+        const segment =
+          entry.name.startsWith('(') && entry.name.endsWith(')') ? '' : `/${entry.name}`;
         walk(fullPath, urlPrefix + segment);
         continue;
       }
@@ -56,11 +55,13 @@ function discoverRoutes(): Set<string> {
 function normalizePath(p: string): string {
   // Collapse Expo Router group prefixes (e.g. `/(tabs)/foo` → `/foo`),
   // dynamic segments (`[id]` → `:param`), and any double slashes.
-  return p
-    .replace(/\/\([^)]+\)/g, '')
-    .replace(/\[([^\]]+)\]/g, ':param')
-    .replace(/\/+/g, '/')
-    .replace(/\/$/, '') || '/';
+  return (
+    p
+      .replace(/\/\([^)]+\)/g, '')
+      .replace(/\[([^\]]+)\]/g, ':param')
+      .replace(/\/+/g, '/')
+      .replace(/\/$/, '') || '/'
+  );
 }
 
 function matchesAnyRoute(href: string, routes: Set<string>): boolean {
@@ -77,9 +78,7 @@ function matchesAnyRoute(href: string, routes: Set<string>): boolean {
   }
   for (let i = 0; i < parts.length; i++) {
     for (let j = i + 1; j < parts.length; j++) {
-      const candidate = parts
-        .map((p, idx) => (idx === i || idx === j ? ':param' : p))
-        .join('/');
+      const candidate = parts.map((p, idx) => (idx === i || idx === j ? ':param' : p)).join('/');
       if (routes.has(candidate || '/')) return true;
     }
   }
@@ -101,9 +100,7 @@ function extractNavigationTargets(): Map<string, string[]> {
       if (!/\.(tsx?|jsx?)$/.test(entry.name)) continue;
 
       const source = fs.readFileSync(full, 'utf8');
-      const stripped = source
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/(^|\s)\/\/.*$/gm, '$1');
+      const stripped = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
       // router.push('/foo') | router.replace('/foo') | href="/foo" | href={'/foo'}
       const patterns = [

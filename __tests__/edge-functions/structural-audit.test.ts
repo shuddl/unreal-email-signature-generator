@@ -28,7 +28,9 @@ const FUNCTIONS_DIR = path.join(__dirname, '..', '..', 'supabase', 'functions');
 const V1_EDGE_FUNCTIONS = [
   'analytics-summary',
   'check-deliverability',
+  'animate-logo',
   'create-dynamic-block',
+  'delete-account',
   'generate-banner',
   'generate-banner-copy',
   'generate-signature',
@@ -62,9 +64,7 @@ function readSource(name: string): string {
 }
 
 function stripComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|\s)\/\/.*$/gm, '$1');
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 }
 
 describe('Edge function structural audit (v1 ship surface)', () => {

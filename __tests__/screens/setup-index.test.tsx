@@ -17,12 +17,9 @@ jest.mock('expo-router', () => ({
   ...(() => {
     const { Text } = require('react-native');
     return {
-      Stack: Object.assign(
-        ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-        {
-          Screen: ({ name }: { name: string }) => <Text>screen:{name}</Text>,
-        }
-      ),
+      Stack: Object.assign(({ children }: { children?: React.ReactNode }) => <>{children}</>, {
+        Screen: ({ name }: { name: string }) => <Text>screen:{name}</Text>,
+      }),
       Redirect: ({ href }: { href: string }) => <Text>redirect:{href}</Text>,
     };
   })(),

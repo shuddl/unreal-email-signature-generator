@@ -67,7 +67,6 @@ export const useAiSignatureGeneratorStore = create<AiSignatureGeneratorStore>((s
       generatedConfig: data.config as SignatureConfig,
       reasoning: typeof data.reasoning === 'string' ? data.reasoning : null,
     });
-
   },
 
   clear: () => {

@@ -103,9 +103,7 @@ describe('PaywallScreen', () => {
 
   it('renders the tagline', async () => {
     const { getByText } = await renderScreen();
-    expect(
-      getByText('Unlock premium features to supercharge your email signatures.')
-    ).toBeTruthy();
+    expect(getByText('Unlock premium features to supercharge your email signatures.')).toBeTruthy();
   });
 
   it('selecting a different plan updates the CTA label', async () => {

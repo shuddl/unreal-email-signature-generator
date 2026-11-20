@@ -3,13 +3,7 @@ import { View, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAgentProfileStore } from '../../lib/stores/agent-profile';
 import type { AgentProfile } from '../../lib/stores/agent-profile';
-import {
-  Text,
-  ScreenHeader,
-  Input,
-  Button,
-  Divider,
-} from '../../components/ui';
+import { Text, ScreenHeader, Input, Button, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -56,10 +50,7 @@ function SelectorRow<T extends string>({
           accessibilityLabel={opt.label}
           style={styles.selectorItem}
         >
-          <Text
-            variant="caption"
-            color={value === opt.value ? colors.coral : colors.fgSecondary}
-          >
+          <Text variant="caption" color={value === opt.value ? colors.coral : colors.fgSecondary}>
             {opt.label}
           </Text>
           {i < options.length - 1 && (
@@ -89,10 +80,16 @@ function RouteStatePanel({
   return (
     <View style={styles.routeState}>
       <View style={styles.routeStateBadge}>
-        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
       </View>
-      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
-      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
       <View style={styles.routeStateActionWrap}>
         <Button label={actionLabel} mode="primary" onPress={onAction} />
       </View>
@@ -139,7 +136,7 @@ export default function AgentProfileScreen() {
   if (isLoading && !profile) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="AGENT PROFILE" showBack={true} />
+        <ScreenHeader title="AGENT PROFILE" showBack={true} fallbackHref="/agent" />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.coral} />
         </View>
@@ -150,7 +147,7 @@ export default function AgentProfileScreen() {
   if (error && !profile) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="AGENT PROFILE" showBack={true} />
+        <ScreenHeader title="AGENT PROFILE" showBack={true} fallbackHref="/agent" />
         <RouteStatePanel
           eyebrow="Load issue"
           title="Agent profile failed to load"
@@ -166,7 +163,7 @@ export default function AgentProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="AGENT PROFILE" showBack={true} />
+      <ScreenHeader title="AGENT PROFILE" showBack={true} fallbackHref="/agent" />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -198,11 +195,7 @@ export default function AgentProfileScreen() {
         <Text variant="caption" color={colors.fgSecondary} style={styles.fieldLabel}>
           TONE
         </Text>
-        <SelectorRow
-          options={TONE_OPTIONS}
-          value={tone}
-          onChange={setTone}
-        />
+        <SelectorRow options={TONE_OPTIONS} value={tone} onChange={setTone} />
 
         <Divider />
 

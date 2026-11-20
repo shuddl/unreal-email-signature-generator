@@ -3,17 +3,8 @@ import { View, ScrollView, StyleSheet, ActivityIndicator, RefreshControl } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAgentProfileStore } from '../../lib/stores/agent-profile';
 import { useAnalyticsStore } from '../../lib/stores/analytics';
-import {
-  generateDailyBrief,
-  type DailyBrief,
-  type BriefBullet,
-} from '../../lib/agent/daily-brief';
-import {
-  Text,
-  ScreenHeader,
-  Divider,
-  Button,
-} from '../../components/ui';
+import { generateDailyBrief, type DailyBrief, type BriefBullet } from '../../lib/agent/daily-brief';
+import { Text, ScreenHeader, Divider, Button } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 // ─── Bullet type labels ────────────────────────────────────────────────────────
@@ -40,11 +31,13 @@ function BulletRow({ bullet }: { bullet: BriefBullet }) {
         {label}
       </Text>
       <Text variant="body" style={styles.bulletText}>
-        {'— '}{bullet.text}
+        {'— '}
+        {bullet.text}
       </Text>
       {bullet.delta !== undefined && bullet.delta !== 0 && (
         <Text variant="caption" color={bullet.delta > 0 ? colors.fg : colors.fgSecondary}>
-          {bullet.delta > 0 ? '+' : ''}{bullet.delta} CLICKS
+          {bullet.delta > 0 ? '+' : ''}
+          {bullet.delta} CLICKS
         </Text>
       )}
     </View>
@@ -67,10 +60,16 @@ function RouteStatePanel({
   return (
     <View style={styles.routeState}>
       <View style={styles.routeStateBadge}>
-        <Text variant="caption" color={colors.coral}>{eyebrow}</Text>
+        <Text variant="caption" color={colors.coral}>
+          {eyebrow}
+        </Text>
       </View>
-      <Text variant="headline" style={styles.routeStateTitle}>{title}</Text>
-      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>{body}</Text>
+      <Text variant="headline" style={styles.routeStateTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color={colors.fgSecondary} style={styles.routeStateBody}>
+        {body}
+      </Text>
       <View style={styles.routeStateActionWrap}>
         <Button label={actionLabel} mode="primary" onPress={onAction} />
       </View>
@@ -82,7 +81,12 @@ function RouteStatePanel({
 
 export default function DailyBriefScreen() {
   const { profile, error: profileError, loadProfile } = useAgentProfileStore();
-  const { summary, error: analyticsError, loadSummary, isLoading: analyticsLoading } = useAnalyticsStore();
+  const {
+    summary,
+    error: analyticsError,
+    loadSummary,
+    isLoading: analyticsLoading,
+  } = useAnalyticsStore();
   const [brief, setBrief] = useState<DailyBrief | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -150,26 +154,23 @@ export default function DailyBriefScreen() {
   // Group bullets by section (wins/losses, changes, actions, experiments)
   const winsAndLosses = brief?.bullets.filter((b) => b.type === 'win' || b.type === 'loss') ?? [];
   const changes = brief?.bullets.filter((b) => b.type === 'change') ?? [];
-  const actionsAndExperiments = brief?.bullets.filter(
-    (b) => b.type === 'action' || b.type === 'experiment'
-  ) ?? [];
+  const actionsAndExperiments =
+    brief?.bullets.filter((b) => b.type === 'action' || b.type === 'experiment') ?? [];
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="BRIEF" showBack={true} />
+      <ScreenHeader title="BRIEF" showBack={true} fallbackHref="/agent" />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.coral}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.coral} />
         }
       >
         {/* ── Date ──────────────────────────────────────────────────────── */}
-        <Text variant="headline" style={styles.dateLabel}>{dateLabel}</Text>
+        <Text variant="headline" style={styles.dateLabel}>
+          {dateLabel}
+        </Text>
 
         {profile && (
           <Text variant="caption" color={colors.fgSecondary} style={styles.agentLabel}>
@@ -259,7 +260,8 @@ export default function DailyBriefScreen() {
                   RECOMMENDED
                 </Text>
                 <Text variant="body" style={styles.recommendedText}>
-                  {'— '}{brief.recommendedAction}
+                  {'— '}
+                  {brief.recommendedAction}
                 </Text>
               </>
             )}

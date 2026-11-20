@@ -12,13 +12,7 @@ import {
   type ScheduleType,
   type ScheduleRules,
 } from '../../lib/types/campaign';
-import {
-  Text,
-  ScreenHeader,
-  Input,
-  Button,
-  Divider,
-} from '../../components/ui';
+import { Text, ScreenHeader, Input, Button, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
 
 // ─── Inline option selector ───────────────────────────────────────────────────
@@ -42,16 +36,17 @@ function OptionRow<T extends string>({
       <View style={styles.optionRow}>
         {options.map((opt, i) => (
           <View key={opt.value} style={styles.optionItem}>
-            {i > 0 && <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>}
+            {i > 0 && (
+              <Text variant="body" color={colors.fgSecondary}>
+                {' · '}
+              </Text>
+            )}
             <Pressable
               onPress={() => onChange(opt.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected: value === opt.value }}
             >
-              <Text
-                variant="body"
-                color={value === opt.value ? colors.fg : colors.fgSecondary}
-              >
+              <Text variant="body" color={value === opt.value ? colors.fg : colors.fgSecondary}>
                 {opt.label.toUpperCase()}
               </Text>
             </Pressable>
@@ -79,13 +74,15 @@ function DateField({
   onChange: (_event: DateTimePickerEvent, date?: Date) => void;
   minimumDate?: Date;
 }) {
-  const formatted = date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).toUpperCase();
+  const formatted = date
+    .toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+    .toUpperCase();
 
   return (
     <View style={styles.dateSection}>
@@ -136,9 +133,7 @@ export default function CampaignCreateScreen() {
   }, []);
 
   const toggleDay = useCallback((day: number) => {
-    setDaysOfWeek((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
-    );
+    setDaysOfWeek((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]));
   }, []);
 
   const onStartDateChange = useCallback((_event: DateTimePickerEvent, date?: Date) => {
@@ -152,11 +147,25 @@ export default function CampaignCreateScreen() {
   const buildScheduleRules = useCallback((): ScheduleRules => {
     switch (scheduleType) {
       case 'one_time':
-        return { type: 'one_time', startDate: startDate.toISOString(), endDate: endDate.toISOString() };
+        return {
+          type: 'one_time',
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+        };
       case 'recurring':
-        return { type: 'recurring', daysOfWeek, startDate: startDate.toISOString(), endDate: endDate.toISOString() };
+        return {
+          type: 'recurring',
+          daysOfWeek,
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+        };
       case 'rotating':
-        return { type: 'rotating', interval: 'weekly', items: [], startDate: startDate.toISOString() };
+        return {
+          type: 'rotating',
+          interval: 'weekly',
+          items: [],
+          startDate: startDate.toISOString(),
+        };
     }
   }, [scheduleType, startDate, endDate, daysOfWeek]);
 
@@ -213,13 +222,22 @@ export default function CampaignCreateScreen() {
     } finally {
       setIsCreating(false);
     }
-  }, [validateCreate, name, description, contentType, scheduleType, buildScheduleRules, createCampaign, router]);
+  }, [
+    validateCreate,
+    name,
+    description,
+    contentType,
+    scheduleType,
+    buildScheduleRules,
+    createCampaign,
+    router,
+  ]);
 
   const submitDisabled = isCreating || validateCreate() !== null;
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="NEW CAMPAIGN" showBack={true} />
+      <ScreenHeader title="NEW CAMPAIGN" showBack={true} fallbackHref="/campaigns" />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -308,10 +326,7 @@ export default function CampaignCreateScreen() {
                 <Pressable
                   key={i}
                   onPress={() => toggleDay(i)}
-                  style={[
-                    styles.dayBtn,
-                    daysOfWeek.includes(i) && styles.dayBtnActive,
-                  ]}
+                  style={[styles.dayBtn, daysOfWeek.includes(i) && styles.dayBtnActive]}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: daysOfWeek.includes(i) }}
                 >

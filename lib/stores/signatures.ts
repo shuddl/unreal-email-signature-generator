@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 import { supabase } from '../supabase';
 import { generateSignatureHTML } from '../html-generator';
+import { ensureSignatureTracking } from '../html-generator/ensure-tracking';
 import { generateChangeSummary } from '../lifecycle/change-summary';
+import { Config } from '../constants/config';
 import { usePlanStore } from './plan';
-import type { SignatureConfig } from '../html-generator/types';
+import type { SignatureConfig, TrackedLink } from '../html-generator/types';
 import type { Json } from '../types/database';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -133,10 +135,7 @@ function toSupabaseErrorLike(error: unknown, fallbackMessage: string): SupabaseE
 }
 
 function isOrgMembersRecursionError(error: SupabaseErrorLike) {
-  return (
-    error.code === '42P17'
-    || /infinite recursion detected in policy/i.test(error.message)
-  );
+  return error.code === '42P17' || /infinite recursion detected in policy/i.test(error.message);
 }
 
 async function loadSignaturesViaFunction() {
@@ -151,6 +150,51 @@ async function loadSignaturesViaFunction() {
     data: (payload?.signatures ?? []).map(toRecord),
     error: null,
   };
+}
+
+/**
+ * Upserts tracked link rows so the worker click handler can resolve short codes.
+ * Returns a Supabase-like error on failure, or null on success / when there are
+ * no links to persist.
+ */
+async function upsertTrackedLinks(
+  signatureId: string,
+  trackedLinks: TrackedLink[]
+): Promise<SupabaseErrorLike | null> {
+  if (trackedLinks.length === 0) {
+    return null;
+  }
+
+  const { error } = await supabase.from('tracked_links').upsert(
+    trackedLinks.map((link) => ({
+      signature_id: signatureId,
+      destination_url: link.destinationUrl,
+      label: link.label ?? null,
+      short_code: link.shortCode,
+    })),
+    { onConflict: 'short_code' }
+  );
+
+  return error ?? null;
+}
+
+/**
+ * Removes tracked link rows for a signature whose short codes are no longer
+ * present (links the user deleted). Best-effort cleanup. An empty set removes
+ * all tracked links for the signature.
+ */
+async function deleteStaleTrackedLinks(
+  signatureId: string,
+  currentShortCodes: string[]
+): Promise<SupabaseErrorLike | null> {
+  const base = supabase.from('tracked_links').delete().eq('signature_id', signatureId);
+  const query =
+    currentShortCodes.length > 0
+      ? base.not('short_code', 'in', `(${currentShortCodes.join(',')})`)
+      : base;
+
+  const { error } = await query;
+  return error ?? null;
 }
 
 // ─── Store ──────────────────────────────────────────────────────────────────
@@ -232,15 +276,28 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     const { signatures } = get();
     const { canCreateSignature } = usePlanStore.getState();
     if (!canCreateSignature(signatures.length)) {
-      set({ error: 'plan_limit_exceeded: Free plan allows 1 signature. Upgrade to Pro for unlimited signatures.' });
+      set({
+        error:
+          'plan_limit_exceeded: Free plan allows 1 signature. Upgrade to Pro for unlimited signatures.',
+      });
       return '';
     }
 
     const sigName = name ?? 'Untitled Signature';
-    const config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as SignatureConfig;
-    const { html } = generateSignatureHTML(config);
     const now = new Date().toISOString();
-    const id = globalThis.crypto?.randomUUID?.() ?? `sig_${Date.now()}`;
+    const id =
+      globalThis.crypto?.randomUUID?.() ??
+      'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+      });
+    // Tracking is on by default — inject the open pixel + link wrapping for this id.
+    const config = ensureSignatureTracking(
+      JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as SignatureConfig,
+      id,
+      Config.cloudflare.workerUrl
+    );
+    const { html, trackedLinks } = generateSignatureHTML(config);
     const localRecord: SignatureRecord = {
       id,
       name: sigName,
@@ -254,7 +311,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
 
     const persistLocalRecord = () => {
       set((state) => {
-        const alreadyPresent = state.signatures.some((signature) => signature.id === localRecord.id);
+        const alreadyPresent = state.signatures.some(
+          (signature) => signature.id === localRecord.id
+        );
         if (alreadyPresent) {
           return state;
         }
@@ -287,15 +346,13 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     }
 
     try {
-      const insertResult = await supabase
-        .from('signatures')
-        .insert({
-          id,
-          user_id: userId,
-          name: sigName,
-          config: config as unknown as Json,
-          html,
-        });
+      const insertResult = await supabase.from('signatures').insert({
+        id,
+        user_id: userId,
+        name: sigName,
+        config: config as unknown as Json,
+        html,
+      });
 
       const insertError = (insertResult as { error?: SupabaseErrorLike | null }).error ?? null;
       if (insertError) {
@@ -303,8 +360,17 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         return persistLocalRecord();
       }
     } catch (unexpectedError) {
-      logSignatureCreateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to create signature'));
+      logSignatureCreateFallback(
+        toSupabaseErrorLike(unexpectedError, 'Failed to create signature')
+      );
       return persistLocalRecord();
+    }
+
+    // Persist tracked link rows so wrapped links resolve before install.
+    // Non-fatal: surface the error but keep the created draft.
+    const trackedLinksError = await upsertTrackedLinks(id, trackedLinks);
+    if (trackedLinksError) {
+      set({ error: trackedLinksError.message });
     }
 
     return persistLocalRecord();
@@ -313,7 +379,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
   updateSignature: async (id: string, config: SignatureConfig) => {
     set({ error: null });
 
-    const { html, trackedLinks } = generateSignatureHTML(config);
+    // Tracking is on by default — re-inject for this id before rendering/persisting.
+    const trackedConfig = ensureSignatureTracking(config, id, Config.cloudflare.workerUrl);
+    const { html, trackedLinks } = generateSignatureHTML(trackedConfig);
     const { signatures } = get();
     const existing = signatures.find((s) => s.id === id);
     const newVersion = existing ? existing.version + 1 : 1;
@@ -323,7 +391,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
       set((state) => ({
         signatures: state.signatures.map((s) =>
           s.id === id
-            ? { ...s, config, html, version: newVersion, updatedAt: nowIso }
+            ? { ...s, config: trackedConfig, html, version: newVersion, updatedAt: nowIso }
             : s
         ),
       }));
@@ -331,7 +399,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
 
     // Snapshot the previous version before overwriting
     if (existing) {
-      const changeSummary = generateChangeSummary(existing.config, config);
+      const changeSummary = generateChangeSummary(existing.config, trackedConfig);
       try {
         const { error: snapshotError } = await supabase.from('signature_versions').insert({
           signature_id: id,
@@ -366,7 +434,7 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
       const { error } = await supabase
         .from('signatures')
         .update({
-          config: config as unknown as Json,
+          config: trackedConfig as unknown as Json,
           html,
           version: newVersion,
         })
@@ -384,22 +452,17 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
     }
 
     // Upsert tracked links so the click handler can resolve short codes
-    if (trackedLinks.length > 0) {
-      const { error: trackedLinksError } = await supabase.from('tracked_links').upsert(
-        trackedLinks.map((link) => ({
-          signature_id: id,
-          destination_url: link.destinationUrl,
-          label: link.label ?? null,
-          short_code: link.shortCode,
-        })),
-        { onConflict: 'short_code' }
-      );
-
-      if (trackedLinksError) {
-        set({ error: trackedLinksError.message });
-        return false;
-      }
+    const trackedLinksError = await upsertTrackedLinks(id, trackedLinks);
+    if (trackedLinksError) {
+      set({ error: trackedLinksError.message });
+      return false;
     }
+
+    // Best-effort: remove tracked links whose URLs are no longer present.
+    await deleteStaleTrackedLinks(
+      id,
+      trackedLinks.map((link) => link.shortCode)
+    );
 
     applyLocalUpdate();
 
@@ -423,7 +486,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         logSignatureUpdateFallback(error);
       }
     } catch (unexpectedError) {
-      logSignatureUpdateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to delete signature'));
+      logSignatureUpdateFallback(
+        toSupabaseErrorLike(unexpectedError, 'Failed to delete signature')
+      );
     }
 
     set((state) => ({
@@ -442,7 +507,9 @@ export const useSignatureStore = create<SignatureStore>((set, get) => ({
         logSignatureUpdateFallback(error);
       }
     } catch (unexpectedError) {
-      logSignatureUpdateFallback(toSupabaseErrorLike(unexpectedError, 'Failed to rename signature'));
+      logSignatureUpdateFallback(
+        toSupabaseErrorLike(unexpectedError, 'Failed to rename signature')
+      );
     }
 
     set((state) => ({

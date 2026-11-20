@@ -1,11 +1,21 @@
 import { useState, useCallback, useEffect } from 'react';
-import { View, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, TextInput, Text, Pressable } from 'react-native';
+import {
+  View,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  ActivityIndicator,
+  TextInput,
+  Text,
+  Pressable,
+} from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useDynamicBlockStore } from '../../lib/stores/dynamic-blocks';
 import { QR_TYPES, QR_ERROR_CORRECTIONS, DYNAMIC_BLOCK_TYPES } from '../../lib/types/dynamic-block';
 import type { QrType, QrErrorCorrection } from '../../lib/types/dynamic-block';
 import { colors, radius, spacing, touchTarget, type } from '../../lib/constants/design';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 function RouteStatePanel({
   eyebrow,
@@ -27,7 +37,11 @@ function RouteStatePanel({
       </View>
       <Text style={styles.routeStateTitle}>{title}</Text>
       <Text style={styles.routeStateBody}>{body}</Text>
-      <TouchableOpacity style={styles.routeStateAction} onPress={onAction} accessibilityLabel={actionLabel}>
+      <TouchableOpacity
+        style={styles.routeStateAction}
+        onPress={onAction}
+        accessibilityLabel={actionLabel}
+      >
         <Text style={styles.routeStateActionText}>{actionLabel}</Text>
       </TouchableOpacity>
     </View>
@@ -143,7 +157,11 @@ export default function EditDynamicBlockScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+          <TouchableOpacity
+            onPress={() => goBackOrFallback(router, '/dynamic')}
+            style={styles.backBtn}
+            accessibilityLabel="Go back"
+          >
             <Text style={styles.backText}>{'<'} Back</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Edit Block</Text>
@@ -154,7 +172,7 @@ export default function EditDynamicBlockScreen() {
           title="Dynamic block not found"
           body="This block is no longer available to edit. Return to the dynamic block list and pick another live block."
           actionLabel="Back to blocks"
-          onAction={() => router.back()}
+          onAction={() => router.replace('/dynamic')}
         />
       </View>
     );
@@ -167,7 +185,11 @@ export default function EditDynamicBlockScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
+        <TouchableOpacity
+          onPress={() => goBackOrFallback(router, '/dynamic')}
+          style={styles.backBtn}
+          accessibilityLabel="Go back"
+        >
           <Text style={styles.backText}>{'<'} Back</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Edit {typeLabel}</Text>
@@ -219,7 +241,12 @@ export default function EditDynamicBlockScreen() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected: errorCorrection === ec.value }}
                 >
-                  <Text style={[styles.chipText, errorCorrection === ec.value && styles.chipTextSelected]}>
+                  <Text
+                    style={[
+                      styles.chipText,
+                      errorCorrection === ec.value && styles.chipTextSelected,
+                    ]}
+                  >
                     {ec.label}
                   </Text>
                 </Pressable>
@@ -312,7 +339,11 @@ export default function EditDynamicBlockScreen() {
 
         <Pressable
           testID="dynamic-edit-save-button"
-          style={({ pressed }) => [styles.saveBtn, (saving || isLoading) && styles.saveBtnDisabled, pressed && styles.saveBtnPressed]}
+          style={({ pressed }) => [
+            styles.saveBtn,
+            (saving || isLoading) && styles.saveBtnDisabled,
+            pressed && styles.saveBtnPressed,
+          ]}
           onPress={handleSave}
           disabled={saving}
           accessibilityLabel="Save Changes"

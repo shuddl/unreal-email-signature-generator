@@ -86,7 +86,7 @@ export default function BrandKitScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <ScreenHeader title="BRAND KIT" showBack />
+        <ScreenHeader title="BRAND KIT" showBack fallbackHref="/org" />
         <Divider />
 
         {/* Brand Colors section */}
@@ -143,11 +143,7 @@ export default function BrandKitScreen() {
 
         {fontList.length > 0 ? (
           fontList.map((fontName, i) => (
-            <ListItem
-              key={`${fontName}-${i}`}
-              title={fontName.toUpperCase()}
-              showArrow={false}
-            />
+            <ListItem key={`${fontName}-${i}`} title={fontName.toUpperCase()} showArrow={false} />
           ))
         ) : (
           <Text variant="caption" color={colors.fgSecondary} style={styles.emptyHint}>

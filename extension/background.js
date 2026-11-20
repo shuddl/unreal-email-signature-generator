@@ -23,7 +23,7 @@ const { SUPABASE_URL, SUPABASE_ANON_KEY } = self.EMAIL_SIGGY_CONFIG;
 if (self.EMAIL_SIGGY_CONFIG.isPlaceholder) {
   console.error(
     '[Email Siggy] extension/config.js still contains placeholder values. ' +
-      'Edit it to point at your Supabase project before reloading the extension.',
+      'Edit it to point at your Supabase project before reloading the extension.'
   );
 }
 

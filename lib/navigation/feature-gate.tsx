@@ -31,11 +31,7 @@ interface FeatureGateProps {
  * off, the user is redirected to fallbackHref. The redirect is fail-safe
  * by design — there is no escape hatch for "render anyway".
  */
-export function FeatureGate({
-  flag,
-  fallbackHref = '/(tabs)/work',
-  children,
-}: FeatureGateProps) {
+export function FeatureGate({ flag, fallbackHref = '/(tabs)/work', children }: FeatureGateProps) {
   const flags = Array.isArray(flag) ? flag : [flag];
   const allEnabled = flags.every((f) => Features[f]);
 

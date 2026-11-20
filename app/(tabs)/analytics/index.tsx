@@ -1,5 +1,13 @@
 import { useEffect, useCallback, useState } from 'react';
-import { View, ScrollView, StyleSheet, Dimensions, Alert, Pressable, ActivityIndicator } from 'react-native';
+import {
+  View,
+  ScrollView,
+  StyleSheet,
+  Dimensions,
+  Alert,
+  Pressable,
+  ActivityIndicator,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineChart } from 'react-native-chart-kit';
 import { File, Paths } from 'expo-file-system';
@@ -26,7 +34,9 @@ const SCREEN_WIDTH = Dimensions.get('window').width;
 
 // ─── Export helpers ───────────────────────────────────────────────────────────
 
-async function exportCSV(summary: NonNullable<ReturnType<typeof useAnalyticsStore.getState>['summary']>) {
+async function exportCSV(
+  summary: NonNullable<ReturnType<typeof useAnalyticsStore.getState>['summary']>
+) {
   const rows = [
     ['Date', 'Opens', 'Clicks'],
     ...summary.dailySeries.map((d) => [d.day, String(d.opens), String(d.clicks)]),
@@ -225,13 +235,12 @@ function InsightCard({ insight, onPress }: { insight: InsightRecord; onPress: ()
       accessibilityState={{ selected: insight.isRead }}
     >
       <View style={insightStyles.cardHeader}>
-        <Text
-          variant="caption"
-          style={[insightStyles.typeLabel, { color: accentColor }]}
-        >
+        <Text variant="caption" style={[insightStyles.typeLabel, { color: accentColor }]}>
           {typeLabel}
         </Text>
-        {!insight.isRead && <View style={[insightStyles.unreadDot, { backgroundColor: accentColor }]} />}
+        {!insight.isRead && (
+          <View style={[insightStyles.unreadDot, { backgroundColor: accentColor }]} />
+        )}
       </View>
       <Text variant="title" style={insightStyles.insightTitle}>
         {insight.title}
@@ -368,7 +377,7 @@ export default function AnalyticsScreen() {
 
   useEffect(() => {
     loadSummary();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSignatureId, dateRange]);
 
   const handleExport = useCallback(async () => {
@@ -521,7 +530,9 @@ export default function AnalyticsScreen() {
           </Pressable>
           {signatures.map((sig) => (
             <View key={sig.id} style={styles.filterItem}>
-              <Text variant="body" color={colors.coral}>{' · '}</Text>
+              <Text variant="body" color={colors.coral}>
+                {' · '}
+              </Text>
               <Pressable
                 onPress={() => setSignatureFilter(sig.id)}
                 accessibilityRole="tab"
@@ -543,7 +554,11 @@ export default function AnalyticsScreen() {
         <View style={styles.dateRangeRow}>
           {DATE_RANGES.map((dr, i) => (
             <View key={dr.value} style={styles.dateRangeItem}>
-              {i > 0 && <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>}
+              {i > 0 && (
+                <Text variant="body" color={colors.fgSecondary}>
+                  {' · '}
+                </Text>
+              )}
               <Pressable
                 onPress={() => setDateRange(dr.value)}
                 accessibilityRole="tab"

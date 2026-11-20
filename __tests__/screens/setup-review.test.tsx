@@ -60,12 +60,9 @@ const mockUpdateSignatureOrThrow = jest.fn();
 const mockEmitOnboardingEvent = jest.fn();
 
 jest.mock('../../lib/stores/signatures', () => ({
-  useSignatureStore: Object.assign(
-    () => getMockSignatureState(),
-    {
-      getState: () => getMockSignatureState(),
-    }
-  ),
+  useSignatureStore: Object.assign(() => getMockSignatureState(), {
+    getState: () => getMockSignatureState(),
+  }),
 }));
 
 jest.mock('../../lib/analytics/onboarding-events', () => ({
@@ -217,9 +214,7 @@ describe('SetupReviewScreen', () => {
     const screen = render(<SetupReviewScreen />);
 
     expect(screen.getByText('Limited setup data')).toBeTruthy();
-    expect(
-      screen.getByText(/We couldn't verify company details from your email/)
-    ).toBeTruthy();
+    expect(screen.getByText(/We couldn't verify company details from your email/)).toBeTruthy();
   });
 
   it('opens a blank editor when the user chooses the manual path', async () => {

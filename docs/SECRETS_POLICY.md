@@ -13,6 +13,9 @@ This document defines how secret material is handled in Email Siggy across local
 ## 2) Required Controls
 
 - `.env.example` must contain placeholders only.
+- EAS Build profiles must use named environments (`development`, `preview`, `production`) instead of committing production values in `eas.json`.
+- `EXPO_PUBLIC_*` values are client-readable after bundling. They may use EAS `plain text` or `sensitive` visibility for build hygiene, but must never be treated as server secrets.
+- Supabase Edge Function secrets belong in `supabase secrets`; Cloudflare Worker secrets belong in Worker secret bindings. Do not duplicate server secrets into EAS unless an EAS job itself needs them.
 - Secret scanning is enforced by `npm run security:secrets`.
 - CI must fail on detected unapproved secret-like patterns.
 - Runtime services must fail visibly when required secrets are missing.

@@ -69,7 +69,11 @@ export function SocialForm({ config, onChange }: FormProps) {
       <View style={styles.linksSection}>
         <View style={styles.linksHeader}>
           <Text style={styles.label}>Links</Text>
-          <TouchableOpacity testID="social-form-add-link" onPress={addLink} style={styles.addButton}>
+          <TouchableOpacity
+            testID="social-form-add-link"
+            onPress={addLink}
+            style={styles.addButton}
+          >
             <Text style={styles.addButtonText}>+ Add Link</Text>
           </TouchableOpacity>
         </View>

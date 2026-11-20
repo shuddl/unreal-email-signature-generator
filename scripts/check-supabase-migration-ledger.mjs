@@ -18,7 +18,12 @@ select
 `;
 
 function toSummaryRow(payload) {
-  if (!Array.isArray(payload) || payload.length === 0 || typeof payload[0] !== 'object' || payload[0] === null) {
+  if (
+    !Array.isArray(payload) ||
+    payload.length === 0 ||
+    typeof payload[0] !== 'object' ||
+    payload[0] === null
+  ) {
     throw new Error('Unexpected response from Supabase migration ledger check.');
   }
 
@@ -46,17 +51,20 @@ async function loadPayload() {
     throw new Error('SUPABASE_ACCESS_TOKEN is required.');
   }
 
-  const response = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/database/query`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      query: LEDGER_QUERY,
-      read_only: true,
-    }),
-  });
+  const response = await fetch(
+    `https://api.supabase.com/v1/projects/${projectRef}/database/query`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        query: LEDGER_QUERY,
+        read_only: true,
+      }),
+    }
+  );
 
   if (!response.ok) {
     const body = await response.text();

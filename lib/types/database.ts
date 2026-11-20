@@ -430,6 +430,34 @@ export interface Database {
         };
         Relationships: [];
       };
+      account_deletion_audit: {
+        Row: {
+          id: string;
+          user_id: string;
+          email_hash: string | null;
+          requested_via: string;
+          status: string;
+          detail: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          email_hash?: string | null;
+          requested_via?: string;
+          status?: string;
+          detail?: Json;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          email_hash?: string | null;
+          requested_via?: string;
+          status?: string;
+          detail?: Json;
+        };
+        Relationships: [];
+      };
       analytics_events: {
         Row: {
           id: number;
@@ -472,6 +500,64 @@ export interface Database {
           user_agent?: string | null;
           device_type?: string | null;
           email_client?: string | null;
+        };
+        Relationships: [];
+      };
+      daily_signature_stats: {
+        Row: {
+          day: string;
+          signature_id: string;
+          user_id: string | null;
+          org_id: string | null;
+          opens: number;
+          unique_opens: number;
+          clicks: number;
+          unique_clicks: number;
+          banner_impressions: number;
+          dynamic_impressions: number;
+          top_links: Json;
+          device_breakdown: Json;
+          email_client_breakdown: Json;
+          geo_breakdown: Json;
+          banner_performance: Json;
+          raw_event_count: number;
+          recomputed_at: string;
+        };
+        Insert: {
+          day: string;
+          signature_id: string;
+          user_id?: string | null;
+          org_id?: string | null;
+          opens?: number;
+          unique_opens?: number;
+          clicks?: number;
+          unique_clicks?: number;
+          banner_impressions?: number;
+          dynamic_impressions?: number;
+          top_links?: Json;
+          device_breakdown?: Json;
+          email_client_breakdown?: Json;
+          geo_breakdown?: Json;
+          banner_performance?: Json;
+          raw_event_count?: number;
+          recomputed_at?: string;
+        };
+        Update: {
+          user_id?: string | null;
+          org_id?: string | null;
+          opens?: number;
+          unique_opens?: number;
+          clicks?: number;
+          unique_clicks?: number;
+          banner_impressions?: number;
+          dynamic_impressions?: number;
+          top_links?: Json;
+          device_breakdown?: Json;
+          email_client_breakdown?: Json;
+          geo_breakdown?: Json;
+          banner_performance?: Json;
+          raw_event_count?: number;
+          recomputed_at?: string;
         };
         Relationships: [];
       };
@@ -849,6 +935,63 @@ export interface Database {
           sample_size?: number | null;
           evaluated_at?: string;
           status?: string;
+        };
+        Relationships: [];
+      };
+      animated_assets: {
+        Row: {
+          id: string;
+          user_id: string;
+          source_image_url: string | null;
+          animated_gif_url: string | null;
+          static_fallback_url: string | null;
+          first_frame_url: string | null;
+          width: number | null;
+          height: number | null;
+          byte_size: number | null;
+          frame_count: number | null;
+          duration_ms: number | null;
+          status: string;
+          provider: string | null;
+          provider_metadata: Json;
+          moderation_state: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          source_image_url?: string | null;
+          animated_gif_url?: string | null;
+          static_fallback_url?: string | null;
+          first_frame_url?: string | null;
+          width?: number | null;
+          height?: number | null;
+          byte_size?: number | null;
+          frame_count?: number | null;
+          duration_ms?: number | null;
+          status?: string;
+          provider?: string | null;
+          provider_metadata?: Json;
+          moderation_state?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          source_image_url?: string | null;
+          animated_gif_url?: string | null;
+          static_fallback_url?: string | null;
+          first_frame_url?: string | null;
+          width?: number | null;
+          height?: number | null;
+          byte_size?: number | null;
+          frame_count?: number | null;
+          duration_ms?: number | null;
+          status?: string;
+          provider?: string | null;
+          provider_metadata?: Json;
+          moderation_state?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };

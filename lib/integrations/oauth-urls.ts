@@ -44,8 +44,8 @@ function requireClientId(provider: OAuthProvider): string {
     throw new OAuthConfigError(
       provider,
       `${provider} OAuth client ID is not configured. Set EXPO_PUBLIC_${providerEnvKey(
-        provider,
-      )}_CLIENT_ID in your environment.`,
+        provider
+      )}_CLIENT_ID in your environment.`
     );
   }
   return id.trim();

@@ -4,13 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useCampaignStore } from '../../../lib/stores/campaigns';
 import { emitRouteEvent } from '../../../lib/analytics/route-events';
-import {
-  Text,
-  ScreenHeader,
-  Card,
-  Divider,
-  EmptyState,
-} from '../../../components/ui';
+import { Text, ScreenHeader, Card, Divider, EmptyState } from '../../../components/ui';
 import { colors, spacing } from '../../../lib/constants/design';
 import { FeatureGate } from '../../../lib/navigation/feature-gate';
 import type { CampaignRecord, CampaignStatus } from '../../../lib/types/campaign';
@@ -81,14 +75,15 @@ function CampaignCard({
 }) {
   const isScheduled = item.status === 'scheduled';
 
-  const scheduleDate =
-    (item.scheduleRules as any)?.startDate
-      ? new Date((item.scheduleRules as any).startDate).toLocaleDateString('en-US', {
+  const scheduleDate = (item.scheduleRules as any)?.startDate
+    ? new Date((item.scheduleRules as any).startDate)
+        .toLocaleDateString('en-US', {
           month: 'short',
           day: 'numeric',
           year: 'numeric',
-        }).toUpperCase()
-      : null;
+        })
+        .toUpperCase()
+    : null;
 
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button">
@@ -218,13 +213,12 @@ function CampaignsScreenInner() {
         {FILTER_TABS.map((t, i) => (
           <View key={t.value} style={styles.tabItem}>
             {i > 0 && (
-              <Text variant="body" color={colors.fgSecondary}>{' · '}</Text>
+              <Text variant="body" color={colors.fgSecondary}>
+                {' · '}
+              </Text>
             )}
             <Pressable onPress={() => setTab(t.value)} accessibilityRole="tab">
-              <Text
-                variant="body"
-                color={tab === t.value ? colors.fg : colors.fgSecondary}
-              >
+              <Text variant="body" color={tab === t.value ? colors.fg : colors.fgSecondary}>
                 {t.label}
               </Text>
             </Pressable>
@@ -249,9 +243,7 @@ function CampaignsScreenInner() {
         onRefresh={handleRefresh}
         showsVerticalScrollIndicator={false}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListEmptyComponent={
-          <EmptyState message="NO CAMPAIGNS." />
-        }
+        ListEmptyComponent={<EmptyState message="NO CAMPAIGNS." />}
       />
     </SafeAreaView>
   );

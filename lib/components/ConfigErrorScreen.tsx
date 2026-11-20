@@ -15,10 +15,7 @@ interface Props {
 export function ConfigErrorScreen({ message }: Props) {
   return (
     <View style={styles.root}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        accessibilityRole="alert"
-      >
+      <ScrollView contentContainerStyle={styles.content} accessibilityRole="alert">
         <Text style={styles.title}>App not configured</Text>
         <Text style={styles.body}>{message}</Text>
       </ScrollView>

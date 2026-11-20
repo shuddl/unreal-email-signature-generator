@@ -70,7 +70,7 @@ describe('HTML block renderer XSS audit', () => {
       if (interpolatesConfig || interpolatesAnyVar) {
         expect(importsEscape).toBe(true);
       }
-    },
+    }
   );
 
   it.each(BLOCK_FILES.map((f) => [basename(f), f] as const))(
@@ -79,7 +79,7 @@ describe('HTML block renderer XSS audit', () => {
       const source = stripComments(read(file));
       expect(source).not.toMatch(/dangerouslySetInnerHTML/);
       expect(source).not.toMatch(/document\.write/);
-    },
+    }
   );
 
   it.each(BLOCK_FILES.map((f) => [basename(f), f] as const))(
@@ -108,7 +108,7 @@ describe('HTML block renderer XSS audit', () => {
         const ident = m[1];
         // Names that look pre-escaped or numeric/style-only are exempt.
         const looksNumeric = /Size|Width|Height|Padding|Margin|Border|Radius|Spacing|Index/.test(
-          ident,
+          ident
         );
         if (
           SAFE_NAMES.has(ident) ||
@@ -129,11 +129,11 @@ describe('HTML block renderer XSS audit', () => {
         // Print as warning so it's visible without failing builds.
         // The snapshot tests are the authoritative XSS check.
         console.warn(
-          `[xss-audit] ${path.basename(file)}: candidate raw interpolations: ${violations.join(', ')}`,
+          `[xss-audit] ${path.basename(file)}: candidate raw interpolations: ${violations.join(', ')}`
         );
       }
       expect(true).toBe(true);
-    },
+    }
   );
 
   it('the escapeHtml utility itself escapes the canonical XSS characters', () => {

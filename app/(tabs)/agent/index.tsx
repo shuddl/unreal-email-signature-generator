@@ -29,5 +29,9 @@ function AgentTabEntryInner() {
     }
   }, [isLoading, profile]);
 
-  return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><ActivityIndicator /></View>;
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+      <ActivityIndicator />
+    </View>
+  );
 }

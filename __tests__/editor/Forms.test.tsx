@@ -52,9 +52,7 @@ describe('editor forms', () => {
   });
 
   it('uses a touch-safe shape selector in headshot form', () => {
-    const screen = render(
-      <HeadshotForm config={{ shape: 'circle' }} onChange={() => undefined} />
-    );
+    const screen = render(<HeadshotForm config={{ shape: 'circle' }} onChange={() => undefined} />);
 
     const button = screen.getByTestId('headshot-form-shape-circle');
     const style = StyleSheet.flatten(button.props.style);

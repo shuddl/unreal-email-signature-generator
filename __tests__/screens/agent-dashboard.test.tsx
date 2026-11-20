@@ -98,13 +98,9 @@ jest.mock('../../components/ui', () => {
     Button: ({ label, onPress }: any) => <RNText onPress={onPress}>{label}</RNText>,
     ScreenHeader: ({ title }: any) => <RNText>{title}</RNText>,
     Card: ({ children }: any) => <View>{children}</View>,
-    Stat: ({ value, label }: any) => (
-      <RNText>{`${value} ${label}`}</RNText>
-    ),
+    Stat: ({ value, label }: any) => <RNText>{`${value} ${label}`}</RNText>,
     Divider: () => null,
-    ListItem: ({ title, onPress }: any) => (
-      <RNText onPress={onPress}>{title}</RNText>
-    ),
+    ListItem: ({ title, onPress }: any) => <RNText onPress={onPress}>{title}</RNText>,
   };
 });
 

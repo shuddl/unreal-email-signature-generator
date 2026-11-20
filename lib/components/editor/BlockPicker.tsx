@@ -123,10 +123,11 @@ export function BlockPicker() {
                     onPress={() => handleSelect(block.type)}
                     activeOpacity={0.7}
                   >
-                    <View testID={`block-picker-item-icon-${block.type}`} style={styles.iconContainer}>
-                      <Text style={styles.iconEmoji}>
-                        {BLOCK_ICONS[block.icon] ?? '•'}
-                      </Text>
+                    <View
+                      testID={`block-picker-item-icon-${block.type}`}
+                      style={styles.iconContainer}
+                    >
+                      <Text style={styles.iconEmoji}>{BLOCK_ICONS[block.icon] ?? '•'}</Text>
                     </View>
                     <Text style={styles.itemLabel} numberOfLines={2}>
                       {block.label}

@@ -121,10 +121,7 @@ export const useSignatureVariantsStore = create<SignatureVariantsStore>((set, ge
       is_active: isActive,
       updated_at: new Date().toISOString(),
     };
-    const { error } = await supabase
-      .from('signature_variants')
-      .update(updates)
-      .eq('id', id);
+    const { error } = await supabase.from('signature_variants').update(updates).eq('id', id);
 
     if (error) {
       set({ error: error.message });

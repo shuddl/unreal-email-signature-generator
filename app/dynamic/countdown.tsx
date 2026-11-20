@@ -64,11 +64,20 @@ export default function CountdownScreen() {
     } catch (issue) {
       setError(issue instanceof Error ? issue.message : 'Creation failed');
     }
-  }, [accentColor, backgroundColor, createBlock, expiredText, label, router, targetDate, textColor]);
+  }, [
+    accentColor,
+    backgroundColor,
+    createBlock,
+    expiredText,
+    label,
+    router,
+    targetDate,
+    textColor,
+  ]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="COUNTDOWN" showBack={true} />
+      <ScreenHeader title="COUNTDOWN" showBack={true} fallbackHref="/dynamic" />
       <Divider />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -165,8 +174,12 @@ export default function CountdownScreen() {
 
         {error ? (
           <View style={styles.errorCard}>
-            <Text variant="title" style={styles.errorTitle}>Countdown creation failed</Text>
-            <Text variant="body" color={colors.fgSecondary}>{error}</Text>
+            <Text variant="title" style={styles.errorTitle}>
+              Countdown creation failed
+            </Text>
+            <Text variant="body" color={colors.fgSecondary}>
+              {error}
+            </Text>
           </View>
         ) : !targetDate.trim() ? (
           <Text variant="body" color={colors.fgSecondary} style={styles.helperText}>

@@ -30,7 +30,7 @@ const withPrivacyManifest = (config) => {
         // Surface the error loudly — silent skip would let App Store
         // submissions fail with no local signal.
         throw new Error(
-          `[with-privacy-manifest] Missing ${SOURCE_RELATIVE}. Create it before running prebuild.`,
+          `[with-privacy-manifest] Missing ${SOURCE_RELATIVE}. Create it before running prebuild.`
         );
       }
 
@@ -61,7 +61,7 @@ const withPrivacyManifest = (config) => {
             entry &&
             'path' in entry &&
             (entry.path === PRIVACY_MANIFEST_FILENAME ||
-              entry.path === `"${PRIVACY_MANIFEST_FILENAME}"`),
+              entry.path === `"${PRIVACY_MANIFEST_FILENAME}"`)
         )
       : undefined;
     if (existing) return cfg;

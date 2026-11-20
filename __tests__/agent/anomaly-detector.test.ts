@@ -1,8 +1,4 @@
-import {
-  detectAnomaly,
-  detectAnomalies,
-  DataPoint,
-} from '../../lib/agent/anomaly-detector';
+import { detectAnomaly, detectAnomalies, DataPoint } from '../../lib/agent/anomaly-detector';
 
 describe('Anomaly Detector', () => {
   const historicalData: DataPoint[] = [
@@ -61,14 +57,14 @@ describe('Anomaly Detector', () => {
     });
 
     it('should not detect an anomaly if new point matches zero std dev history', () => {
-        const flatHistory: DataPoint[] = [
-          { timestamp: 1, value: 10 },
-          { timestamp: 2, value: 10 },
-        ];
-        const newDataPoint: DataPoint = { timestamp: 3, value: 10 };
-        const anomaly = detectAnomaly(flatHistory, newDataPoint);
-        expect(anomaly).toBeNull();
-      });
+      const flatHistory: DataPoint[] = [
+        { timestamp: 1, value: 10 },
+        { timestamp: 2, value: 10 },
+      ];
+      const newDataPoint: DataPoint = { timestamp: 3, value: 10 };
+      const anomaly = detectAnomaly(flatHistory, newDataPoint);
+      expect(anomaly).toBeNull();
+    });
   });
 
   describe('detectAnomalies (in a series)', () => {
@@ -102,14 +98,14 @@ describe('Anomaly Detector', () => {
     });
 
     it('should return an empty array for a series with zero standard deviation', () => {
-        const flatSeries: DataPoint[] = [
-          { timestamp: 1, value: 10 },
-          { timestamp: 2, value: 10 },
-          { timestamp: 3, value: 10 },
-        ];
-        const anomalies = detectAnomalies(flatSeries);
-        expect(anomalies).toHaveLength(0);
-      });
+      const flatSeries: DataPoint[] = [
+        { timestamp: 1, value: 10 },
+        { timestamp: 2, value: 10 },
+        { timestamp: 3, value: 10 },
+      ];
+      const anomalies = detectAnomalies(flatSeries);
+      expect(anomalies).toHaveLength(0);
+    });
 
     it('should not find anomalies for points exactly on the threshold', () => {
       // With a threshold of 2, std dev is ~1.15, mean is 10.

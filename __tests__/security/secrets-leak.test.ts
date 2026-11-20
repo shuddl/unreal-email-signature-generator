@@ -39,7 +39,10 @@ const FORBIDDEN_SERVER_SECRETS = [
 
 // Heuristic patterns for hard-coded secrets that look like real tokens.
 const HARD_CODED_SECRET_PATTERNS: { name: string; re: RegExp }[] = [
-  { name: 'JWT-shaped token', re: /['"]eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}['"]/ },
+  {
+    name: 'JWT-shaped token',
+    re: /['"]eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}['"]/,
+  },
   { name: 'sk-ant-* Anthropic key', re: /['"]sk-ant-[a-zA-Z0-9-]{20,}['"]/ },
   { name: 'sk-* OpenAI key', re: /['"]sk-[a-zA-Z0-9]{40,}['"]/ },
   { name: 're_* Resend key', re: /['"]re_[a-zA-Z0-9]{20,}['"]/ },

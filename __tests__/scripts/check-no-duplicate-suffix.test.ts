@@ -6,7 +6,11 @@ import path from 'node:path';
 const repoRoot = path.resolve(__dirname, '..', '..');
 const scriptPath = path.join(repoRoot, 'scripts', 'check-no-duplicate-suffix.sh');
 
-const createFixtureFile = (root: string, relativePath: string, contents = 'export const value = 1;\n') => {
+const createFixtureFile = (
+  root: string,
+  relativePath: string,
+  contents = 'export const value = 1;\n'
+) => {
   const absolutePath = path.join(root, relativePath);
   mkdirSync(path.dirname(absolutePath), { recursive: true });
   writeFileSync(absolutePath, contents);

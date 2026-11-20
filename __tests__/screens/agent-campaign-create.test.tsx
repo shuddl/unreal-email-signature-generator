@@ -7,6 +7,9 @@ import { colors as designColors } from '../../lib/constants/design';
 
 const mockCreateCampaign = jest.fn().mockResolvedValue('c-1');
 const mockAddVariant = jest.fn().mockResolvedValue('v-1');
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn();
 
 jest.mock('../../lib/stores/agent-campaigns', () => ({
   useAgentCampaignsStore: () => ({
@@ -15,11 +18,13 @@ jest.mock('../../lib/stores/agent-campaigns', () => ({
   }),
 }));
 
-const mockBack = jest.fn();
-
 jest.mock('expo-router', () => ({
   router: { back: jest.fn() },
-  useRouter: () => ({ back: mockBack }),
+  useRouter: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+  }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -39,6 +44,7 @@ const AgentCampaignCreateScreen = require('../../app/agent/campaign-create').def
 describe('AgentCampaignCreateScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCanGoBack.mockReturnValue(false);
   });
 
   it('renders without crashing', () => {
@@ -91,6 +97,15 @@ describe('AgentCampaignCreateScreen', () => {
     expect(getByText('✕ CANCEL')).toBeTruthy();
   });
 
+  it('falls back to the campaign console when cancel is pressed with no history', () => {
+    const { getByText } = render(<AgentCampaignCreateScreen />);
+
+    fireEvent.press(getByText('✕ CANCEL'));
+
+    expect(mockReplace).toHaveBeenCalledWith('/agent/campaign-console');
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
   it('shows BACK button after advancing from step 1', async () => {
     const { getByText, getByPlaceholderText } = render(<AgentCampaignCreateScreen />);
     fireEvent.changeText(getByPlaceholderText('e.g. Q2 Outbound Push'), 'My Campaign');
@@ -123,16 +138,18 @@ describe('AgentCampaignCreateScreen', () => {
 
     await waitFor(() => {
       expect(mockCreateCampaign).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Launch Test', channel: 'email' }),
+        expect.objectContaining({ name: 'Launch Test', channel: 'email' })
       );
       expect(mockAddVariant).toHaveBeenCalledWith(
         expect.objectContaining({
           name: 'Variant A',
           bodyCopy: 'Body copy here',
           isControl: true,
-        }),
+        })
       );
     });
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/agent/campaign-console'));
   });
 
   it('shows an inline launch error and keeps the user on the final step when creation fails', async () => {
@@ -161,5 +178,6 @@ describe('AgentCampaignCreateScreen', () => {
     expect(getByText('Create failed')).toBeTruthy();
     expect(getByText('6 / 6')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

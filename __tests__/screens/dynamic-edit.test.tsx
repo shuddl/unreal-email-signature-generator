@@ -5,6 +5,8 @@ import { colors as designColors } from '../../lib/constants/design';
 import EditDynamicBlockScreen from '../../app/dynamic/edit';
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn();
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -65,7 +67,11 @@ jest.mock('../../lib/stores/dynamic-blocks', () => {
 });
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack }),
+  useRouter: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: mockCanGoBack,
+  }),
   useLocalSearchParams: () => ({ id: 'db-qr' }),
 }));
 
@@ -84,6 +90,7 @@ jest.mock('react-native-safe-area-context', () => {
 describe('Edit Dynamic Block Screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCanGoBack.mockReturnValue(false);
     jest.requireMock('expo-router').useLocalSearchParams = () => ({ id: 'db-qr' });
   });
 
@@ -111,7 +118,8 @@ describe('Edit Dynamic Block Screen', () => {
 
     fireEvent.press(getByText('Back to blocks'));
 
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith('/dynamic');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('renders countdown edit form when block is countdown', () => {
@@ -136,5 +144,14 @@ describe('Edit Dynamic Block Screen', () => {
     expect(saveIdleStyle.minHeight).toBe(44);
 
     fireEvent.press(screen.getByTestId('dynamic-edit-qr-type-url'));
+  });
+
+  it('falls back to the dynamic block list from the header when history is unavailable', () => {
+    const { getByText } = render(<EditDynamicBlockScreen />);
+
+    fireEvent.press(getByText('< Back'));
+
+    expect(mockReplace).toHaveBeenCalledWith('/dynamic');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

@@ -8,6 +8,7 @@ import { isValidEmail } from '../../lib/auth/validation';
 import { emitRouteEvent } from '../../lib/analytics/route-events';
 import { ScreenHeader, Text, Input, Button, Divider } from '../../components/ui';
 import { colors, spacing } from '../../lib/constants/design';
+import { goBackOrFallback } from '../../lib/navigation/go-back-or-fallback';
 
 const ASSIGNABLE_ROLES: OrgRole[] = ['org_admin', 'dept_admin', 'member'];
 
@@ -43,7 +44,7 @@ export default function InviteMemberScreen() {
 
     try {
       await inviteMember({ email: trimmedEmail, role, departmentId });
-      router.back();
+      goBackOrFallback(router, '/org');
     } catch (err: any) {
       setError((err?.message ?? 'FAILED TO SEND INVITE').toUpperCase());
     } finally {
@@ -80,10 +81,7 @@ export default function InviteMemberScreen() {
               accessibilityLabel={ORG_ROLE_LABELS[nextRole]}
               accessibilityState={{ selected: role === nextRole }}
             >
-              <Text
-                variant="caption"
-                color={role === nextRole ? colors.bg : colors.fgSecondary}
-              >
+              <Text variant="caption" color={role === nextRole ? colors.bg : colors.fgSecondary}>
                 {ORG_ROLE_LABELS[nextRole].toUpperCase()}
               </Text>
             </Pressable>

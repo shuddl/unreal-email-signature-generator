@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
         Authorization: `Bearer ${resendKey}`,
       },
       body: JSON.stringify({
-        from: 'Email Siggy <noreply@emailsiggy.com>',
+        from: 'Email Siggy <onboarding@resend.dev>',
         to: [user.email],
         subject: `Test: ${signature.name ?? 'Your Signature'}`,
         html: signature.html,

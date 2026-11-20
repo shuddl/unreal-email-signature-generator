@@ -33,13 +33,21 @@ export default function LoginScreen() {
     const normalizedEmail = email.trim();
     if (!isValidEmail(normalizedEmail)) {
       setError('Enter a valid email address.');
-      emitOnboardingEvent({ name: 'auth_login_failure', method: 'password', errorCode: 'validation' });
+      emitOnboardingEvent({
+        name: 'auth_login_failure',
+        method: 'password',
+        errorCode: 'validation',
+      });
       return;
     }
 
     if (!password.trim()) {
       setError('Enter your password.');
-      emitOnboardingEvent({ name: 'auth_login_failure', method: 'password', errorCode: 'validation' });
+      emitOnboardingEvent({
+        name: 'auth_login_failure',
+        method: 'password',
+        errorCode: 'validation',
+      });
       return;
     }
 

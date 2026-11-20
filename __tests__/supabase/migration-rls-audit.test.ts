@@ -42,6 +42,9 @@ const SERVICE_ROLE_ONLY_TABLES = new Set<string>([
   // Per-domain enrichment cache, not per-user — see
   // 20260223000000_create_enrichment_cache.sql
   'enrichment_cache',
+  // PII-free deletion audit trail, intentionally denied to client roles — see
+  // 20260604000200_account_deletion_audit.sql
+  'account_deletion_audit',
 ]);
 
 interface MigrationFile {

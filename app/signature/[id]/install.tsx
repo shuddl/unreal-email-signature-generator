@@ -158,7 +158,9 @@ export default function InstallGuideScreen() {
           <StatusBanner
             variant="success"
             eyebrow="Ready"
-            title={notice === 'SIGNATURE HTML COPIED.' ? 'Signature HTML copied' : 'Test email sent'}
+            title={
+              notice === 'SIGNATURE HTML COPIED.' ? 'Signature HTML copied' : 'Test email sent'
+            }
             body={
               notice === 'SIGNATURE HTML COPIED.'
                 ? 'Paste it into your email client, then expand the instructions below for a client-specific walkthrough.'

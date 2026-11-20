@@ -122,7 +122,11 @@ describe('RootIndexScreen', () => {
     mockAuthState.isAuthenticated = true;
     useSignatureStore.setState({
       loadSignatures: jest.fn().mockImplementation(async () => {
-        useSignatureStore.setState({ isLoading: false, error: null, signatures: [{ id: 'sig-1' }] });
+        useSignatureStore.setState({
+          isLoading: false,
+          error: null,
+          signatures: [{ id: 'sig-1' }],
+        });
       }),
     });
 
