@@ -1,5 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getRequiredEnv, isMissingEnvError } from '../_shared/env.ts';
+import {
+  abWinnerNotification,
+  buildWeeklyReport,
+  eligibleAbTests,
+  isWeeklyReportDue,
+  type AbBanner,
+} from './contracts.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,6 +19,7 @@ interface AutomationRule {
   rule_type: string;
   config: Record<string, number | undefined>;
   is_active: boolean;
+  last_triggered_at: string | null;
 }
 
 interface Notification {
@@ -68,7 +76,7 @@ Deno.serve(async (req: Request) => {
     // Load active automation rules for this user
     const { data: rules } = await userClient
       .from('automation_rules')
-      .select('id, rule_type, config, is_active')
+      .select('id, rule_type, config, is_active, last_triggered_at')
       .eq('is_active', true);
 
     if (!rules || rules.length === 0) {
@@ -82,7 +90,9 @@ Deno.serve(async (req: Request) => {
 
     const { data: banners } = await userClient
       .from('banners')
-      .select('id, prompt, signature_id, impressions, clicks, is_active, style_preset');
+      .select(
+        'id, user_id, prompt, signature_id, impressions, clicks, is_active, style_preset, ab_test_id, ab_variant'
+      );
 
     const { data: links } = await userClient
       .from('tracked_links')
@@ -92,6 +102,36 @@ Deno.serve(async (req: Request) => {
     const triggeredRuleIds: string[] = [];
 
     for (const rule of rules as AutomationRule[]) {
+      // A/B auto-winner: hand each of the caller's own ready tests to the
+      // significance resolver. The RPC is service-role only; ownership is
+      // enforced by eligibleAbTests, which only returns the caller's tests.
+      if (rule.rule_type === 'ab_auto_winner') {
+        const testIds = eligibleAbTests(
+          (banners ?? []) as AbBanner[],
+          user.id,
+          rule.config.minImpressions
+        );
+        let resolved = 0;
+        for (const testId of testIds) {
+          const { data: verdict } = await db.rpc('resolve_ab_winner', { test_id: testId });
+          if ((verdict as { status?: string } | null)?.status === 'resolved') resolved += 1;
+        }
+        const notice = abWinnerNotification(user.id, resolved);
+        if (notice) {
+          notifications.push(notice);
+          triggeredRuleIds.push(rule.id);
+        }
+        continue;
+      }
+
+      if (rule.rule_type === 'weekly_team_report') {
+        if (isWeeklyReportDue(rule.config, new Date(), rule.last_triggered_at)) {
+          notifications.push(buildWeeklyReport(user.id, banners ?? [], links ?? []));
+          triggeredRuleIds.push(rule.id);
+        }
+        continue;
+      }
+
       const result = evaluateRule(
         rule,
         user.id,

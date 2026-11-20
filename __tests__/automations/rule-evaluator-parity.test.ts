@@ -1,11 +1,11 @@
 /**
  * Automation rule ↔ evaluator parity.
  *
- * The catalogue offered seven rule types while the evaluate-automations
- * edge function evaluates five. A rule of an unevaluated type was stored,
- * shown as active, and never fired. Selectable rules are now limited to
- * EVALUATED_RULE_TYPES; this test keeps that list equal to the `case`
- * labels in the edge function, so neither side can drift silently.
+ * The catalogue once offered seven rule types while the edge function
+ * evaluated five: a rule of an unevaluated type was stored, shown as
+ * active, and never fired. Selectable rules are limited to
+ * EVALUATED_RULE_TYPES, and this test keeps that list equal to the rule
+ * types the edge function actually handles, so neither side can drift.
  */
 
 import * as fs from 'fs';
@@ -31,7 +31,12 @@ function evaluatorCases(): string[] {
   const start = source.indexOf('switch (rule.rule_type)');
   expect(start).toBeGreaterThan(-1);
   const body = source.slice(start, source.indexOf('default:', start));
-  return Array.from(body.matchAll(/case\s+'([a-z_]+)'/g)).map((m) => m[1]);
+  const switched = Array.from(body.matchAll(/case\s+'([a-z_]+)'/g)).map((m) => m[1]);
+  // Rules that need async work are dispatched before the switch.
+  const dispatched = Array.from(source.matchAll(/rule\.rule_type === '([a-z_]+)'/g)).map(
+    (m) => m[1]
+  );
+  return [...new Set([...switched, ...dispatched])];
 }
 
 describe('automation rule ↔ evaluator parity', () => {
@@ -44,14 +49,12 @@ describe('automation rule ↔ evaluator parity', () => {
     expect(selectable).toEqual([...EVALUATED_RULE_TYPES].sort());
   });
 
-  it('unevaluated catalogue entries are not offered to users', () => {
+  it('every catalogue entry has an evaluator', () => {
     const unevaluated = AUTOMATION_RULES.filter((r) => !EVALUATED_RULE_TYPES.includes(r.type)).map(
       (r) => r.type
     );
-    expect(unevaluated.sort()).toEqual(['ab_auto_winner', 'weekly_team_report']);
-    for (const type of unevaluated) {
-      expect(SELECTABLE_AUTOMATION_RULES.some((r) => r.type === type)).toBe(false);
-    }
+    expect(unevaluated).toEqual([]);
+    expect(SELECTABLE_AUTOMATION_RULES).toHaveLength(AUTOMATION_RULES.length);
   });
 
   it('the automations screen builds its add-rule list from the selectable set', () => {

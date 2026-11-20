@@ -298,7 +298,7 @@ required checks that are blocked on operator actions (§10.4).
 | L4 Edge function invoked for real | ⛔ `execute-campaigns` via cron | ⛔ `resolve-ab-winner` (ownership fix must be deployed) | ⛔ `evaluate-automations` |
 | L5 Worker in the loop | ⛔ campaign banner swap at `/b/` | ⛔ 50/50 split + click logging | n/a |
 | L6 Device pass of the UI flow | ⛔ | ⛔ | ⛔ |
-| Feature-complete vs AGENTS.md | yes | yes | **no**: 5 of 7 rules have evaluators |
+| Feature-complete vs AGENTS.md | yes | yes | 7 of 7 rules have evaluators; **no scheduled run** (see 10.5) |
 
 ### 10.3 Defects found and fixed (each with regression coverage)
 1. **Campaign creation always failed.** The store never set `user_id`;
@@ -319,9 +319,13 @@ required checks that are blocked on operator actions (§10.4).
 4. **Experiment results never loaded.** The store ordered by a
    `created_at` column that does not exist. Test:
    `experiment-results-schema.test.ts`.
-5. **Two automation rule types could be added but never fire**
-   (`ab_auto_winner`, `weekly_team_report` have no evaluator). They are no
-   longer selectable. Test: `rule-evaluator-parity.test.ts`.
+5. **Two automation rule types could be added but never fired**
+   (`ab_auto_winner`, `weekly_team_report` had no evaluator). Both are now
+   implemented in `evaluate-automations/contracts.ts` (pure, imported by
+   Jest) and wired into the function; the A/B evaluator only ever passes
+   the caller's own tests to the service-role resolver. Tests:
+   `evaluate-automations-contracts.test.ts`, `rule-evaluator-parity.test.ts`.
+   **Not deployed** (project paused).
 6. **Type/schema drift.** New column-level sentinel
    (`database-column-sync.test.ts`) found 15 phantom columns. In-scope
    ones are fixed; a dead, drifted store (`signature-clicks.ts`) is
@@ -343,6 +347,9 @@ name in the sentinels so it cannot be forgotten.
 | B5 | A device run of each flow on a build with the flag forced on | L6 |
 
 ### 10.5 Remaining build work that needs no operator action
-- Evaluators for `ab_auto_winner` and `weekly_team_report` (required for
-  the "7 automation rules" exit criterion in AGENTS.md Phase 10).
+- Automations only evaluate when the app calls the function for the
+  signed-in user. Nothing runs them on a schedule, so a weekly report or
+  an alert reaches a user only after they open the app. A cron-driven
+  sweep over all users with active rules is still to be built; until it
+  exists, AGENTS.md Phase 10 ("rules run and notify") is not met.
 - Reconcile the `KNOWN_DRIFT` tables and the integrations store.
