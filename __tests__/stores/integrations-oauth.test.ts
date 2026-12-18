@@ -353,7 +353,7 @@ describe('IntegrationStore — Calendar', () => {
         callCount++;
         const data =
           callCount === 1
-            ? [{ id: 'banner-1', name: 'Demo Banner' }]
+            ? [{ id: 'banner-1', prompt: 'Demo Banner' }]
             : [{ id: 'sig-1', name: 'Sales Signature' }];
         return {
           select: jest.fn().mockReturnThis(),
@@ -389,7 +389,7 @@ describe('IntegrationStore — Calendar', () => {
         callCount++;
         const data =
           callCount === 1
-            ? [{ id: 'banner-default', name: 'Professional Banner' }]
+            ? [{ id: 'banner-default', prompt: 'Professional Banner' }]
             : [{ id: 'sig-default', name: 'Standard Signature' }];
         return {
           select: jest.fn().mockReturnThis(),

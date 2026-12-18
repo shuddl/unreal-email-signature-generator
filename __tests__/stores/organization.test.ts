@@ -4,10 +4,19 @@ import { supabase } from '../../lib/supabase';
 jest.mock('../../lib/supabase', () => ({
   supabase: {
     from: jest.fn(),
+    auth: { getUser: jest.fn() },
   },
 }));
 
 const mockFrom = supabase.from as jest.Mock;
+const mockGetUser = supabase.auth.getUser as jest.Mock;
+
+// loadOrg claims pending invites before querying; give every test a
+// signed-in user and a permissive org_members update chain by default.
+function mockClaimChain() {
+  const ilike = jest.fn().mockResolvedValue({ data: null, error: null });
+  return { update: jest.fn().mockReturnValue({ is: jest.fn().mockReturnValue({ ilike }) }) };
+}
 
 const sampleOrgRow = {
   id: 'org-1',
@@ -49,15 +58,16 @@ beforeEach(() => {
     error: null,
   });
   jest.clearAllMocks();
+  mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1', email: 'alice@acme.com' } } });
 });
 
 describe('OrganizationStore', () => {
   describe('loadOrg', () => {
     it('loads organization and maps to record', async () => {
-      mockFrom.mockReturnValue({
+      mockFrom.mockReturnValueOnce(mockClaimChain()).mockReturnValue({
         select: jest.fn().mockReturnValue({
           limit: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({ data: sampleOrgRow, error: null }),
+            maybeSingle: jest.fn().mockResolvedValue({ data: sampleOrgRow, error: null }),
           }),
         }),
       });
@@ -75,10 +85,10 @@ describe('OrganizationStore', () => {
     });
 
     it('sets error on load failure', async () => {
-      mockFrom.mockReturnValue({
+      mockFrom.mockReturnValueOnce(mockClaimChain()).mockReturnValue({
         select: jest.fn().mockReturnValue({
           limit: jest.fn().mockReturnValue({
-            single: jest.fn().mockResolvedValue({ data: null, error: { message: 'Not found' } }),
+            maybeSingle: jest.fn().mockResolvedValue({ data: null, error: { message: 'Not found' } }),
           }),
         }),
       });

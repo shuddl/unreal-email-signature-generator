@@ -1,5 +1,7 @@
 let mockCampaigns: any[] = [];
 let mockShouldError = false;
+let mockLastInsert: any = null;
+let mockUser: { id: string } | null = { id: 'user-owner-1' };
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {
@@ -7,6 +9,7 @@ jest.mock('../../lib/supabase', () => ({
       getSession: jest.fn().mockResolvedValue({
         data: { session: { access_token: 'test-token' } },
       }),
+      getUser: jest.fn(() => Promise.resolve({ data: { user: mockUser } })),
     },
     from: jest.fn(() => ({
       select: jest.fn().mockReturnValue({
@@ -16,7 +19,7 @@ jest.mock('../../lib/supabase', () => ({
           return Promise.resolve({ data: [...mockCampaigns], error: null });
         }),
       }),
-      insert: jest.fn().mockImplementation((row: any) => ({
+      insert: jest.fn().mockImplementation((row: any) => ((mockLastInsert = row), {
         select: jest.fn().mockReturnValue({
           single: jest.fn().mockImplementation(() => {
             if (mockShouldError)
@@ -73,6 +76,8 @@ const mockCampaignRow = {
 beforeEach(() => {
   mockCampaigns = [];
   mockShouldError = false;
+  mockLastInsert = null;
+  mockUser = { id: 'user-owner-1' };
   useCampaignStore.setState({
     campaigns: [],
     isLoading: false,
@@ -130,6 +135,36 @@ describe('campaign store', () => {
           scheduleRules: { type: 'one_time', startDate: '2026-04-01', endDate: '2026-04-30' },
         })
       ).rejects.toThrow('Insert error');
+    });
+
+    // Regression: campaigns.user_id has no default and RLS requires
+    // user_id = auth.uid(); the insert used to omit it and was rejected.
+    it('stamps the signed-in user as owner on the inserted row', async () => {
+      await useCampaignStore.getState().createCampaign({
+        name: 'Owned',
+        contentType: 'banner',
+        contentConfig: {},
+        scheduleType: 'one_time',
+        scheduleRules: { type: 'one_time', startDate: '2026-04-01', endDate: '2026-04-30' },
+      });
+
+      expect(mockLastInsert.user_id).toBe('user-owner-1');
+    });
+
+    it('refuses to insert when nobody is signed in', async () => {
+      mockUser = null;
+      await expect(
+        useCampaignStore.getState().createCampaign({
+          name: 'Anonymous',
+          contentType: 'banner',
+          contentConfig: {},
+          scheduleType: 'one_time',
+          scheduleRules: { type: 'one_time', startDate: '2026-04-01', endDate: '2026-04-30' },
+        })
+      ).rejects.toThrow('Not authenticated');
+
+      expect(mockLastInsert).toBeNull();
+      expect(useCampaignStore.getState().error).toBe('Not authenticated');
     });
   });
 

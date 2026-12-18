@@ -321,11 +321,15 @@ export const useIntegrationStore = create<IntegrationStore>((set, get) => ({
 
     // Fetch banners and signatures for keyword matching
     const [bannersRes, signaturesRes] = await Promise.all([
-      supabase.from('banners').select('id, name').eq('status', 'active'),
+      // banners has no `name` column; the prompt is its only descriptive text.
+      supabase.from('banners').select('id, prompt').eq('status', 'active'),
       supabase.from('signatures').select('id, name').eq('is_active', true),
     ]);
 
-    const banners: { id: string; name: string | null }[] = bannersRes.data ?? [];
+    const banners: { id: string; name: string | null }[] = (bannersRes.data ?? []).map((row) => ({
+      id: row.id,
+      name: row.prompt,
+    }));
     const signatures: { id: string; name: string }[] = signaturesRes.data ?? [];
 
     /** Returns true if any word (>3 chars) in eventTitle appears in contentName. */

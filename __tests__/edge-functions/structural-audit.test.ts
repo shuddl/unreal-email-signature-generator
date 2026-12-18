@@ -27,6 +27,7 @@ const FUNCTIONS_DIR = path.join(__dirname, '..', '..', 'supabase', 'functions');
 // readiness on code paths that won't run.
 const V1_EDGE_FUNCTIONS = [
   'analytics-summary',
+  'check-deliverability',
   'animate-logo',
   'create-dynamic-block',
   'delete-account',

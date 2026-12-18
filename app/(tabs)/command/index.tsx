@@ -25,6 +25,13 @@ export default function CommandScreen() {
           onPress={() => router.push('/analytics')}
         />
       )}
+      {Features.deliverability && (
+        <ListItem
+          title="Deliverability"
+          subtitle="SPF, DKIM, DMARC health + ramp plan"
+          onPress={() => router.push('/deliverability')}
+        />
+      )}
       {Features.campaigns && (
         <ListItem
           title="Campaigns"

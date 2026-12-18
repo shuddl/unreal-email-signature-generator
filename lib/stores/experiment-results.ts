@@ -72,7 +72,7 @@ function toRecord(row: ExperimentResultRow): ExperimentResultRecord {
     sampleSize: row.sample_size ?? 0,
     evaluatedAt: row.evaluated_at,
     status: (row.status ?? 'inconclusive') as ExperimentStatus,
-    createdAt: row.created_at,
+    createdAt: row.evaluated_at,
   };
 }
 
@@ -113,7 +113,7 @@ export const useExperimentResultsStore = create<ExperimentResultsStore>((set, ge
     const { data, error } = await supabase
       .from('experiment_results')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('evaluated_at', { ascending: false });
 
     if (error) {
       set({ isLoading: false, error: error.message });
@@ -133,8 +133,13 @@ export const useExperimentResultsStore = create<ExperimentResultsStore>((set, ge
       data: { user },
     } = await supabase.auth.getUser();
 
+    if (!user) {
+      set({ error: 'Not authenticated' });
+      return;
+    }
+
     const row: ExperimentResultInsert = {
-      user_id: user?.id ?? null,
+      user_id: user.id,
       experiment_type: data.experimentType,
       experiment_id: data.experimentId,
       control_variant_id: data.controlVariantId,

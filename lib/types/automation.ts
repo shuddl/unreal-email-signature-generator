@@ -76,7 +76,7 @@ export const AUTOMATION_RULES: {
   {
     type: 'weekly_team_report',
     label: 'Weekly Report',
-    description: 'Send weekly performance digest every Monday at 9 AM',
+    description: 'Weekly performance summary, Mondays from 9 AM UTC',
     defaultConfig: { reportDay: 1, reportHour: 9 },
   },
   {
@@ -86,3 +86,24 @@ export const AUTOMATION_RULES: {
     defaultConfig: {},
   },
 ];
+
+/**
+ * Rule types the evaluate-automations edge function evaluates. Kept in
+ * lockstep with the edge function by
+ * __tests__/automations/rule-evaluator-parity.test.ts: a catalogue entry
+ * with no evaluator would be stored, shown as active, and never fire.
+ */
+export const EVALUATED_RULE_TYPES: readonly AutomationRuleType[] = [
+  'low_ctr_alert',
+  'high_performer_push',
+  'ab_auto_winner',
+  'stale_alert',
+  'dead_link_alert',
+  'weekly_team_report',
+  'seasonal_suggest',
+];
+
+/** Rules a user may add: only those with a working evaluator. */
+export const SELECTABLE_AUTOMATION_RULES = AUTOMATION_RULES.filter((rule) =>
+  EVALUATED_RULE_TYPES.includes(rule.type)
+);
